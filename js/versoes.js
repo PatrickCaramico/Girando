@@ -3,6 +3,15 @@
    as de formato antigo abrem com uma cópia separada. O trecho entre colchetes precisa ser JSON válido. */
 globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
   {
+    "versao": "2.2.4", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "Todas as fatias de Romance têm o mesmo rosa, separadas por uma linha mais forte",
+      "Abre pelo que já está guardado no aparelho, bem mais rápido e também sem internet",
+      "Uma cópia automática por dia, dos últimos 7, para restaurar em Configurações",
+      "Listas grandes ficaram leves, e o app lembra quando faz tempo que você não baixa um backup"
+    ]
+  },
+  {
     "versao": "2.2.3", "data": "2026-12-26", "formato": 2,
     "mudancas": [
       "Novo tipo de roleta: Tabuleiro, com jogadores, duração, categoria e complexidade",

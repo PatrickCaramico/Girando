@@ -9,7 +9,7 @@
 
   /* ================= Ideias ================= */
   janela('dlg-ideias', 'Ideias pra vocês', `<div class="ideias-topo"><label class="campo"><span>Adicionar em</span><select id="ideias-roleta"></select></label><button class="btn cheio" type="button" data-acao="surpreenda">${icone('dado')}Surpreenda-me</button></div>
-    <div class="chips" id="ideias-colecoes" role="group" aria-label="Coleções"></div><div id="ideias-colecao"></div><ul class="cartoes" id="ideias"></ul><p class="rodape-ideias">Escolhidas à mão e guardadas no app: funcionam sem internet, e o que vocês gostam não sai deste aparelho.<span id="ideias-aviso"> Plataformas de ${app.telas.curadoria}, conferir antes.</span></p>`);
+    <div class="chips" id="ideias-colecoes" role="group" aria-label="Coleções"></div><div id="ideias-colecao"></div><ul class="cartoes" id="ideias"></ul><p class="rodape-ideias">Escolhidas à mão e guardadas no app: funcionam sem internet, e o que vocês gostam não sai deste aparelho.<span id="ideias-aviso"> Plataformas conferidas em ${app.telas.curadoria}.${app.telas.curadoriaVelha || ' Vale confirmar antes.'}</span></p>`);
   let colecao = '';
   const destino = () => est().definicoes.find((d) => d.id === $('ideias-roleta').value) || definicao();
   function tiposDoDestino() {

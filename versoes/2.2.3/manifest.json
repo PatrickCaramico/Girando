@@ -1,0 +1,28 @@
+{
+  "id": "./",
+  "name": "Vem Girar! — Roleta de Filmes e Jogos",
+  "short_name": "Vem Girar!",
+  "description": "Gire a roleta e resolva em segundos o que assistir ou jogar hoje.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070812",
+  "theme_color": "#070812",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Girar Juntos", "url": "./#girar=juntos", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Girar Jogos", "url": "./#girar=jogos", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Adicionar ideia", "url": "./#ideia", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "./compartilhar",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "title": "titulo", "text": "texto", "url": "endereco" }
+  }
+}

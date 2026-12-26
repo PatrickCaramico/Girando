@@ -15,8 +15,8 @@ export const injetar = (html, versao) => html.replace('<meta charset="utf-8">', 
 
 /** Arquivos que a versão arquivada deve ter: [caminho, conteúdo]. */
 export function arquivosDaTag(versao) {
-  return git('ls-tree', '-r', '--name-only', '-z', `v${versao}`).toString().split('\0').filter((c) => DO_APP.test(c)).map((c) => {
-    const b = git('show', `v${versao}:${c}`);
+  return git('ls-tree', '-r', '--name-only', '-z', `refs/tags/v${versao}`).toString().split('\0').filter((c) => DO_APP.test(c)).map((c) => {
+    const b = git('show', `refs/tags/v${versao}:${c}`);
     return [c, c === 'index.html' ? Buffer.from(injetar(b.toString(), versao)) : b];
   });
 }

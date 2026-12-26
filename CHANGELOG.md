@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 2.2.4 — 26/12/2026
+
+- **Romance tem um rosa só.** (em construção)
+
 ## 2.2.3 — 26/12/2026
 
 - **Novo tipo de roleta: Tabuleiro.** Cada jogo tem número de jogadores, duração da partida, categoria com cor própria, complexidade, idade e expansões.

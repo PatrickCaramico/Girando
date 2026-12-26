@@ -395,5 +395,8 @@ t|Brass: Birmingham|2018|Estratégia|90||Carvão, ferro e cerveja na revolução
     return { id, tipo: TIPOS[t], titulo, ano: Number(ano) || null, tags: generos.split(', '), duracao: Number(duracao) || null, plataformas: [...onde].map((o) => ONDE[o]), porque, ...x };
   });
 
-  GA.catalogo = { CURADORIA, lista, porId: new Map(lista.map((x) => [x.id, x])) };
+  /** Meses inteiros desde que as plataformas foram conferidas. */
+  const mesesDaCuradoria = (agora = new Date()) => Math.floor((agora - new Date(CURADORIA)) / (30 * 86400000));
+
+  GA.catalogo = { CURADORIA, mesesDaCuradoria, lista, porId: new Map(lista.map((x) => [x.id, x])) };
 })();

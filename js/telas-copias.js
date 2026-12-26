@@ -30,7 +30,7 @@
     if (armazem.falso) return;
     const { usado, parte, cheio } = copias.espaco(armazem);
     const p = Math.min(100, Math.max(1, Math.round(parte * 100)));
-    trocarHtml($('espaco'), `<p id="espaco-texto">Espaço usado neste navegador: ${p}% (${Math.max(1, Math.round(usado / 1024)).toLocaleString('pt-BR')} de ${(copias.COTA / 1024).toLocaleString('pt-BR')} mil letras).</p><div class="progresso" role="meter" aria-labelledby="espaco-texto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div>${cheio ? '<p class="erro">Está quase cheio. Baixe um backup e apague itens ou roletas que não usa mais.</p>' : ''}`);
+    trocarHtml($('espaco'), `<p id="espaco-texto">Espaço usado neste navegador: ${p}% (${Math.max(1, Math.round(usado / 1024)).toLocaleString('pt-BR')} KB de cerca de 5 MB).</p><div class="progresso" role="meter" aria-labelledby="espaco-texto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div>${cheio ? '<p class="erro">Está quase cheio. Baixe um backup e apague itens ou roletas que não usa mais.</p>' : ''}`);
   }
   const abrirAjustes = JANELAS.ajustes;
   JANELAS.ajustes = () => { desenharEspaco(); desenharCopias(); abrirAjustes(); };

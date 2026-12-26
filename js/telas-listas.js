@@ -6,6 +6,9 @@
   const est = () => app.estado;
   const tiposAqui = () => ideias.tiposDe(definicao());
   const curadoria = catalogo.CURADORIA.split('-').reverse().join('/');
+  /** Aviso discreto quando a curadoria envelhece: o que está em cada plataforma muda todo mês. */
+  const meses = catalogo.mesesDaCuradoria();
+  const curadoriaVelha = meses >= 3 ? ` Já faz ${meses} meses e muita coisa pode ter mudado de lugar.` : '';
   const NOME_TIPO = { filmes: 'filme', series: 'série', jogos: 'jogo', tabuleiro: 'jogo de tabuleiro' };
   const { tabuleiro } = globalThis.GA;
 
@@ -32,7 +35,7 @@
     caixa.hidden = !l.length && limpo.length < 4;
     if (caixa.hidden) { caixa.innerHTML = ''; return; }
     trocarHtml(caixa, l.length
-      ? `<p>${certo ? 'É este?' : 'Será um destes?'}${app.ehMesa() ? '' : ` <small>Plataforma provável em ${curadoria}, conferir.</small>`}</p><ul>${l.map((x) => cartao(x, `<button class="btn mini cheio" type="button" data-${acao}="${x.id}" data-chave="u:${x.id}">Usar</button>`)).join('')}</ul>`
+      ? `<p>${certo ? 'É este?' : 'Será um destes?'}${app.ehMesa() ? '' : ` <small>Plataforma provável em ${curadoria}, conferir.${curadoriaVelha}</small>`}</p><ul>${l.map((x) => cartao(x, `<button class="btn mini cheio" type="button" data-${acao}="${x.id}" data-chave="u:${x.id}">Usar</button>`)).join('')}</ul>`
       : `<p>Não conheço este título. Dá para salvar assim mesmo e completar depois.</p><div class="linha-botoes">${ondeAssistir(lido.titulo)}<button class="btn mini" type="button" data-preencher-mao>Preencher na mão</button></div>`);
   }
   const rapido = $('campo-rapido');
@@ -271,7 +274,7 @@
     $('completar').innerHTML = `<div class="progresso" role="progressbar" aria-label="Progresso da revisão" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${andou}"><i style="width:${(andou / total) * 100}%"></i></div>
       <p>${andou + 1} de ${total}</p><h3 class="completar-titulo">${esc(i.titulo)}</h3>
       ${!escolhido && opcoes.length ? `<div class="chips" role="group" aria-label="Parecidos no catálogo">${opcoes.slice(0, 3).map((x) => `<button class="chip" type="button" data-parecido="${x.id}">${esc(x.titulo)} <small>${x.ano || ''}</small></button>`).join('')}</div>` : ''}
-      ${escolhido ? `<p>${esc(escolhido.titulo)}${escolhido.ano ? `, ${escolhido.ano}` : ''}, do catálogo. ${app.ehMesa() ? 'Confira com a caixa: as edições variam.' : `Confira a plataforma: ela é de ${curadoria}.`}</p>` : opcoes.length ? '<p>É um destes? Se não for, preencha ou pule.</p>' : `<p>Não está no catálogo. Preencha o que souber, ou pule.</p><div class="linha-botoes">${ondeAssistir(i.titulo)}</div>`}
+      ${escolhido ? `<p>${esc(escolhido.titulo)}${escolhido.ano ? `, ${escolhido.ano}` : ''}, do catálogo. ${app.ehMesa() ? 'Confira com a caixa: as edições variam.' : `Confira a plataforma: ela é de ${curadoria}.${curadoriaVelha}`}</p>` : opcoes.length ? '<p>É um destes? Se não for, preencha ou pule.</p>' : `<p>Não está no catálogo. Preencha o que souber, ou pule.</p><div class="linha-botoes">${ondeAssistir(i.titulo)}</div>`}
       <label class="campo"><span>${info().tipo === 'livre' || app.ehMesa() ? 'Categoria' : 'Gênero principal'}</span><input name="genero" type="text" maxlength="40" list="lista-completar" value="${esc(p.tags[0] || '')}"></label>
       <datalist id="lista-completar">${sugeridos.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
       ${app.ehMesa() ? `<div class="tripla"><label class="campo"><span>Mínimo</span><input name="jogMin" type="number" min="1" max="99" inputmode="numeric" aria-label="Mínimo de jogadores" value="${p.jogMin || ''}"></label><label class="campo"><span>Máximo</span><input name="jogMax" type="number" min="1" max="99" inputmode="numeric" aria-label="Máximo de jogadores" value="${p.jogMax || ''}"></label>
@@ -578,7 +581,7 @@
     if ($('dlg-ferramentas').open) desenharFerramentas();
     if ($('dlg-entrada').open) desenharEntrada();
   });
-  app.telas = { cartao, guardarNaEntrada, receberCompartilhado, curadoria };
+  app.telas = { cartao, guardarNaEntrada, receberCompartilhado, curadoria, curadoriaVelha };
   receberCompartilhado();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) receberCompartilhado(); });
   app.desenharTudo();

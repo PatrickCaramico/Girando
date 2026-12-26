@@ -9,13 +9,13 @@ HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave 
 
 **[Abrir o Vem Girar!](https://patrickcaramico.github.io/Girando/)** no celular ou no computador.
 
-![Roleta com fatias coloridas por gênero, no tema neon](docs/desktop.png)
+![Roleta com fatias coloridas por gênero, no tema neon](docs/desktop.webp)
 
-![A mesma roleta no tema pastel](docs/pastel.png)
+![A mesma roleta no tema pastel](docs/pastel.webp)
 
-![Roleta de tabuleiro para 2 jogadores, com o contador explicando quem ficou de fora](docs/tabuleiro.png)
+![Roleta de tabuleiro para 2 jogadores, com o contador explicando quem ficou de fora](docs/tabuleiro.webp)
 
-<img src="docs/celular-neon.png" alt="Tema neon no celular" width="280"> <img src="docs/celular.png" alt="Tema pastel no celular" width="280"> <img src="docs/ideias.png" alt="Ideias pra vocês, com o motivo de cada sugestão" width="280"> <img src="docs/climas.png" alt="Três perguntas para decidir" width="280">
+<img src="docs/celular-neon.webp" alt="Tema neon no celular" width="280"> <img src="docs/celular.webp" alt="Tema pastel no celular" width="280"> <img src="docs/ideias.webp" alt="Ideias pra vocês, com o motivo de cada sugestão" width="280"> <img src="docs/climas.webp" alt="Três perguntas para decidir" width="280">
 
 ## Usar no computador
 

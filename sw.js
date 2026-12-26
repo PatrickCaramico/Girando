@@ -1,7 +1,7 @@
 /* Vem Girar! — guarda o app no aparelho: abre na hora e sem internet.
    Os arquivos da versão atual saem sempre do que está guardado. Quando publicam outra versão, o navegador percebe que este
    arquivo mudou, baixa a nova inteira em segundo plano e ela vale a partir da próxima abertura (ou do botão "Atualizar agora"). */
-const VERSAO = '2.2.3';
+const VERSAO = '2.2.4';
 const CONTEUDO = ''; // ferramentas/publicar.mjs põe aqui a marca do pacote: publicar de novo a mesma versão também atualiza
 const APP = 'vemgirar-app-' + VERSAO + (CONTEUDO && '-' + CONTEUDO);
 const FONTES = 'vemgirar-fontes';
@@ -10,7 +10,7 @@ const ESPERA = 4000;
 const ARQUIVOS = [
   './', 'manifest.json', 'css/style.css',
   'js/versoes.js', 'js/viagem.js', 'js/data.js', 'js/cores.js', 'js/core.js', 'js/generos.js', 'js/catalogo.js', 'js/ideias.js', 'js/decisao.js', 'js/tabuleiro.js', 'js/listas.js', 'js/qr.js', 'js/partilha.js', 'js/config.js', 'js/sinc.js',
-  'js/copias.js', 'js/wheel.js', 'js/fx.js', 'js/viva.js', 'js/app.js', 'js/telas-item.js', 'js/telas-roleta.js', 'js/telas-numeros.js', 'js/telas-versoes.js', 'js/telas-ajustes.js', 'js/telas-copias.js', 'js/telas-listas.js', 'js/telas-ideias.js', 'js/telas-tabuleiro.js', 'js/telas-partilha.js', 'js/telas-sinc.js',
+  'js/copias.js', 'js/wheel.js', 'js/fx.js', 'js/viva.js', 'js/app.js', 'js/telas-item.js', 'js/telas-roleta.js', 'js/telas-numeros.js', 'js/telas-versoes.js', 'js/telas-ajustes.js', 'js/telas-copias.js', 'js/telas-listas.js', 'js/telas-ideias.js', 'js/telas-tabuleiro.js', 'js/telas-partilha.js', 'js/telas-sinc.js', 'js/telas-novidades.js',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'
 ];
 

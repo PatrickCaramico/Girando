@@ -537,6 +537,9 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); background: var(--veu); }
 .menu button:hover { border-color: var(--destaque-texto); } .menu .i { color: var(--destaque-texto); }
 .menu small { display: block; color: var(--suave); } .menu em { font: 700 1.05rem var(--titulo); }
 .saude li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--linha); overflow-wrap: anywhere; } .saude li:first-child { border: 0; } .saude .btn { flex: none; }
+.novo { text-align: center; } .novo h3 { margin: .8rem 0 .4rem; font-size: 1.2rem; }
+.novo-figura { display: grid; place-items: center; height: 130px; color: var(--destaque-texto); } .novo-figura .i { width: 84px; height: 84px; stroke-width: 1.2; } .novo-roda { height: 130px; } .novo-roda path { stroke: var(--fundo, #070812); stroke-width: 1.4; }
+.novo-passo { color: var(--suave); font-size: .85rem; }
 #espaco { margin-top: 1rem; } #espaco p { margin: 0 0 .5rem; } #espaco .progresso + p { margin: .5rem 0 0; }
 .previa small { display: block; color: var(--suave); }
 .previa li:has(> span > b, input, button) { align-items: center; }

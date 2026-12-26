@@ -1302,6 +1302,7 @@
     mudou, salvar, gravar, salvarSessao, trocarEstado, rol, ses, info, definicao, achar, ehMesa, plataformas, participantes, chances, pesos, encerrarDisputa, disputa, adicionar, excluir, marcarFeito, 
     irPara, mostrarLista, trocarAba, girar, travar, registrar, anotar, mostrarResultado, fecharResultado, desenharTudo, desenharRoda, desenharLista, preencher, naoReconhecido, resumoDo, textoAndamento, limparAvisos, ampliar,
     ACOES, JANELAS, ganchos, roleta, armazem, fItem, fRoleta, MS_GIRO, VOLTAS,
+    primeiraVisita: carga.novo,
     get estado() { return estado; }, get girando() { return girando; }, get resultado() { return resultado; },
     get mesa() { return mesa; }, set mesa(v) { mesa = v; },
     get organizando() { return organizando; }, set organizando(v) { organizando = v; }
