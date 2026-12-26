@@ -30,8 +30,8 @@ jobs:
         run: |
           docker run -d --name app -p 8080:80 "$IMAGEM:latest"
           curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/ | grep -q 'Vem Girar!'
-          for f in css/style.css $(cd js && ls | sed 's|^|js/|') sw.js manifest.json; do
-            [ -e "$f" ] || continue
+          # Tudo o que a página pede precisa responder.
+          for f in $(curl -fsS http://localhost:8080/ | grep -oE '(src|href)="(pacote|js|icones)/[^"]+"' | cut -d'"' -f2) sw.js manifest.json versoes/2.2.3/; do
             curl -fsS -o /dev/null "http://localhost:8080/$f"
           done
       - name: Publicar

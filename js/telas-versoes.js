@@ -18,7 +18,7 @@
     $('versoes').innerHTML = versoes.map((v) => {
       const atual = v.versao === GA.VERSAO_APP;
       const [a, m, d] = v.data.split('-');
-      return `<li class="${atual ? 'atual' : ''}"><div class="tempo-topo"><h3>${esc(viagem.curta(v.versao))}</h3><time datetime="${esc(v.data)}">${d}/${m}/${a}</time>${atual ? '<span class="aqui">Você está aqui</span>' : ''}</div><ul>${v.mudancas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${atual ? '' : `<button class="btn mini" type="button" data-versao="${esc(v.versao)}" aria-label="Usar a versão ${esc(viagem.curta(v.versao))}">Usar esta versão</button>`}</li>`;
+      return `<li class="${atual ? 'atual' : ''}"><div class="tempo-topo"><h3>${esc(viagem.curta(v.versao))}</h3><time datetime="${esc(v.data)}">${d}/${m}/${a}</time>${atual ? '<span class="aqui">Você está aqui</span>' : ''}</div><ul>${v.mudancas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>${atual ? '' : `<button class="btn mini" type="button" data-versao="${esc(v.versao)}" aria-label="Usar esta versão: ${esc(viagem.curta(v.versao))}">Usar esta versão</button>`}</li>`;
     }).join('');
     const c = core.lerCopia(armazem);
     $('bloco-copia').hidden = !c;
@@ -128,4 +128,5 @@
   JANELAS.versoes = abrirVersoes;
   ganchos.desenhar.push(() => { $('aviso-versao').hidden = !versaoNova || app.girando; });
   $('selo-versao').textContent = viagem.curta(GA.VERSAO_APP);
+  $('selo-versao').closest('button').setAttribute('aria-label', `Versões do aplicativo, ${viagem.curta(GA.VERSAO_APP)}`);
 })();

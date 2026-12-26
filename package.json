@@ -7,7 +7,8 @@
   "repository": "github:PatrickCaramico/Girando",
   "scripts": {
     "test": "node --test testes/*.test.js",
-    "publicar": "node ferramentas/publicar.mjs"
+    "publicar": "node ferramentas/publicar.mjs",
+    "navegador": "npm run publicar && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
