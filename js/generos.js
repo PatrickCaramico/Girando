@@ -62,18 +62,23 @@
     return legivel(hsl(h, s, l + VARIACOES[tema || 'neon'][variacao || 0]), tema);
   }
 
-  /** Cor de cada fatia. Vizinhas do mesmo gênero alternam a luminosidade, inclusive na emenda da última com a primeira. */
-  function coresDasFatias(lista, { tema, porGenero, paleta }) {
+  /**
+   * Cor de cada fatia. Vizinhas do mesmo gênero alternam a luminosidade, inclusive na emenda da última com a primeira.
+   * Com gêneros filtrados, cada um fica em um tom só, e vale o gênero que passou no filtro, mesmo que não seja o principal.
+   */
+  function coresDasFatias(lista, { tema, porGenero, paleta, filtro = [] }) {
     const n = lista.length;
-    const chaves = lista.map((i) => (porGenero ? chave(principal(i)) : ''));
+    const tags = lista.map((i) => i.tags.find((x) => filtro.includes(normalizar(x))) || principal(i));
+    const chaves = tags.map((x) => (porGenero ? chave(x) : ''));
     const usada = [];
     return lista.map((item, i) => {
       if (!chaves[i]) return corDaFatia(i, n, paleta);
+      if (filtro.length) return cor(tags[i], tema);
       const proibidas = [];
       if (i && chaves[i - 1] === chaves[i]) proibidas.push(usada[i - 1]);
       if (i && i === n - 1 && chaves[0] === chaves[i]) proibidas.push(usada[0]);
       usada[i] = [0, 1, 2].find((v) => !proibidas.includes(v));
-      return cor(principal(item), tema, usada[i]);
+      return cor(tags[i], tema, usada[i]);
     });
   }
 

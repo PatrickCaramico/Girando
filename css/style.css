@@ -35,15 +35,15 @@
   --superficie-2: #f7ebf6;
   --linha: #ead9ea;
   --linha-forte: #90759b;
-  --texto: #3a1f42;
-  --suave: #684f70;
-  --tinta: #3a1f42;
+  --texto: #000;
+  --suave: #333;
+  --tinta: #000;
   --perigo: #ad1f42;
   --campo: #fff;
   --aba-sobre: #f0dff0;
   --trilho: #e6d8ea;
   --aviso: #fff;
-  --vazio: #7a6283;
+  --vazio: #595959;
   --aro: #fff;
   --luz: #f2a65a;
   --nota: #a35a00;
@@ -53,6 +53,10 @@
   --sombra: rgba(110, 70, 125, .28);
   color-scheme: light;
 }
+/* No claro as letras são pretas; a cor da roleta fica em ícones, bordas e preenchimentos */
+[data-tema="pastel"] :is(.aba b, .participando button, .item-titulo:hover, .item-meta .peso, .toast button, .historico .acao) { color: var(--texto); }
+[data-tema="pastel"] .aba b .i { color: var(--cor-texto); }
+[data-tema="pastel"] .aba::before { box-shadow: inset 0 -4px var(--cor); }
 /* --destaque, --destaque-2, --destaque-texto e --brilho são definidos pelo app.js conforme a roleta e o tema */
 
 * { box-sizing: border-box; margin: 0; }
@@ -195,7 +199,6 @@ button.chip:hover { border-color: var(--destaque-texto); }
 .filtros { width: 100%; max-width: 760px; }
 .filtros-linha { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .filtros-linha .chips { justify-content: center; }
-.chip-mais { background: transparent; }
 .filtros-extra {
   display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: .75rem; padding: 1rem 1.15rem;
   background: var(--superficie); border: 1px solid var(--linha); border-radius: 14px;
@@ -544,19 +547,21 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); background: var(--veu); }
   .lista-filtros { grid-template-columns: 1fr 8.2rem; }
   .estrelas button { width: 46px; }
 }
-@media (max-width: 440px) {
+@media (max-width: 470px) {
   .topo { column-gap: .3rem; }
   .marca { font-size: .9rem; gap: .4rem; }
   .marca svg { width: 28px; height: 28px; }
-  .topo-acoes .icone { width: 38px; }
+  .topo-acoes { gap: 0; }
+  .topo-acoes .icone { width: 36px; }
 }
 @media (max-width: 380px) {
   .topo { column-gap: .2rem; }
   .marca { font-size: .85rem; gap: .35rem; }
   .marca svg { width: 26px; height: 26px; }
   .topo-acoes { gap: 0; }
-  .topo-acoes .icone { width: 36px; }
+  .topo-acoes .icone { width: 34px; }
 }
+@media (max-width: 365px) { .marca span { display: none; } .topo-acoes .icone { width: 40px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

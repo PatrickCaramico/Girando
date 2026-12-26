@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 2.1.1 — 26/12/2026
+
+- **Botão de tema** no topo: sol para o pastel, lua para o neon.
+- **Letras pretas** no tema claro, inclusive nas fatias.
+- **Filtro de gênero em um tom só:** todas as fatias ficam com a mesma cor, e os botões de filtro também.
+
 ## 2.1.0 — 26/12/2026
 
 - **Roletas personalizadas:** crie, edite, duplique e exclua, até 12 no total, cada uma com lista e histórico próprios.

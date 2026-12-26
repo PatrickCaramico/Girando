@@ -24,7 +24,7 @@
     }).join('');
     const c = camada(`
       .tela { position: fixed; inset: 0; z-index: 2147483647; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem;
-        background: ${claro ? '#fbf4f8' : '#070812'}; color: ${claro ? '#3a1f42' : '#eef0ff'}; font: 700 1.2rem Unbounded, "Segoe UI", system-ui, sans-serif; text-align: center; padding: 1rem; animation: entra .3s ease-out; }
+        background: ${claro ? '#fbf4f8' : '#070812'}; color: ${claro ? '#000' : '#eef0ff'}; font: 700 1.2rem Unbounded, "Segoe UI", system-ui, sans-serif; text-align: center; padding: 1rem; animation: entra .3s ease-out; }
       svg { width: min(46vw, 46vh, 230px); animation: gira 1.5s cubic-bezier(.5, 0, .3, 1) infinite ${voltando ? 'reverse' : 'normal'}; }
       p { margin: 0; }
       @keyframes entra { from { opacity: 0; } }

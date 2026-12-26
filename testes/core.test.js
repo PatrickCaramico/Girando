@@ -142,7 +142,7 @@ test('contraste do texto >= 4.5 e vizinhas com cores diferentes', () => {
     const r = cores.destaque(k, tema);
     r.paleta.forEach((cor) => assert.ok(cores.contraste(cor, cores.corDoTexto(cor, tema)) >= 4.5, `${tema} ${k} ${cor}`));
     assert.ok(cores.contraste(r.texto, tema === 'pastel' ? '#F7EBF6' : '#171B34') >= 4.5, `${tema} ${k} texto`);
-    assert.ok(cores.contraste(r.destaque, tema === 'pastel' ? '#3A1F42' : '#0B0A1A') >= 4.5, `${tema} ${k} botão`);
+    assert.ok(cores.contraste(r.destaque, tema === 'pastel' ? '#000000' : '#0B0A1A') >= 4.5, `${tema} ${k} botão`);
     for (let n = 2; n < 160; n++) {
       const cs = Array.from({ length: n }, (_, i) => c.corDaFatia(i, n, r.paleta));
       cs.forEach((x, i) => assert.notEqual(x, cs[(i + 1) % n], `n=${n}`));
@@ -282,6 +282,9 @@ test('cor do gênero: determinística, legível e sem fundir vizinhas', () => {
   }
   assert.equal(g.coresDasFatias([item(''), item('Drama')], { porGenero: true, paleta })[0], paleta[0]);
   assert.equal(g.coresDasFatias([item('Drama')], { porGenero: false, paleta })[0], paleta[0]);
+  // Com filtro de gênero, um tom só, inclusive para quem tem o gênero como segundo.
+  const filtradas = g.coresDasFatias([item('Romance'), item('Romance'), { ...item('Drama'), tags: ['Drama', 'Romance'] }], { tema: 'pastel', porGenero: true, paleta, filtro: ['romance'] });
+  assert.deepEqual(new Set(filtradas), new Set([g.cor('Romance', 'pastel')]));
   assert.deepEqual(g.resumo([item(''), item('FPS'), item('Tiro'), item('Drama')]).map((x) => [x.nome, x.n]), [['Tiro', 2], ['Drama', 1], ['', 1]]);
 });
 

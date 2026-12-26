@@ -78,11 +78,11 @@ Juntos, Só Eu e Jogos podem ser renomeadas, mas não excluídas.
 
 O **gênero principal** do item define a cor da fatia: romance é rosa, terror é roxo escuro, comédia é amarela.
 Um gênero que o app não conhece ganha uma cor calculada pelo nome, sempre a mesma em qualquer aparelho.
-A legenda mostra os gêneros na roleta, e tocar em um deles filtra. Quem está sem gênero usa as cores da roleta.
+A legenda mostra os gêneros na roleta. Tocar em um deles filtra e deixa todas as fatias da mesma cor. Quem está sem gênero usa as cores da roleta.
 
 ## Temas e tamanhos
 
-Em *Configurações → Aparência*:
+O sol ou a lua no topo troca entre pastel e neon. Em *Configurações → Aparência* há mais opções:
 
 - **Tema:** Neon, Pastel ou Automático, que segue o claro/escuro do sistema.
 - **Itens da lista:** Compacto, Confortável ou Grande.

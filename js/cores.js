@@ -33,7 +33,7 @@
     const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
     return (x + 0.05) / (y + 0.05);
   }
-  const TINTAS = { neon: ['#FFFFFF', '#0B0A1A'], pastel: ['#3A1F42', '#FFFFFF'] };
+  const TINTAS = { neon: ['#FFFFFF', '#0B0A1A'], pastel: ['#000000', '#FFFFFF'] };
   const corDoTexto = (fundo, tema) => {
     const [a, b] = TINTAS[tema || 'neon'];
     return contraste(fundo, a) >= contraste(fundo, b) ? a : b;

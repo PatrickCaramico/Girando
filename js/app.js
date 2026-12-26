@@ -215,6 +215,11 @@
     b.innerHTML = icone(s ? 'som' : 'mudo');
     b.setAttribute('aria-label', s ? 'Desligar som' : 'Ligar som');
     b.title = s ? 'Som ligado' : 'Som desligado';
+    const claro = tema() === 'pastel';
+    const rotulo = claro ? 'Mudar para o tema neon' : 'Mudar para o tema pastel';
+    $('btn-tema').innerHTML = icone(claro ? 'lua' : 'sol');
+    $('btn-tema').setAttribute('aria-label', rotulo);
+    $('btn-tema').title = rotulo;
   }
 
   /** Redesenhar troca os botões; devolve o foco ao botão equivalente. */
@@ -278,7 +283,7 @@
     const e = disputa();
     const d = r.duelo;
     const { paleta } = tinta(info().cor);
-    roleta.definir(p.lista, core.usaPesos(r), generos.coresDasFatias(p.lista, { tema: tema(), porGenero: estado.config.coresGenero, paleta: d ? paleta.slice(0, 2) : paleta }));
+    roleta.definir(p.lista, core.usaPesos(r), generos.coresDasFatias(p.lista, { tema: tema(), porGenero: estado.config.coresGenero, filtro: e ? [] : ses().filtros.tags, paleta: d ? paleta.slice(0, 2) : paleta }));
     desenharLegenda(p.lista, !!e);
     const vazia = !p.lista.length;
     $('btn-girar').hidden = vazia;
@@ -1273,6 +1278,8 @@
     atualizar: () => { salvar(); viagem.ir({ url: raizDoSite || './', texto: `Atualizando para a versão ${viagem.curta(versaoNova)}…` }); },
     adiar: () => { versaoNova = ''; $('aviso-versao').hidden = true; },
     'restaurar-copia': restaurarCopia,
+    // Troca o que se vê agora; quem estava no Automático passa a ter um tema fixo.
+    tema: () => { estado.config.tema = tema() === 'pastel' ? 'neon' : 'pastel'; mudou(); },
     viva: () => { estado.config.viva = !estado.config.viva; mudou(); toast(estado.config.viva ? 'Roleta Viva ligada: cada gênero comemora do seu jeito' : 'Roleta Viva desligada'); },
     ampliar: () => ampliar(true),
     reduzir: () => ampliar(false),
