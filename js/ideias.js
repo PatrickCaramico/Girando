@@ -102,6 +102,22 @@
     return novo;
   }
   const paraItem = (x, minhas, tenho, origem) => criarItem({ titulo: x.titulo, ...completar({}, x, minhas, tenho), origem, criadoEm: new Date().toISOString() });
+  /** Uma vez só por conjunto de dados: classifica os filmes da lista inicial que ainda estão na Juntos.
+      Mexe apenas em gênero, plataforma e duração vazios. Devolve os itens que mudaram. */
+  function classificarInicial(estado) {
+    if (estado.config.listaClassificada) return [];
+    estado.config.listaClassificada = true;
+    const iniciais = new Set(GA.core.lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map((i) => normalizar(i.titulo)));
+    return estado.roletas.juntos.itens.filter((item) => {
+      if (!iniciais.has(normalizar(item.titulo))) return false;
+      const { certo } = reconhecer(item.titulo, ['filmes']);
+      if (!certo) return false;
+      const { tags, plataforma, duracao } = completar(item, certo, estado.plataformas.filmes, estado.config.tenho);
+      const novo = Object.fromEntries(Object.entries({ tags, plataforma, duracao }).filter(([, v]) => v));
+      Object.assign(item, novo);
+      return Object.keys(novo).length > 0;
+    });
+  }
   const doItem = (item) => porId.get(item.catalogo) || null;
 
   /* ---------- Gosto ---------- */
@@ -274,7 +290,7 @@
   }
 
   GA.ideias = {
-    buscar, reconhecer, tiposDe, completar, paraItem, doItem, gosto, conhecidos, disponivel, sugerir, surpresa,
+    buscar, reconhecer, tiposDe, completar, classificarInicial, paraItem, doItem, gosto, conhecidos, disponivel, sugerir, surpresa,
     COLECOES, daColecao, MODELOS, CLIMAS: Object.keys(CLIMAS), sugerirNome
   };
 })();

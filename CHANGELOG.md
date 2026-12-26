@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 2.2.1 — 26/12/2026
+
+- **Lista inicial classificada:** os 39 filmes da Juntos já vêm com gênero, plataforma e duração, então a roda nasce colorida.
+- Quem já tinha a lista recebe isso uma única vez, **só nos campos vazios**. O que você preencheu ou mudou não é tocado, e dá para desfazer no aviso.
+- **Atualização com internet ruim:** se a rede cair no meio, o app não mistura mais a página de uma versão com o código de outra.
+
 ## 2.2.0 — 26/12/2026
 
 - **Ideias pra vocês:** sugestões de um catálogo dentro do app, que aprendem o gosto de vocês sem sair do aparelho, com o motivo de cada uma, coleções (Natal, Halloween, coop para dois…) e o botão *Surpreenda-me*.

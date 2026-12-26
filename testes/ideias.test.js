@@ -61,6 +61,45 @@ test('reconhecer nunca adivinha: havendo dúvida, devolve opções', () => {
   }
 });
 
+test('lista inicial: classifica uma vez, só o que está vazio, sem tocar no que a pessoa editou', () => {
+  const curados = require('./curadoria-juntos.json');
+  const e = c.estadoInicial();
+  const { itens } = e.roletas.juntos;
+  const id = (t) => itens.find((i) => i.titulo === t);
+  Object.assign(id('Saltburn'), { tags: ['Terror'], duracao: 99, plataforma: 'Netflix' });
+  id('Anora').duracao = 10;
+  id('Babygirl').titulo = 'Outro filme que ninguém conhece';
+  itens.push(c.criarItem({ titulo: 'Interestelar' })); // conhecido, mas não é da lista inicial
+  e.roletas.solo.itens.push(c.criarItem({ titulo: 'Cinzas' }));
+  const antes = JSON.parse(JSON.stringify(itens));
+  assert.equal(d.classificarInicial(e).length, 37);
+  assert.deepEqual(id('Saltburn'), antes.find((i) => i.titulo === 'Saltburn'));
+  assert.equal(id('Anora').duracao, 10);
+  assert.ok(id('Anora').tags.length);
+  assert.deepEqual([id('Interestelar').tags, id('Outro filme que ninguém conhece').tags, e.roletas.solo.itens[0].tags], [[], [], []]);
+  for (const x of curados) {
+    const i = id(x.titulo);
+    if (!i || ['Saltburn', 'Anora'].includes(x.titulo)) continue;
+    const era = antes.find((a) => a.id === i.id);
+    assert.deepEqual([i.tags[0], i.duracao, i.plataforma], [x.generoPrincipal, x.duracaoMin, era.plataforma || x.plataforma], x.titulo);
+    assert.deepEqual({ ...i, tags: 0, duracao: 0, plataforma: 0 }, { ...era, tags: 0, duracao: 0, plataforma: 0 }, 'nada mais muda');
+  }
+  // Depois de salvar e abrir de novo, um campo apagado de propósito continua apagado.
+  id('Cinzas').tags = [];
+  const volta = c.limparEstado(JSON.parse(JSON.stringify(e)));
+  assert.deepEqual(d.classificarInicial(volta), []);
+  assert.deepEqual(volta.roletas.juntos.itens.find((i) => i.titulo === 'Cinzas').tags, []);
+});
+
+test('título digitado de jeitos diferentes é o mesmo filme, e o desconhecido fica sem gênero', () => {
+  for (const t of ['duna parte 1', 'DUNA: PARTE 1', 'Duna: Parte 1', '  duna   parte  1 ']) assert.equal(d.reconhecer(t, FILMES).certo.titulo, 'Duna: Parte 1', t);
+  const lidos = c.lerLista('duna parte 1\nCINZAS (HBO Max)\nFilme inventado agora', GA.PLATAFORMAS.filmes).map((l) => {
+    const { certo } = d.reconhecer(l.titulo, FILMES);
+    return c.criarItem({ ...l, ...(certo ? d.completar(l, certo, GA.PLATAFORMAS.filmes) : {}) });
+  });
+  assert.deepEqual(lidos.map((i) => [i.tags[0], i.plataforma, i.duracao]), [[pega('Duna: Parte 1').tags[0], 'Prime Video', pega('Duna: Parte 1').duracao], ['Romance', 'HBO Max', 100], [undefined, '', null]]);
+});
+
 test('completar só preenche o que está vazio', () => {
   const x = pega('Duna: Parte 2');
   const minhas = GA.PLATAFORMAS.filmes;

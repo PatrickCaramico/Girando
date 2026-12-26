@@ -3,6 +3,13 @@
    as de formato antigo abrem com uma cópia separada. O trecho entre colchetes precisa ser JSON válido. */
 globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
   {
+    "versao": "2.2.1", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "Os 39 filmes da Juntos já vêm com gênero, plataforma e duração",
+      "Quem já usava a lista ganha só o que estava vazio, uma única vez"
+    ]
+  },
+  {
     "versao": "2.2.0", "data": "2026-12-26", "formato": 2,
     "mudancas": [
       "Ideias pra vocês: sugestões que aprendem o gosto, coleções e Surpreenda-me",

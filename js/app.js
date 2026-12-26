@@ -2,6 +2,12 @@
 (function () {
   'use strict';
   const GA = globalThis.GA;
+  // Rede instável no meio de uma atualização pode juntar a página de uma versão com o código de outra: carrega de novo, uma vez.
+  try {
+    const M = 'giraai:mistura';
+    if (document.documentElement.dataset.versao === GA.VERSAO_APP) sessionStorage.removeItem(M);
+    else if (!sessionStorage.getItem(M)) { sessionStorage.setItem(M, '1'); location.reload(); return; }
+  } catch (_) { /* sem sessão guardada: segue como está */ }
   const { core, fx, cores, generos, viva, ideias, decisao, listas } = GA;
   const $ = (id) => document.getElementById(id);
   const MS_GIRO = { rapido: 2600, normal: 5200, lento: 8500 };
@@ -1430,9 +1436,15 @@
     if (!await confirmar('Substituir todos os dados?', `O backup${quando} tem ${plural(b.total, 'item', 'itens')}. Ele troca todas as roletas, os históricos e as configurações deste aparelho.${sumiriam}${ruins}`, 'Substituir')) return;
     trocarEstado(b.estado, 'Backup restaurado');
   });
+  function listaInicial() {
+    const e = core.estadoInicial();
+    ideias.classificarInicial(e);
+    return e.roletas.juntos.itens;
+  }
   function trocarEstado(novo, msg) {
     const antes = estado;
     estado = novo;
+    ideias.classificarInicial(estado); // backups anteriores à 2.2.1
     avisar('trocouEstado', antes);
     limparAvisos();
     for (const s of Object.values(sessao)) { s.vetos = []; s.filtros = core.filtrosVazios(); }
@@ -1505,7 +1517,7 @@
     'limpar-tudo': () => { ses().filtros = core.filtrosVazios(); ses().vetos = []; mudou(); },
     'limpar-busca': () => { Object.assign(vis(), { busca: '', plataforma: '*' }); desenharLista(); },
     exemplos: () => adicionar(estado.aba === 'juntos'
-      ? core.estadoInicial().roletas.juntos.itens
+      ? listaInicial()
       : GA.EXEMPLOS[info().subtipo || info().tipo].map((x) => core.criarItem({ ...x, exemplo: true }))),
     'apagar-exemplos': () => excluir(rol().itens.filter((i) => i.exemplo).map((i) => i.id), 'Exemplos apagados'),
     'limpar-historico': () => {
@@ -1665,8 +1677,17 @@
   // Conta o tempo de fila a partir de agora para o que entrou antes de o app guardar a data.
   let semData = false;
   for (const r of Object.values(estado.roletas)) for (const i of r.itens) if (!i.criadoEm) { i.criadoEm = new Date().toISOString(); semData = true; }
+  const original = carga.novo || estado.config.listaClassificada ? null : JSON.stringify(estado.roletas.juntos.itens);
+  const primeiraVez = !estado.config.listaClassificada;
+  const classificados = ideias.classificarInicial(estado);
   desenharTudo();
-  if (semData || carga.novo || carga.migrado || carga.recuperado) salvar();
+  if (primeiraVez || semData || carga.novo || carga.migrado || carga.recuperado) salvar();
+  if (original && classificados.length) {
+    toast(`${plural(classificados.length, 'filme da Juntos ganhou', 'filmes da Juntos ganharam')} gênero e duração. O que você preencheu ficou igual.`, () => {
+      const antes = new Map(JSON.parse(original).map((i) => [i.id, i]));
+      for (const i of estado.roletas.juntos.itens) { const a = antes.get(i.id); if (a && classificados.some((x) => x.id === i.id)) Object.assign(i, { tags: a.tags, plataforma: a.plataforma, duracao: a.duracao }); }
+    });
+  }
   if (carga.recuperado) toast('Os dados salvos estavam ilegíveis. Guardei uma cópia e abri a última versão legível.');
   if (armazem.falso) toast('Este navegador não permite salvar. As mudanças somem ao fechar a página.');
 })();

@@ -492,6 +492,7 @@ test('versão igual em todo lugar e arquivos offline existem', () => {
   const sw = fs.readFileSync(raiz + 'sw.js', 'utf8');
   assert.equal(require('../package.json').version, GA.VERSAO_APP);
   assert.ok(sw.includes(`'${GA.VERSAO_APP}'`));
+  assert.ok(fs.readFileSync(raiz + 'index.html', 'utf8').includes(`data-versao="${GA.VERSAO_APP}"`));
   const lista = [...sw.match(/ARQUIVOS = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   lista.filter((f) => f !== './').forEach((f) => assert.ok(fs.existsSync(raiz + f), f));
   const html = fs.readFileSync(raiz + 'index.html', 'utf8');

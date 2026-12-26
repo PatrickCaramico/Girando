@@ -243,6 +243,8 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Duplicar** devolve todos os itens para a fila, sem notas nem histórico.
 - **Restaurar um backup substitui tudo**, como antes. Se houver roletas suas que não estão nele, o aviso diz quais.
 - **Roleta Viva nas disputas:** na eliminação e no melhor de 3, só o vencedor final ganha o efeito do gênero.
+- **Lista inicial classificada uma vez só.** Ao atualizar para a 2.2.1 (ou restaurar um backup mais antigo), os 39 filmes iniciais da Juntos ganham gênero, plataforma e duração
+  onde estava vazio. Se depois você apagar um desses campos, ele continua apagado.
 - **O catálogo foi feito à mão.** Ano e duração foram comparados com o Wikidata durante a curadoria; no uso, o app não consulta nada na internet.
 - **Áudio dublado** só é preenchido quando se sabe. Senão fica *Não sei*, e o filtro *Só dublado* deixa o item de fora.
 - **Sessão rápida** é filme de até 90 minutos, episódio de até 30 ou jogo de até 4 horas.
@@ -274,7 +276,7 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 
 ### Lançar uma versão nova
 
-1. Suba o número em `package.json`, `js/data.js` e `sw.js`, e inclua a versão em `js/versoes.js` e no `CHANGELOG.md`.
+1. Suba o número em `package.json`, `js/data.js`, `sw.js` e no começo do `index.html`, e inclua a versão em `js/versoes.js` e no `CHANGELOG.md`.
 2. Rode `node ferramentas/arquivar.mjs`, que copia a versão anterior da tag para `versoes/`.
 3. Rode `npm test`: ele confere se tudo isso bate.
 

@@ -1,0 +1,56 @@
+/* Vem Girar! — linha do tempo das versões, da mais nova para a mais antiga.
+   `formato` é o formato dos dados (VERSAO em core.js): versões de mesmo formato usam as mesmas listas;
+   as de formato antigo abrem com uma cópia separada. O trecho entre colchetes precisa ser JSON válido. */
+globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
+  {
+    "versao": "2.2.0", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "Ideias pra vocês: sugestões que aprendem o gosto, coleções e Surpreenda-me",
+      "O app reconhece o título e preenche gênero, duração e plataforma",
+      "Climas de um toque, três perguntas para decidir e fichas de veto",
+      "Modelos de roleta e gerador de nomes",
+      "Sagas em ordem, em andamento, busca geral, arrastar e mudar vários",
+      "Links, QR Code, imagem do resultado, agenda, modo TV e retrospectiva",
+      "Opcional: celular e PC sincronizados, roleta a dois e giro ao vivo"
+    ]
+  },
+  {
+    "versao": "2.1.1", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "Botão de sol e lua no topo para trocar o tema",
+      "Tema claro com fundo branco e letras pretas",
+      "Terror agora é preto",
+      "Escolha letra preta ou branca para cada gênero",
+      "Ao filtrar um gênero, as fatias ficam todas da mesma cor",
+      "Novo tipo de roleta: Séries"
+    ]
+  },
+  {
+    "versao": "2.1.0", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "Crie as suas próprias roletas, com nome, cor e ícone",
+      "Fatias coloridas pelo gênero, com legenda que filtra",
+      "Tema pastel, além do neon",
+      "Roleta maior, botão Ampliar e itens da lista em três tamanhos",
+      "Roleta Viva: som e animação conforme o gênero sorteado",
+      "Máquina do tempo: visite versões antigas sem perder nada"
+    ]
+  },
+  {
+    "versao": "2.0.0", "data": "2026-12-26", "formato": 1,
+    "mudancas": [
+      "Nome novo: o Gira Aí! virou Vem Girar!",
+      "Melhor de 3 entre dois finalistas",
+      "Resultado no WhatsApp e estatísticas de cada roleta",
+      "Instalável como aplicativo e com uso sem internet"
+    ]
+  },
+  {
+    "versao": "1.0.0", "data": "2026-12-26", "formato": 1,
+    "mudancas": [
+      "Primeira versão, ainda como Gira Aí!",
+      "Três roletas: Juntos, Só Eu e Jogos",
+      "Sorteio justo, modo eliminação, filtros, notas e backup"
+    ]
+  }
+];

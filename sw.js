@@ -1,6 +1,6 @@
 /* Vem Girar! — guarda o app para abrir sem internet.
    Com internet busca sempre a versão nova; o que está guardado só entra se a rede falhar ou demorar. */
-const VERSAO = '2.2.0';
+const VERSAO = '2.2.1';
 const APP = 'vemgirar-app-' + VERSAO;
 const FONTES = 'vemgirar-fontes';
 const ANTIGAS = 'vemgirar-versoes'; // versões arquivadas que a pessoa visitou; não some ao atualizar
@@ -24,8 +24,14 @@ self.addEventListener('activate', (ev) => {
     .then(() => self.clients.claim()));
 });
 
-async function redePrimeiro(req, arquivada) {
+const semRede = new Set(); // páginas abertas do que estava guardado: o resto delas vem de lá também, para não misturar versões
+
+async function redePrimeiro(req, arquivada, pagina, aberta) {
   const guardado = await caches.open(arquivada ? ANTIGAS : APP);
+  if (semRede.has(pagina) && !/versoes\.js$/.test(req.url)) {
+    const achado = await guardado.match(req, { ignoreSearch: true });
+    if (achado) return achado;
+  }
   const corte = new AbortController();
   const relogio = setTimeout(() => corte.abort(), ESPERA);
   try {
@@ -36,6 +42,7 @@ async function redePrimeiro(req, arquivada) {
   } catch (erro) {
     const achado = await guardado.match(req, { ignoreSearch: true }) ||
       (req.mode === 'navigate' && !arquivada && await guardado.match('index.html'));
+    if (achado && aberta) semRede.add(aberta);
     if (achado) return achado;
     throw erro;
   } finally {
@@ -74,6 +81,6 @@ self.addEventListener('fetch', (ev) => {
   if (ev.request.method === 'POST' && ev.request.url === new URL('compartilhar', self.registration.scope).href) return ev.respondWith(receber(ev.request));
   if (ev.request.method !== 'GET') return;
   const url = new URL(ev.request.url);
-  if (url.origin === location.origin) ev.respondWith(redePrimeiro(ev.request, url.pathname.startsWith(new URL('versoes/', self.registration.scope).pathname)));
+  if (url.origin === location.origin) ev.respondWith(redePrimeiro(ev.request, url.pathname.startsWith(new URL('versoes/', self.registration.scope).pathname), ev.clientId, ev.resultingClientId));
   else if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) ev.respondWith(fonte(ev.request));
 });
