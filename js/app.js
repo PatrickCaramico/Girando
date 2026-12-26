@@ -54,7 +54,14 @@
   /** Eliminação e melhor de 3 nunca acontecem juntas. */
   const disputa = () => rol().eliminacao || rol().duelo;
   const encerrarDisputa = () => { rol().eliminacao = null; rol().duelo = null; };
-  const participantes = () => core.participantes(rol(), ses().filtros, ses().vetos);
+  /** Na sessão ao vivo todos veem a mesma roda: { rid, ids, pesos }, enviada por quem girou. */
+  let mesa = null;
+  const naMesa = () => mesa && mesa.rid === estado.aba && !disputa();
+  function participantes() {
+    const p = core.participantes(rol(), ses().filtros, ses().vetos);
+    if (naMesa() && mesa.ids) p.lista = mesa.ids.map((id) => achar(id)).filter(Boolean);
+    return p;
+  }
   /** Pesos da roda e do sorteio: chances puras, prioridades, ou a chance inteligente quando ligada. */
   function chances() {
     const r = rol();
@@ -63,11 +70,12 @@
     return r.duelo || (!esquecidos && !inteligente) ? null : decisao.chances(estado, r, { esquecidos, inteligente });
   }
   function pesos() {
+    if (naMesa() && mesa.ids) return (i) => mesa.pesos.get(i.id) || 1;
     const c = chances();
     return c ? (i) => c(i).peso : core.usaPesos(rol());
   }
   /** Pontos em que as outras telas (telas-*.js) acrescentam a parte delas. */
-  const ganchos = { desenhar: [], resultado: [], fechouResultado: [], feito: [], salvar: [], abriuItem: [], decidiu: [], ampliou: [], parou: [] };
+  const ganchos = { desenhar: [], resultado: [], fechouResultado: [], feito: [], salvar: [], abriuItem: [], decidiu: [], ampliou: [], parou: [], trocouEstado: [] };
   const avisar = (nome, ...a) => ganchos[nome].forEach((f) => f(...a));
 
   function lerSessao() {
@@ -403,7 +411,9 @@
     if (i.plataforma) partes.push(esc(i.plataforma));
     if (i.duracao) partes.push(core.formatarDuracao(i.duracao, info().tipo));
     if (i.andamento) partes.push(`<span class="andamento">${esc(textoAndamento(i))}</span>`);
+    if (i.notas && Object.keys(i.notas).length > 1) partes.push(Object.entries(i.notas).map(([n, v]) => `${esc(n)} ${v}`).join(', '));
     if (i.saga) partes.push(`${esc(i.saga)}${i.ordem ? `, parte ${String(i.ordem).replace('.', ',')}` : ''}`);
+    if (i.quem && i.quem !== eu()) partes.push(`de ${esc(i.quem)}`);
     if (i.audio) partes.push(i.audio === 'dub' ? 'Dublado' : 'Legendado');
     if (outros.length) partes.push(outros.map(esc).join(', '));
     return partes;
@@ -517,6 +527,7 @@
   async function girar() {
     if (girando || document.querySelector('dialog[open]')) return;
     fx.acordar();
+    if (naMesa()) return mesa.girar();
     viva.parar();
     const r = rol();
     const { lista } = participantes();
@@ -1020,7 +1031,9 @@
   /* ----- Nota ----- */
   let avaliando = null;
   let notas = [0]; // uma, ou duas no modo de duas pessoas
-  const avaliadores = () => (estado.config.dois && estado.config.dois.ligado ? estado.config.dois.nomes : null);
+  /** Numa roleta compartilhada cada um dá a sua nota no próprio aparelho; no modo de duas pessoas, as duas ficam aqui. */
+  const eu = () => (GA.app.meuNome ? GA.app.meuNome() : '');
+  const avaliadores = () => (eu() ? [eu()] : estado.config.dois && estado.config.dois.ligado ? estado.config.dois.nomes : null);
   let aoFecharNota = null;
   const diaLocal = (iso) => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
@@ -1040,9 +1053,9 @@
   }
   function desenharEstrelas() {
     const dois = avaliadores();
-    $('nota-legenda').textContent = dois ? 'Nota de cada um' : 'Sua nota';
+    $('nota-legenda').textContent = dois && dois.length > 1 ? 'Nota de cada um' : 'Sua nota';
     const media = notas.filter(Boolean);
-    trocarHtml($('estrelas'), notas.map((nota, p) => `<div class="estrelas-linha">${dois ? `<span>${esc(dois[p])}</span>` : ''}<div class="estrelas" role="group"${dois ? ` aria-label="Nota de ${esc(dois[p])}"` : ''}>${[1, 2, 3, 4, 5].map((n) =>
+    trocarHtml($('estrelas'), notas.map((nota, p) => `<div class="estrelas-linha">${dois && dois.length > 1 ? `<span>${esc(dois[p])}</span>` : ''}<div class="estrelas" role="group"${dois ? ` aria-label="Nota de ${esc(dois[p])}"` : ''}>${[1, 2, 3, 4, 5].map((n) =>
       `<button type="button" data-pessoa="${p}" data-nota="${n}" data-chave="n${p}-${n}" class="${n <= nota ? 'cheia' : ''}" aria-pressed="${n === nota}" aria-label="${plural(n, 'estrela', 'estrelas')}">${icone('estrela')}</button>`).join('')}</div></div>`).join('') +
       (dois && media.length === 2 ? `<p>Média de vocês: ${((media[0] + media[1]) / 2).toLocaleString('pt-BR')}</p>` : ''));
   }
@@ -1058,10 +1071,12 @@
     const c = ev.target.elements;
     const dois = avaliadores();
     const dadas = notas.filter(Boolean);
-    avaliando.nota = dadas.length ? Math.round(dadas.reduce((a, b) => a + b, 0) / dadas.length) : 0;
+    const media = (l) => (l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0);
+    avaliando.nota = media(dadas);
     if (dois) {
-      avaliando.notas = Object.fromEntries(Object.entries({ ...avaliando.notas, [dois[0]]: notas[0], [dois[1]]: notas[1] }).filter((x) => x[1]));
-      if (!dadas.length) delete avaliando.notas;
+      const todas = Object.fromEntries(Object.entries({ ...avaliando.notas, ...Object.fromEntries(dois.map((n, i) => [n, notas[i]])) }).filter((x) => x[1]));
+      if (Object.keys(todas).length) avaliando.notas = todas; else delete avaliando.notas;
+      if (eu()) avaliando.nota = media(Object.values(todas));
     } else if (avaliando.notas && avaliando.nota) delete avaliando.notas; // nota única dada depois substitui as separadas
     avaliando.comentario = c.comentario.value.trim();
     // Só troca a data se ela foi alterada, para não perder a hora original.
@@ -1418,10 +1433,11 @@
   function trocarEstado(novo, msg) {
     const antes = estado;
     estado = novo;
+    avisar('trocouEstado', antes);
     limparAvisos();
     for (const s of Object.values(sessao)) { s.vetos = []; s.filtros = core.filtrosVazios(); }
     mudou();
-    toast(msg, () => { estado = antes; });
+    toast(msg, () => { estado = antes; avisar('trocouEstado', novo); });
   }
 
   /* ================= Ações gerais ================= */
@@ -1641,6 +1657,7 @@
     irPara, trocarAba, girar, travar, registrar, anotar, mostrarResultado, fecharResultado, desenharTudo, desenharRoda, desenharLista, desenharEstrelas, preencher, naoReconhecido, resumoDo, textoAndamento, incluirPlataforma, limparAvisos, ampliar,
     ACOES, JANELAS, ganchos, roleta, armazem, fItem, fRoleta, marcar, MS_GIRO, VOLTAS,
     get estado() { return estado; }, get girando() { return girando; }, get resultado() { return resultado; },
+    get mesa() { return mesa; }, set mesa(v) { mesa = v; },
     get organizando() { return organizando; }, set organizando(v) { organizando = v; }
   };
 

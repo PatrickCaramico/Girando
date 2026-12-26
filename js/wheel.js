@@ -149,14 +149,15 @@
     /**
      * Gira até a fatia `alvo`. O índice devolvido NÃO é o alvo repassado: é lido da
      * posição final do disco, então a tela e o resultado não têm como divergir.
+     * `partida`, `ponto` (0 a 1 dentro da fatia) e `passou` (ms já corridos) repetem o mesmo giro em outro aparelho.
      */
-    girar(alvo, { duracao, voltas }) {
+    girar(alvo, { duracao, voltas, de: partida, ponto, passou = 0 }) {
       this.girando = true;
       this.destaque = -1;
-      this.rot = this.rot % TAU;
+      this.rot = (partida ?? this.rot) % TAU;
       this.desenhar();
       const de = this.rot;
-      const ate = core.rotacaoAlvo(this.fatias[alvo], de, voltas);
+      const ate = core.rotacaoAlvo(this.fatias[alvo], de, voltas, ponto === undefined ? undefined : () => ponto);
       const terminar = () => {
         this.rot = ate;
         this.aplicarRotacao();
@@ -165,11 +166,11 @@
         this.destacar(i);
         return i;
       };
-      if (!duracao) return Promise.resolve(terminar()); // movimento reduzido
+      if (!duracao || passou >= duracao) return Promise.resolve(terminar()); // movimento reduzido
 
       return new Promise((resolver) => {
-        const inicio = performance.now();
-        let anterior = inicio;
+        const inicio = performance.now() - passou;
+        let anterior = performance.now();
         let ultimo = this.noPonteiro();
         let fim = false;
         const concluir = () => {
@@ -180,7 +181,7 @@
           this.acalmarPonteiro();
         };
         // Com a aba em segundo plano o requestAnimationFrame para; o giro termina mesmo assim.
-        const reserva = setTimeout(concluir, duracao + 400);
+        const reserva = setTimeout(concluir, duracao - passou + 400);
         const quadro = (agora) => {
           if (fim) return;
           const t = (agora - inicio) / duracao;

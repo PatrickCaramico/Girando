@@ -102,6 +102,7 @@
     <h1 id="pergunta"></h1>
 
     <div class="climas" id="climas" role="group" aria-label="Decidir rápido"></div>
+    <section class="aovivo" id="aovivo" aria-label="Sessão ao vivo" hidden></section>
     <div class="filtros" id="filtros">
       <div class="filtros-linha">
         <div class="chips" id="chips-plataforma" role="group" aria-label="Filtrar por plataforma"></div>
@@ -156,6 +157,7 @@
   <section class="painel" id="painel" aria-labelledby="painel-titulo">
     <div class="painel-topo">
       <h2 id="painel-titulo">Lista</h2>
+      <button class="estado-sinc" id="estado-sinc" type="button" data-abre="sinc" hidden></button>
       <button class="btn mini" type="button" data-acao="editar-roleta"><svg class="i"><use href="#i-ajustes"/></svg>Roleta</button>
       <button class="btn mini so-celular" id="btn-recolher" type="button" aria-expanded="true" aria-controls="painel-corpo">Recolher</button>
     </div>
@@ -406,7 +408,7 @@
       <fieldset class="campo"><legend>Ícone (opcional)</legend><div class="amostras" id="roleta-icone"></div></fieldset>
       <label class="campo" id="roleta-itens"><span>Para começar, um por linha (opcional)</span><textarea name="itens" rows="4" spellcheck="false"></textarea></label>
       <div class="linha-botoes" id="roleta-ordem"><button class="btn mini" type="button" data-acao="roleta-antes">Mover para a esquerda</button><button class="btn mini" type="button" data-acao="roleta-depois">Mover para a direita</button></div>
-      <div class="linha-botoes" id="roleta-mais"><button class="btn mini" type="button" data-acao="compartilhar-roleta">Compartilhar</button><button class="btn mini" type="button" data-acao="duplicar-roleta">Duplicar</button><button class="btn mini perigo" type="button" data-acao="excluir-roleta" id="btn-excluir-roleta">Excluir roleta</button></div>
+      <div class="linha-botoes" id="roleta-mais"><button class="btn mini" type="button" data-acao="compartilhar-roleta">Mandar uma cópia</button><button class="btn mini" type="button" data-acao="usar-juntos" id="btn-usar-juntos" hidden>Usar com outra pessoa</button><button class="btn mini" type="button" data-acao="duplicar-roleta">Duplicar</button><button class="btn mini perigo" type="button" data-acao="excluir-roleta" id="btn-excluir-roleta">Excluir roleta</button></div>
     </div>
     <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="roleta-salvar"></button></footer>
   </form>
@@ -461,6 +463,8 @@
 <script src="js/listas.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/partilha.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sinc.js"></script>
 <script src="js/wheel.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/viva.js"></script>
@@ -468,5 +472,6 @@
 <script src="js/telas-listas.js"></script>
 <script src="js/telas-ideias.js"></script>
 <script src="js/telas-partilha.js"></script>
+<script src="js/telas-sinc.js"></script>
 </body>
 </html>
