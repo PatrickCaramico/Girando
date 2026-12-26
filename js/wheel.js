@@ -180,7 +180,7 @@
           if (i !== ultimo) {
             ultimo = i;
             this.velPonteiro = -950; // a divisória empurra a ponta para baixo
-            this.aoPassar(this.fatias[i].item);
+            this.aoPassar(this.fatias[i].item, t);
           }
           this.moverPonteiro((agora - anterior) / 1000);
           anterior = agora;

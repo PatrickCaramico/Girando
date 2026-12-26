@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const GA = globalThis.GA;
-  const { core, fx, cores, generos } = GA;
+  const { core, fx, cores, generos, viva } = GA;
   const $ = (id) => document.getElementById(id);
   const MS_GIRO = { rapido: 2600, normal: 5200, lento: 8500 };
   const VOLTAS = { rapido: 4, normal: 7, lento: 10 };
@@ -144,13 +144,29 @@
   /* ================= Desenho ================= */
   const roleta = new GA.Roleta({
     canvas: $('disco'), ponteiro: $('ponteiro'), luzes: $('luzes'),
-    aoPassar: (item) => {
+    aoPassar: (item, t) => {
+      if (estado.config.viva && t > 0.3) acenderGenero(item);
       $('visor').textContent = item.titulo;
       if (estado.config.som) fx.clique(estado.config.volume);
     }
   });
 
+  /** Brilho e lâmpadas na cor da fatia que passa pelo ponteiro: só repete o que já se vê ali. */
+  let ultimaLuz = 0;
+  function acenderGenero(item, ja) {
+    const agora = performance.now();
+    if (!ja && agora - ultimaLuz < 90) return; // no pico da velocidade viraria estroboscópio
+    ultimaLuz = agora;
+    const g = item && generos.principal(item);
+    const s = $('roda').style;
+    if (!g) { s.removeProperty('--brilho-giro'); s.removeProperty('--luz-giro'); return; }
+    const [h, sat, l] = cores.paraHsl(generos.cor(g, tema()));
+    s.setProperty('--brilho-giro', cores.rgb(cores.hsl(h, Math.max(sat, 60), Math.max(l, 52))));
+    s.setProperty('--luz-giro', cores.hsl(h, 90, tema() === 'pastel' ? 62 : 76));
+  }
+
   function desenharTudo() {
+    $('btn-viva').setAttribute('aria-pressed', String(estado.config.viva));
     pintar();
     desenharAbas();
     desenharSom();
@@ -410,6 +426,7 @@
   async function girar() {
     if (girando || document.querySelector('dialog[open]')) return;
     fx.acordar();
+    viva.parar();
     const r = rol();
     const { lista } = participantes();
     if (!lista.length) return;
@@ -426,7 +443,10 @@
     // O resultado é o que está sob o ponteiro, lido da posição final do disco.
     const item = lista[i];
     $('visor').textContent = item.titulo;
-    if (estado.config.som) fx.vitoria(estado.config.volume);
+    if (estado.config.viva) acenderGenero(item, true);
+    // Com efeito próprio, quem comemora é ele, junto do cartão. Nas disputas ele fica para o vencedor final.
+    const tematico = !disputa() && estado.config.viva && generos.efeito(item);
+    if (estado.config.som && !tematico) fx.vitoria(estado.config.volume);
     document.body.classList.add('festa');
     await new Promise((ok) => setTimeout(ok, 650)); // um respiro para ver a fatia vencedora
     travar(false);
@@ -469,14 +489,23 @@
         bt('feito', info().marcar, 'estrela') + bt('remover', 'Remover da lista', 'lixo', 'perigo') +
         bt('whatsapp', 'Mandar no WhatsApp', 'enviar', final ? '' : 'larga');
     $('anuncio').textContent = `${saiu ? 'Saiu da disputa' : parcial ? 'Ponto para' : 'Sorteado'}: ${item.titulo}${item.plataforma ? ', ' + item.plataforma : ''}`;
+    const efeito = !parcial && estado.config.viva ? generos.efeito(item) : '';
+    $('res-selo').textContent = efeito ? viva.EFEITOS[efeito].selo : '';
+    $('dlg-resultado').dataset.efeito = efeito;
     abrir('dlg-resultado');
-    if (!parcial && estado.config.confete && !reduzido()) fx.confete($('confete'), tinta(info().cor).paleta.concat('#FFE9B8', '#FFFFFF'));
+    if (parcial) return;
+    const canvas = estado.config.confete && !reduzido() ? $('confete') : null;
+    const papel = tinta(info().cor).paleta.concat('#FFE9B8', '#FFFFFF');
+    if (efeito) viva.tocar(efeito, { ctx: fx.contexto(), volume: estado.config.som ? estado.config.volume : 0, canvas, cores: papel });
+    else if (canvas) fx.confete(canvas, papel);
   }
 
   function fecharResultado() { $('dlg-resultado').close(); }
 
   $('dlg-resultado').addEventListener('close', () => {
     fx.pararConfete($('confete'));
+    viva.parar();
+    acenderGenero(null, true);
     document.body.classList.remove('festa');
     resultado = null;
     desenharTudo();
@@ -1028,6 +1057,7 @@
     $('cfg-volume').value = Math.round(estado.config.volume * 100);
     $('cfg-confete').checked = estado.config.confete;
     $('cfg-cores').checked = estado.config.coresGenero;
+    $('cfg-viva').checked = estado.config.viva;
     for (const n of ['tema', 'densidade']) document.querySelector(`[name="${n}"][value="${estado.config[n]}"]`).checked = true;
     desenharPlataformas();
     abrir('dlg-ajustes');
@@ -1047,6 +1077,7 @@
     else if (a.id === 'cfg-som') estado.config.som = a.checked;
     else if (a.id === 'cfg-volume') { estado.config.volume = Number(a.value) / 100; fx.acordar(); fx.clique(estado.config.volume); }
     else if (a.id === 'cfg-confete') estado.config.confete = a.checked;
+    else if (a.id === 'cfg-viva') estado.config.viva = a.checked;
     else if (a.id === 'cfg-cores') estado.config.coresGenero = a.checked;
     else return;
     mudou();
@@ -1143,6 +1174,7 @@
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) ampliar(false); });
 
   const ACOES = {
+    viva: () => { estado.config.viva = !estado.config.viva; mudou(); toast(estado.config.viva ? 'Roleta Viva ligada: cada gênero comemora do seu jeito' : 'Roleta Viva desligada'); },
     ampliar: () => ampliar(true),
     reduzir: () => ampliar(false),
     novo: () => abrirItem(null),

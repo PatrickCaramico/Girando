@@ -52,14 +52,38 @@
   /* ---------- Confete ---------- */
   let animacao = 0;
 
-  function confete(canvas, cores) {
+  /** Animação curta: `cena(largura, altura)` devolve quem desenha cada instante, de 0 a 1. */
+  function animar(canvas, duracao, cena) {
+    pararConfete(canvas);
+    const escala = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    canvas.width = w * escala;
+    canvas.height = h * escala;
+    const g = canvas.getContext('2d');
+    const desenhar = cena(w, h);
+    const inicio = performance.now();
+    const quadro = (agora) => {
+      const t = Math.max(0, agora - inicio) / duracao;
+      g.setTransform(escala, 0, 0, escala, 0, 0);
+      g.clearRect(0, 0, w, h);
+      if (t >= 1) return;
+      g.globalAlpha = 1;
+      desenhar(g, t);
+      animacao = requestAnimationFrame(quadro);
+    };
+    animacao = requestAnimationFrame(quadro);
+  }
+
+  function confete(canvas, cores, reforco) {
     pararConfete(canvas);
     const w = (canvas.width = canvas.clientWidth);
     const h = (canvas.height = canvas.clientHeight);
     if (!w || !h) return;
     const g = canvas.getContext('2d');
     const acaso = (a, b) => a + Math.random() * (b - a);
-    const pecas = Array.from({ length: w < 600 ? 70 : 120 }, (_, i) => {
+    const pecas = Array.from({ length: (w < 600 ? 70 : 120) * (reforco || 1) }, (_, i) => {
       const esquerda = i % 2 === 0; // dois canhões, um em cada canto de baixo
       return {
         x: esquerda ? -10 : w + 10, y: h * 0.85,
@@ -98,5 +122,5 @@
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  GA.fx = { acordar, clique, vitoria, confete, pararConfete };
+  GA.fx = { acordar, clique, vitoria, confete, animar, pararConfete, contexto: () => audio };
 })();

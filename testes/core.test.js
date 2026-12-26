@@ -5,6 +5,7 @@ require('../js/data.js');
 require('../js/cores.js');
 require('../js/core.js');
 require('../js/generos.js');
+require('../js/viva.js');
 const { GA } = globalThis;
 const c = GA.core;
 const F = GA.PLATAFORMAS.filmes;
@@ -280,6 +281,28 @@ test('cor do gênero: determinística, legível e sem fundir vizinhas', () => {
   assert.equal(g.coresDasFatias([item(''), item('Drama')], { porGenero: true, paleta })[0], paleta[0]);
   assert.equal(g.coresDasFatias([item('Drama')], { porGenero: false, paleta })[0], paleta[0]);
   assert.deepEqual(g.resumo([item(''), item('FPS'), item('Tiro'), item('Drama')]).map((x) => [x.nome, x.n]), [['Tiro', 2], ['Drama', 1], ['', 1]]);
+});
+
+test('Roleta Viva: gênero principal escolhe o efeito e todo efeito existe', () => {
+  const { generos: g, viva } = GA;
+  const de = (...tags) => g.efeito(c.criarItem({ titulo: 'a', tags }));
+  assert.deepEqual([de('Terror', 'Romance'), de('Horror'), de('acao'), de('Romance'), de('Comédia'), de('Sci-Fi'), de('Suspense'), de('Mistério'), de('Drama'), de('Animação'), de('Fantasia')],
+    ['terror', 'terror', 'acao', 'romance', 'comedia', 'ficcao', 'suspense', 'suspense', 'drama', 'magia', 'magia']);
+  assert.deepEqual([de('Corrida'), de('Tiro'), de('Puzzle'), de('Plataforma'), de('RPG'), de('Aventura')], ['corrida', 'tiro', 'puzzle', 'plataforma', 'aventura', 'aventura']);
+  assert.deepEqual([de(), de('Culinária'), de('Esporte'), de('constructor')], ['', '', '', '']);
+  for (const n of Object.keys(g.GENEROS)) if (de(n)) assert.ok(viva.EFEITOS[de(n)], n);
+  // Todo desenho roda do começo ao fim com o canvas em estado normal, sem valores quebrados.
+  const ruins = [];
+  const ctx = new Proxy({}, {
+    get: (o, k) => (k in o ? o[k] : (...a) => { if (a.some((v) => typeof v === 'number' && !Number.isFinite(v))) ruins.push(k); return { addColorStop() {} }; }),
+    set: (o, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) ruins.push(k); o[k] = v; return true; }
+  });
+  for (const [id, e] of Object.entries(viva.EFEITOS)) {
+    assert.ok(e.dur >= 1000 && e.dur <= 3200, id);
+    if (e.confete) continue;
+    for (const [l, a] of [[375, 700], [1920, 950]]) { const d = e.cena(l, a); for (let t = 0; t < 1; t += 0.05) d(ctx, t); }
+    assert.deepEqual(ruins, [], id);
+  }
 });
 
 test('dados da 1.0 abrem na 2.0 e duelo inválido é descartado', () => {

@@ -210,7 +210,7 @@ button.chip:hover { border-color: var(--destaque-texto); }
 }
 .roda::before {
   content: ""; position: absolute; inset: -14%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(var(--brilho), .5), rgba(var(--brilho), .13) 72%, transparent);
+  background: radial-gradient(closest-side, rgba(var(--brilho-giro, var(--brilho)), .5), rgba(var(--brilho-giro, var(--brilho)), .13) 72%, transparent);
   transition: opacity .5s; opacity: .75;
 }
 .girando .roda::before { opacity: 1; }
@@ -402,6 +402,10 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); background: var(--veu); }
 .bilhete-acoes .btn { white-space: normal; line-height: 1.2; padding-inline: .6rem; }
 .bilhete-acoes .cheio { grid-column: 1 / -1; min-height: 54px; font-size: 1.1rem; margin-top: .3rem; }
 .bilhete-acoes .larga { grid-column: 1 / -1; }
+.bilhete-selo { font-size: 2.4rem; line-height: 1; margin-bottom: .4rem; }
+.bilhete-selo:empty { display: none; }
+[data-efeito="acao"] .bilhete { animation: carimba .42s cubic-bezier(.2, 1.3, .4, 1), treme .45s .1s linear; }
+@keyframes treme { 20% { transform: translate(-5px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, -2px); } 80% { transform: translate(2px, 2px); } }
 .bilhete-olho { font-weight: 700; overflow-wrap: anywhere; }
 .bilhete h2 { font: 800 clamp(1.4rem, 5.5vw, 2.1rem)/1.18 var(--titulo); margin: .5rem 0 .7rem; overflow-wrap: anywhere; }
 .bilhete h2.longo { font-size: clamp(1.1rem, 4vw, 1.4rem); }
