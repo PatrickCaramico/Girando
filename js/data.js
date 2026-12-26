@@ -3,7 +3,7 @@
    abrindo o index.html direto do disco (módulos ES não funcionam em file://). */
 var GA = globalThis.GA || (globalThis.GA = {});
 
-GA.VERSAO_APP = '2.0.0'; // igual em package.json e sw.js (há teste)
+GA.VERSAO_APP = '2.1.0'; // igual em package.json e sw.js (há teste)
 
 // Textos que acompanham o tipo da roleta.
 GA.TIPOS = {

@@ -305,6 +305,105 @@ test('Roleta Viva: gênero principal escolhe o efeito e todo efeito existe', () 
   }
 });
 
+/* ---------- Versões ---------- */
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const raiz = path.join(__dirname, '..');
+const ler = (p) => fs.readFileSync(path.join(raiz, p), 'utf8');
+require('../js/versoes.js');
+const VERSOES = globalThis.GA_VERSOES;
+
+/** O core de verdade de uma versão arquivada, isolado. */
+function coreDa(versao) {
+  const g = vm.createContext({ crypto: globalThis.crypto, console });
+  for (const f of ['data.js', 'core.js']) vm.runInContext(ler(`versoes/${versao}/js/${f}`), g);
+  return vm.runInContext('GA.core', g);
+}
+
+test('ida à 1.0 e à 2.0 e volta: a roleta personalizada continua lá', () => {
+  for (const versao of ['1.0.0', '2.0.0']) {
+    const a = armazem({ 'giraai:v1': JSON.stringify(estadoAntigo()) });
+    const { estado } = c.carregar(a); // atualizou da 2.0 para a 2.1
+    const d = c.adicionarRoleta(estado, { nome: 'Só Terror', tipo: 'filmes', cor: 'coral' });
+    estado.roletas[d.id].itens.push(c.criarItem({ titulo: 'O Iluminado', tags: ['Terror'] }));
+    estado.aba = d.id;
+    a.setItem(c.CHAVE, JSON.stringify(estado));
+    const daqui = a.getItem(c.CHAVE);
+
+    c.guardarCopia(a, estado);
+    c.prepararVisita(a, estado, false);
+    assert.ok(a.getItem('giraai:v1:original'), 'dados gravados pela versão antiga ficam guardados');
+    const velha = coreDa(versao);
+    const la = velha.carregar(a);
+    assert.equal(la.novo, false);
+    assert.equal(la.estado.roletas.juntos.itens.length, 39);
+    assert.equal(la.estado.roletas.juntos.itens[0].nota, 5);
+    a.setItem(velha.CHAVE, JSON.stringify(la.estado)); // abrir e salvar sem mudar nada
+    assert.equal(c.visitaMudou(a), false);
+    la.estado.roletas.juntos.itens.pop(); // mexe lá
+    a.setItem(velha.CHAVE, JSON.stringify(la.estado));
+
+    assert.equal(a.getItem(c.CHAVE), daqui, 'a versão antiga não toca nos dados novos');
+    const volta = c.carregar(a).estado;
+    assert.equal(volta.roletas[d.id].itens[0].titulo, 'O Iluminado');
+    assert.equal(volta.roletas.juntos.itens.length, 39);
+    assert.deepEqual(c.lerCopia(a).estado, volta);
+
+    assert.equal(c.visitaMudou(a), true);
+    c.prepararVisita(a, volta, true); // continuar de onde parou
+    assert.equal(velha.carregar(a).estado.roletas.juntos.itens.length, 38);
+    c.prepararVisita(a, volta, false); // começar de novo
+    assert.equal(velha.carregar(a).estado.roletas.juntos.itens.length, 39);
+  }
+});
+
+test('versões arquivadas são as das tags e a linha do tempo bate com o CHANGELOG', async (ctx) => {
+  assert.equal(VERSOES[0].versao, GA.VERSAO_APP);
+  assert.equal(VERSOES[0].formato, c.VERSAO);
+  const titulos = [...ler('CHANGELOG.md').matchAll(/^## (\S+) — (\d\d)\/(\d\d)\/(\d{4})/gm)].map((m) => [m[1], `${m[4]}-${m[3]}-${m[2]}`]);
+  assert.deepEqual(VERSOES.map((v) => [v.versao, v.data]), titulos);
+  for (let i = 1; i < VERSOES.length; i++) assert.ok(c.compararVersoes(VERSOES[i - 1].versao, VERSOES[i].versao) > 0);
+  // O app aberto lê este arquivo como texto para descobrir uma versão nova.
+  const js = ler('js/versoes.js');
+  assert.equal(JSON.stringify(JSON.parse(js.slice(js.indexOf('[', js.indexOf('||')), js.lastIndexOf(']') + 1))), JSON.stringify(VERSOES));
+  const { arquivosDaTag } = await import('../ferramentas/arquivar.mjs');
+  for (const { versao } of VERSOES.slice(1)) {
+    const html = ler(`versoes/${versao}/index.html`);
+    assert.ok(html.indexOf(`viagem.js" data-versao="${versao}"`) > 0 && html.indexOf('viagem.js') < html.indexOf('js/data.js'), versao);
+    let arquivos;
+    try { arquivos = arquivosDaTag(versao); } catch (_) { ctx.diagnostic(`sem a tag v${versao}: conteúdo não comparado`); continue; }
+    for (const [f, conteudo] of arquivos) {
+      const igual = fs.readFileSync(path.join(raiz, 'versoes', versao, f)).toString('latin1').replace(/\r\n/g, '\n') === conteudo.toString('latin1').replace(/\r\n/g, '\n');
+      assert.ok(igual, `${versao}/${f} difere da tag`);
+    }
+  }
+});
+
+test('tema salvo é aplicado antes do primeiro desenho', () => {
+  const codigo = ler('index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.ok(codigo.includes(`'${c.CHAVE}'`), 'a chave precisa ser a mesma do core.js');
+  const abrir = (salvo, sistemaClaro) => {
+    const html = { dataset: {} };
+    const meta = {};
+    vm.runInNewContext(codigo, { localStorage: { getItem: () => salvo }, matchMedia: () => ({ matches: sistemaClaro }), document: { documentElement: html, querySelector: () => meta } });
+    return [html.dataset.tema, html.dataset.densidade, meta.content];
+  };
+  const com = (config) => { const e = c.estadoInicial(); Object.assign(e.config, config); return JSON.stringify(c.limparEstado(e)); };
+  assert.deepEqual(abrir(com({ tema: 'pastel', densidade: 'grande' }), false), ['pastel', 'grande', '#f1e4ff']);
+  assert.equal(abrir(com({ tema: 'auto' }), true)[0], 'pastel');
+  assert.equal(abrir(com({ tema: 'auto' }), false)[0], 'neon');
+  assert.equal(abrir(com({ tema: 'xyz' }), true)[0], 'neon');
+  assert.deepEqual(abrir(null, true), ['neon', 'confortavel', '#070812']);
+  assert.equal(abrir('{quebrado', true)[0], 'neon');
+});
+
+test('todo arquivo que a página usa está no cache offline', () => {
+  const html = ler('index.html');
+  const sw = ler('sw.js');
+  for (const [, f] of html.matchAll(/(?:src|href)="((?:js|css|icones)\/[^"]+)"/g)) assert.ok(sw.includes(`'${f}'`), f);
+});
+
 test('dados da 1.0 abrem na 2.0 e duelo inválido é descartado', () => {
   const e = JSON.parse(JSON.stringify(c.estadoInicial()));
   delete e.roletas.juntos.duelo;

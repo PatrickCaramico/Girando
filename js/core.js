@@ -345,6 +345,55 @@
     return { ok: true, estado, total, ignorados: contar(d.roletas) - total, exportadoEm: dataValida(j.exportadoEm) };
   }
 
+  /* ---------- Troca de versão ----------
+     A 1.0 e a 2.0 descartam o que não conhecem. Por isso elas nunca veem a CHAVE atual: abrem uma
+     cópia, na chave antiga, só com as três roletas originais. O que for mudado lá fica lá. */
+  const CHAVE_COPIA = 'giraai:copia';
+  const CHAVE_VISITA = 'giraai:visita'; // o que foi entregue à versão antiga, para saber se mudou
+
+  function paraFormato1(estado) {
+    const e = JSON.parse(JSON.stringify(estado));
+    const originais = Object.keys(GA.ROLETAS);
+    return {
+      versao: 1,
+      aba: originais.includes(e.aba) ? e.aba : 'juntos',
+      config: { som: e.config.som, volume: e.config.volume, confete: e.config.confete },
+      plataformas: { filmes: e.plataformas.filmes, jogos: e.plataformas.jogos },
+      roletas: Object.fromEntries(originais.map((id) => [id, e.roletas[id]]))
+    };
+  }
+  /** A pessoa mudou listas na última visita a uma versão antiga? */
+  function visitaMudou(armazem) {
+    const conteudo = (chave) => {
+      try { return JSON.stringify(limparEstado(JSON.parse(armazem.getItem(chave))).roletas); } catch (_) { return ''; }
+    };
+    return armazem.getItem(CHAVE_VISITA) != null && armazem.getItem(CHAVES_ANTIGAS[0]) != null &&
+      conteudo(CHAVE_VISITA) !== conteudo(CHAVES_ANTIGAS[0]);
+  }
+  /** Prepara a cópia para a versão antiga. `manter` continua da última visita. */
+  function prepararVisita(armazem, estado, manter) {
+    if (manter) return;
+    const antigo = armazem.getItem(CHAVES_ANTIGAS[0]);
+    // Dados que a própria 2.0 gravou antes da atualização: guarda à parte, uma vez.
+    if (antigo != null && armazem.getItem(CHAVE_VISITA) == null) armazem.setItem('giraai:v1:original', antigo);
+    const cru = JSON.stringify(paraFormato1(estado));
+    armazem.setItem(CHAVES_ANTIGAS[0], cru);
+    armazem.setItem(CHAVE_VISITA, cru);
+  }
+  /** Cópia de segurança automática, feita antes de cada troca. Só a última fica. */
+  const guardarCopia = (armazem, estado) => armazem.setItem(CHAVE_COPIA, JSON.stringify(criarBackup(estado)));
+  function lerCopia(armazem) {
+    const cru = armazem.getItem(CHAVE_COPIA);
+    const c = cru ? lerBackup(cru) : { ok: false };
+    return c.ok ? c : null;
+  }
+
+  /** Negativo se a versão `a` vem antes de `b`. */
+  function compararVersoes(a, b) {
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  }
+
   /* ---------- Leitura de "Título (Plataforma)" ---------- */
   const APELIDOS = {
     prime: 'Prime Video', 'amazon prime': 'Prime Video', 'amazon prime video': 'Prime Video', primevideo: 'Prime Video',
@@ -586,6 +635,7 @@
     limparEstado, estadoInicial, carregar, criarBackup, lerBackup, lerLinha, lerLista, acharDuplicado,
     filtrosVazios, temFiltro, participantes, sortear, fatias, sobPonteiro, rotacaoAlvo, curva, embaralhar,
     corDaFatia, LIMITE_ROLETAS, descrever, ehOriginal, criarDefinicao,
+    prepararVisita, visitaMudou, guardarCopia, lerCopia, compararVersoes, VERSAO,
     adicionarRoleta, duplicarRoleta, excluirRoleta, formatarDuracao,
     usaPesos, pontuar, vencedorDuelo, linkWhatsApp, estatisticas
   };

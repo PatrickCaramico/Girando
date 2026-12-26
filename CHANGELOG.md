@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 2.1.0 — 26/12/2026
+
+- **Roletas personalizadas:** crie, edite, duplique e exclua, até 12 no total, cada uma com lista e histórico próprios.
+- **Cores por gênero** nas fatias, na lista, no resultado e nas estatísticas, com legenda que filtra.
+- **Tema pastel**, além do neon, e a opção de seguir o sistema.
+- **Tamanhos:** roleta maior, botão Ampliar e itens da lista em três tamanhos.
+- **Roleta Viva:** som e animação conforme o gênero sorteado.
+- **Máquina do tempo:** visite a 1.0 e a 2.0 e volte sem perder nada, com aviso quando sair versão nova.
+- As listas e os backups da 1.0 e da 2.0 continuam valendo.
+
 ## 2.0.0 — 26/12/2026
 
 - **Nome novo:** o Gira Aí! agora se chama **Vem Girar!**

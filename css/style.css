@@ -150,6 +150,10 @@ button.chip:hover { border-color: var(--destaque-texto); }
 .marca { display: flex; align-items: center; gap: .6rem; font: 700 1.1rem var(--titulo); white-space: nowrap; }
 .marca svg { width: 34px; height: 34px; }
 .topo-acoes { display: flex; justify-content: flex-end; gap: .15rem; }
+.btn-versoes { position: relative; }
+.btn-versoes span { position: absolute; right: -.1rem; bottom: .15rem; padding: 0 .28rem; border-radius: 6px; background: var(--superficie-2); color: var(--texto); font-size: .66rem; font-weight: 700; line-height: 1.4; }
+.aviso-versao { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .8rem; position: relative; margin: 0 auto .5rem; padding: .5rem 1rem; width: fit-content; max-width: calc(100% - 2rem); border: 1px solid var(--destaque-texto); border-radius: 14px; background: var(--superficie); font-weight: 600; }
+.foco .aviso-versao { display: none; }
 .abas-linha { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .abas { display: flex; gap: .5rem; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
 .abas::-webkit-scrollbar { display: none; }
@@ -439,6 +443,19 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); background: var(--veu); }
 .favoritos .nota { flex: none; }
 .janela-corpo p strong { color: var(--texto); }
 .versao { font-size: .85rem; text-align: center; }
+
+/* ---------- Linha do tempo das versões ---------- */
+.tempo { list-style: none; padding: 0; }
+.tempo > li { position: relative; padding: 0 0 1.4rem 1.7rem; }
+.tempo > li::before { content: ""; position: absolute; left: .3rem; top: .4rem; width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid var(--destaque-texto); background: var(--superficie); z-index: 1; }
+.tempo > li::after { content: ""; position: absolute; left: calc(.7rem - 1px); top: .6rem; bottom: -.5rem; width: 2px; background: var(--linha-forte); }
+.tempo > li:last-child::after { display: none; }
+.tempo > li.atual::before { background: var(--destaque-texto); }
+.tempo-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; }
+.tempo h3 { font: 700 1.05rem var(--titulo); }
+.tempo time { color: var(--suave); font-size: .9rem; }
+.tempo .aqui { padding: .1rem .6rem; border-radius: 99px; background: var(--destaque); color: var(--tinta); font-size: .82rem; font-weight: 700; }
+.tempo ul { list-style: disc; padding-left: 1.1rem; margin: .4rem 0 .7rem; color: var(--suave); }
 
 /* ---------- Avisos ---------- */
 .toasts { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; gap: .5rem; width: min(480px, calc(100vw - 1.5rem)); z-index: 20; pointer-events: none; }

@@ -55,6 +55,7 @@
     <symbol id="i-lua" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
     <symbol id="i-garfo" viewBox="0 0 24 24"><path d="M7 3.5V20.5M4 3.5v4a3 3 0 0 0 6 0v-4M17 20.5v-7M17 13.5c-2 0-3-2-3-5s1.5-5 3-5z"/></symbol>
     <symbol id="i-tv" viewBox="0 0 24 24"><path d="M3.5 7.5h17v11h-17zM8 3.5l4 4 4-4M9 21h6"/></symbol>
+    <symbol id="i-tempo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
     <symbol id="i-viva" viewBox="0 0 24 24"><path d="M12 3.5l1.8 5.7 5.7 1.8-5.7 1.8L12 18.5l-1.8-5.7L4.5 11l5.7-1.8zM19 16v4M17 18h4M5 4v3M3.5 5.5h3"/></symbol>
     <symbol id="i-ampliar" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
     <symbol id="i-girar" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 18 17M20.5 5v6.5H14"/></symbol>
@@ -71,6 +72,7 @@
     <button class="nova-roleta" type="button" data-acao="nova-roleta" aria-label="Nova roleta" title="Nova roleta"><svg class="i"><use href="#i-mais"/></svg><span>Nova roleta</span></button>
   </div>
   <div class="topo-acoes">
+    <button class="icone btn-versoes" type="button" data-abre="versoes" aria-label="Versões do aplicativo" title="Versões do aplicativo"><svg class="i"><use href="#i-tempo"/></svg><span id="selo-versao" aria-hidden="true"></span></button>
     <button class="icone" id="btn-som" type="button"></button>
     <button class="icone" type="button" data-abre="historico" aria-label="Histórico de sorteios" title="Histórico"><svg class="i"><use href="#i-historico"/></svg></button>
     <button class="icone" type="button" data-abre="estatisticas" aria-label="Estatísticas" title="Estatísticas"><svg class="i"><use href="#i-estat"/></svg></button>
@@ -78,6 +80,12 @@
     <button class="icone" type="button" data-abre="ajustes" aria-label="Configurações" title="Configurações"><svg class="i"><use href="#i-ajustes"/></svg></button>
   </div>
 </header>
+
+<div class="aviso-versao" id="aviso-versao" role="status" hidden>
+  <span id="texto-versao"></span>
+  <button class="btn mini cheio" type="button" data-acao="atualizar">Atualizar agora</button>
+  <button class="btn mini" type="button" data-acao="adiar">Depois</button>
+</div>
 
 <main class="corpo">
   <section class="palco" aria-labelledby="pergunta">
@@ -348,6 +356,33 @@
   </form>
 </dialog>
 
+<!-- Versões -->
+<dialog class="janela" id="dlg-versoes" aria-labelledby="versoes-cabeca" data-leve>
+  <header><h2 id="versoes-cabeca">Versões</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo">
+    <ol class="tempo" id="versoes"></ol>
+    <section class="bloco" id="bloco-copia" hidden><h3>Cópia de segurança automática</h3><p id="texto-copia"></p><div class="linha-botoes"><button class="btn" type="button" data-acao="restaurar-copia">Restaurar esta cópia</button></div></section>
+  </div>
+</dialog>
+
+<!-- Confirmar a viagem -->
+<dialog class="janela pequena" id="dlg-viagem" aria-labelledby="viagem-cabeca">
+  <form id="form-viagem">
+    <header><h2 id="viagem-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <p id="viagem-texto"></p>
+      <fieldset class="campo" id="viagem-escolha" hidden><legend>Você mudou listas na última visita a uma versão antiga</legend>
+        <label class="marca-op"><input type="radio" name="copia" value="manter"><span>Continuar de onde parei lá</span></label>
+        <label class="marca-op"><input type="radio" name="copia" value="nova"><span>Começar de novo com as listas de hoje</span></label>
+      </fieldset>
+      <p>Uma cópia de segurança é guardada neste navegador antes da troca.</p>
+      <div class="linha-botoes"><button class="btn mini" type="button" data-acao="exportar-json">Baixar backup também</button></div>
+      <p class="erro" id="viagem-erro" role="alert" hidden></p>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="viagem-ir"></button></footer>
+  </form>
+</dialog>
+
 <!-- Confirmação genérica -->
 <dialog class="janela pequena" id="dlg-confirmar" aria-labelledby="conf-titulo" aria-describedby="conf-texto">
   <form method="dialog">
@@ -358,6 +393,8 @@
 </dialog>
 
 <noscript><p style="padding:2rem;text-align:center">O Vem Girar! precisa de JavaScript para funcionar.</p></noscript>
+<script src="js/versoes.js"></script>
+<script src="js/viagem.js"></script>
 <script src="js/data.js"></script>
 <script src="js/cores.js"></script>
 <script src="js/core.js"></script>

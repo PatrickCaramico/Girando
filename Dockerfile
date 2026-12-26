@@ -7,3 +7,4 @@ COPY index.html manifest.json sw.js /usr/share/nginx/html/
 COPY icones /usr/share/nginx/html/icones
 COPY css /usr/share/nginx/html/css
 COPY js /usr/share/nginx/html/js
+COPY versoes /usr/share/nginx/html/versoes

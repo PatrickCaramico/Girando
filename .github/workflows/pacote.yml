@@ -22,6 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
       - run: npm test
       - name: Montar a imagem
         run: docker build -t "$IMAGEM:${TAG#v}" -t "$IMAGEM:latest" .
@@ -29,7 +30,8 @@ jobs:
         run: |
           docker run -d --name app -p 8080:80 "$IMAGEM:latest"
           curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/ | grep -q 'Vem Girar!'
-          for f in css/style.css js/data.js js/core.js js/wheel.js js/fx.js js/app.js sw.js manifest.json; do
+          for f in css/style.css $(cd js && ls | sed 's|^|js/|') sw.js manifest.json; do
+            [ -e "$f" ] || continue
             curl -fsS -o /dev/null "http://localhost:8080/$f"
           done
       - name: Publicar
