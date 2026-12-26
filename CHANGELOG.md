@@ -2,7 +2,30 @@
 
 ## 2.2.4 — 26/12/2026
 
-- **Romance tem um rosa só.** (em construção)
+- **Romance tem um rosa só.** Todas as fatias de Romance usam o mesmo tom, no neon e no pastel. Uma linha mais forte separa as vizinhas. Os outros gêneros continuam alternando.
+- **Abre muito mais rápido.** Da segunda visita em diante o app abre pelo que está guardado no aparelho e baixa a versão nova por trás. O que vai para o ar é um pacote minificado; o código do repositório continua legível.
+- **Cópias automáticas:** uma por dia em que algo mudou, as últimas 7, com *Restaurar* em *Configurações*.
+- **Lembrete de backup**, no máximo a cada duas semanas, quando faz mais de um mês do último e as listas mudaram. Um medidor mostra o espaço usado e avisa antes de encher.
+- **Listas grandes leves:** só as linhas que mudaram são redesenhadas, e toques seguidos viram uma gravação só.
+- **Novidades em três telas** na primeira abertura depois de atualizar, e sempre em *Versões*.
+- **Mais seguro no Netlify:** o pacote traz uma política de conteúdo e outros cabeçalhos de proteção.
+- **Link com imagem** ao mandar o endereço no WhatsApp. O catálogo mostra quando as plataformas foram conferidas e avisa depois de três meses.
+- **Leitor de tela:** três rótulos corrigidos, achados pelos novos testes de acessibilidade.
+- **Por dentro:** `app.js` dividido por tela, testes no navegador e de acessibilidade a cada mudança, e capturas do README em WebP.
+
+Medido antes e depois, no mesmo computador, com processador 4× mais lento e rede de celular simulada (150 ms, 1,6 Mbps). Valores do meio de três rodadas:
+
+| | 2.2.3 | 2.2.4 |
+|---|---|---|
+| Primeira visita: roleta pronta para girar | 4,5 s | 2,8 s |
+| Segunda visita: roleta pronta para girar | 2,4 s | 0,64 s |
+| Segunda visita: baixado da internet | 187 KB em 27 pedidos | 2 KB em 2 pedidos |
+| Lighthouse: desempenho | 48 | 73 |
+| Lighthouse: primeiro desenho / pronto para interagir | 4,1 s / 6,6 s | 2,2 s / 3,9 s |
+| Lighthouse: peso e pedidos, com as fontes | 263 KB em 32 | 229 KB em 9 |
+| Marcar um item numa lista de 1.000, no computador | 1,7 s | 0,04 s |
+| Capturas do README | 2,4 MB | 0,75 MB |
+| Versões antigas publicadas | 2,9 MB | 2,1 MB |
 
 ## 2.2.3 — 26/12/2026
 

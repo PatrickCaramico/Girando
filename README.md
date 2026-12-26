@@ -5,7 +5,7 @@
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-7B2FD6)](LICENSE)
 
 Roletas independentes para decidir em segundos o que assistir ou jogar: **Juntos**, **Só Eu**, **Jogos** e as que você criar.
-HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave de API. Funciona sem internet.
+HTML, CSS e JavaScript puro: sem instalação, sem login e sem chave de API. Funciona sem internet.
 
 **[Abrir o Vem Girar!](https://patrickcaramico.github.io/Girando/)** no celular ou no computador.
 
@@ -33,7 +33,7 @@ Depois abra <http://localhost:8080>.
 ## Publicar a sua cópia no Netlify
 
 1. Entre em <https://app.netlify.com/drop>.
-2. Arraste a pasta extraída do lançamento para a página.
+2. Arraste a pasta extraída do `vem-girar-*.zip` do lançamento para a página. Ela já vem minificada e com os cabeçalhos de segurança (`_headers`).
 3. Abra o endereço gerado no celular e no PC.
 
 Para atualizar, arraste a pasta de novo em *Deploys*, no mesmo site. Suas listas não são afetadas.
@@ -103,7 +103,7 @@ O modelo *Noite de tabuleiro* começa vazio ou com oito clássicos de exemplo, q
 
 O mesmo catálogo preenche os itens que você adiciona. Só um título reconhecido sem dúvida é completado sozinho, e só nos campos vazios.
 Com títulos parecidos o app pergunta. O que ele não conhece entra normalmente, sem gênero, e aparece em *Cuidar da lista*.
-**A plataforma é uma sugestão de 26/12/2026:** os catálogos mudam, então confira antes.
+**A plataforma é uma sugestão de 26/12/2026:** os catálogos mudam, então confira antes. Depois de três meses sem nova curadoria, o próprio app avisa.
 
 ## Quem sai e quem fica na roleta
 
@@ -150,7 +150,7 @@ Para ligar, o dono do site cria um projeto gratuito no [Supabase](https://supaba
 2. Em **Authentication → Sign In / Providers**, ligue **Allow anonymous sign-ins** e salve. Ninguém precisa de e-mail ou senha.
 3. Em **SQL Editor**, cole todo o conteúdo de [`nuvem/supabase.sql`](nuvem/supabase.sql) e clique em **Run**.
 4. Em **Project Settings → API Keys**, copie a chave **pública** (*publishable*, começa com `sb_publishable_`). O endereço do projeto fica em **Data API** e termina em `.supabase.co`.
-5. Cole os dois em [`js/config.js`](js/config.js) e publique o site.
+5. Cole os dois em `js/config.js`, na pasta que você publica, e publique o site. Esse arquivo fica separado do pacote justamente para isso; nos aparelhos que já têm o app, a mudança vale na segunda abertura.
 
 > **Nunca** cole a chave secreta (`sb_secret_…` ou `service_role`). O app se recusa a usá-la. A pública pode ficar no site porque as
 > tabelas são fechadas: só dá para chamar as funções do arquivo SQL, e cada uma confere se aquele aparelho tem acesso.
@@ -176,6 +176,7 @@ Como se comporta:
 O **gênero principal** do item define a cor da fatia: romance é rosa, terror é preto, comédia é amarela.
 Ao editar um item, *Cor da letra* deixa escolher preta ou branca para aquele gênero. No automático, o app usa a mais legível.
 Um gênero que o app não conhece ganha uma cor calculada pelo nome, sempre a mesma em qualquer aparelho.
+Vizinhas do mesmo gênero alternam entre tons próximos, menos **Romance, que tem um rosa só**: ali quem separa as fatias é uma linha mais forte.
 O botão *Gêneros* abre a legenda, com quantos títulos há de cada um. Tocar em um deles filtra e deixa todas as fatias da mesma cor. Quem está sem gênero usa as cores da roleta.
 
 ## Temas e tamanhos
@@ -216,7 +217,7 @@ O relógio no topo mostra o que mudou em cada versão e permite usar uma anterio
   *cópia separada* de Juntos, Só Eu e Jogos. O que você mudar lá fica só lá.
 - Antes de cada troca, o app guarda uma cópia de segurança neste navegador. Dá para restaurá-la na mesma janela.
 - A faixa no topo da versão antiga traz de volta para a mais nova.
-- Quando sair uma versão nova com o app aberto, aparece um aviso. Ele nunca recarrega sozinho.
+- Quando sair uma versão nova, ela é baixada por trás e vale na próxima abertura. Com o app aberto, aparece um aviso com *Atualizar agora*. Ele nunca recarrega sozinho.
 
 ## Backup e troca de aparelho
 
@@ -227,6 +228,14 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Pela câmera:** *Mostrar QR Code* leva o backup inteiro, quando ele é pequeno o bastante.
 - **Restaurar ou levar para outro aparelho:** mesmo lugar → *Restaurar backup* e escolha o arquivo `.json`.
   O app confere o arquivo, pede confirmação e permite desfazer.
+
+### Cópias automáticas
+
+O app guarda sozinho como suas listas estavam em cada dia em que algo mudou, e fica com os **últimos 7**.
+Para voltar: *Configurações → Cópias automáticas → Restaurar* e confirme. O que você tinha antes vira uma cópia também.
+
+Elas ficam só neste navegador, então não substituem o backup baixado. Se fizer mais de um mês do último e as listas tiverem mudado,
+aparece um lembrete, no máximo a cada duas semanas. Ali mesmo há um medidor do espaço usado, com aviso a partir de 80%.
 
 ## Atalhos
 
@@ -288,6 +297,13 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Restaurar um backup pausa a sincronização** e pergunta de novo o que fazer, para não apagar nada nos outros aparelhos.
 - **A visita de uma noite** acompanha, veta e vota, mas não muda a lista nem gira.
 - **Uma versão antiga só abre sem internet** se já tiver sido aberta antes naquele aparelho.
+- **O app abre pelo que está guardado** e só depois procura novidade. Por isso a versão nova aparece na abertura seguinte, e não na mesma.
+- **Uma semana sem mexer não gera cópias iguais:** a cópia do dia só entra se algo mudou desde a última.
+- **Listas com mais de 200 itens à vista** aparecem aos poucos, conforme você rola. Ao organizar, aparecem todos.
+- **Gravar espera um quarto de segundo**, para juntar toques seguidos. Fechar ou esconder a página grava na hora.
+- **As versões arquivadas ficam inteiras no repositório**, iguais às tags, e são minificadas só no que vai para o ar.
+- **A política de segurança libera sempre `*.supabase.co`**, porque o `config.js` é preenchido depois do pacote pronto. Um Supabase em endereço próprio precisa entrar no `connect-src` do `_headers`.
+- **No GitHub Pages não há cabeçalhos de segurança**, porque ele não permite configurá-los. O resto é igual.
 - **Fontes**: Unbounded e Figtree vêm do Google Fonts quando há internet. Sem ela, entram as do sistema.
 
 ## Arquivos
@@ -297,7 +313,8 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - `js/cores.js` e `js/generos.js`: temas, contraste, cor e efeito de cada gênero
 - `js/wheel.js`: desenho e giro
 - `js/fx.js` e `js/viva.js`: som, confete e Roleta Viva
-- `js/app.js`: interface principal
+- `js/app.js`: base da interface: estado, desenho, giro e itens
+- `js/copias.js`: cópias automáticas, lembrete e espaço (sem tela)
 - `js/tabuleiro.js`: partidas, vitórias e números dos jogos de tabuleiro (sem tela)
 - `js/catalogo.js`: catálogo de títulos; `js/ideias.js`, `js/decisao.js` e `js/listas.js`: regras de sugestão, climas e listas (sem tela)
 - `js/partilha.js` e `js/qr.js`: links, agenda e QR Code
@@ -306,15 +323,31 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - `js/versoes.js` e `js/viagem.js`: linha do tempo e troca de versão
 - `versoes/`: cópias das versões anteriores, geradas das tags
 - `sw.js`, `manifest.json` e `icones/`: instalação e uso sem internet
-- `testes/`: testes (`npm test`, sem instalar nada), com uma imitação da nuvem para testar a sincronização
+- `testes/`: testes de lógica (`npm test`, sem instalar nada), com uma imitação da nuvem para testar a sincronização
+- `testes/navegador/`: testes no navegador, acessibilidade e capturas de referência
+- `ferramentas/publicar.mjs`: monta a pasta `publicar/`; `ferramentas/servir.mjs`: servidor local, com os cabeçalhos do Netlify
 - `ferramentas/catalogo.mjs`: compara o catálogo com o Wikidata, só para a curadoria
-- `Dockerfile` e `.github/workflows/`: testes automáticos e publicação do pacote a cada lançamento
+- `Dockerfile` e `.github/workflows/`: testes automáticos e publicação da página e do pacote
+
+### Mexer no código
+
+O `index.html` da raiz abre direto do disco, com o código legível: é só editar e recarregar. O que vai para o ar é montado à parte:
+
+```bash
+npm install          # uma vez
+npm run publicar     # monta publicar/: um .js, um .css, _headers e a lista do que fica guardado
+npm run navegador    # testes no navegador, em cima dessa pasta
+```
+
+Na primeira vez, `npx playwright install chromium` baixa o navegador dos testes. Para usar o Edge ou o Chrome já instalado, defina `NAVEGADOR=msedge` ou `NAVEGADOR=chrome`.
+Mudou o visual de propósito? Refaça as capturas com `ATUALIZAR=1`.
 
 ### Lançar uma versão nova
 
 1. Suba o número em `package.json`, `js/data.js`, `sw.js` e no começo do `index.html`, e inclua a versão em `js/versoes.js` e no `CHANGELOG.md`.
 2. Rode `node ferramentas/arquivar.mjs`, que copia a versão anterior da tag para `versoes/`.
-3. Rode `npm test`: ele confere se tudo isso bate.
+3. Rode `npm test`: ele confere se tudo isso bate. Depois, `npm run navegador`.
+4. Compacte o conteúdo de `publicar/` como `vem-girar-X.zip` e anexe ao lançamento.
 
 ## Próximas ideias
 
