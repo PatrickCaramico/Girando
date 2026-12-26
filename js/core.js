@@ -11,15 +11,18 @@
      3) escreva MIGRACOES[versaoAntiga] devolvendo o formato seguinte. */
   // "giraai" e "gira-ai" vêm do nome da versão 1.0 (Gira Aí!). Não troque: é por eles
   // que o app encontra as listas já salvas e reconhece os backups antigos.
-  const VERSAO = 1;
-  const CHAVE = 'giraai:v1';
-  const CHAVES_ANTIGAS = [];
+  const VERSAO = 2;
+  // A chave nova deixa a da 1.0/2.0 intacta: uma aba antiga ainda aberta não apaga roletas que não conhece.
+  const CHAVE = 'giraai:v2';
+  const CHAVES_ANTIGAS = ['giraai:v1'];
   const MIGRACOES = {
-    // 1: (dados) => ({ ...dados, versao: 2, campoNovo: ... })
+    // 1.0 e 2.0 tinham só as três roletas fixas; limparEstado completa as definições.
+    1: (dados) => ({ ...dados, versao: 2 })
   };
 
   const DURACOES_GIRO = ['rapido', 'normal', 'lento'];
   const LIMITE_HISTORICO = 300;
+  const LIMITE_ROLETAS = 12;
 
   /* ---------- Utilidades ---------- */
   function aleatorio() {
@@ -63,13 +66,24 @@
     }).slice(0, 12);
   }
 
-  /* ---------- Formato dos dados ---------- */
+  /* ---------- Formato dos dados ----------
+     Campos que esta versão não conhece são mantidos: se uma versão futura gravar algo a mais,
+     abrir e salvar aqui não apaga. */
+  const PROIBIDAS = new Set(['__proto__', 'constructor', 'prototype']);
+  function comExtras(bruto, limpo) {
+    const extras = {};
+    if (bruto && typeof bruto === 'object' && !Array.isArray(bruto)) {
+      for (const k of Object.keys(bruto)) if (!Object.hasOwn(limpo, k) && !PROIBIDAS.has(k)) extras[k] = bruto[k];
+    }
+    return { ...extras, ...limpo };
+  }
+
   function criarItem(bruto) {
     if (!bruto || typeof bruto !== 'object') return null;
     const titulo = texto(bruto.titulo, 200);
     if (!titulo) return null;
     const duracao = Number(bruto.duracao);
-    return {
+    return comExtras(bruto, {
       id: typeof bruto.id === 'string' && /^[\w-]{1,64}$/.test(bruto.id) ? bruto.id : novoId(),
       titulo,
       plataforma: texto(bruto.plataforma, 60),
@@ -82,7 +96,7 @@
       nota: inteiro(bruto.nota, 0, 5, 0),
       comentario: texto(bruto.comentario, 300),
       exemplo: bruto.exemplo === true
-    };
+    });
   }
 
   function criarRoleta() {
@@ -113,22 +127,22 @@
       const titulo = texto(h.titulo, 200);
       const em = dataValida(h.em);
       if (!titulo || !em) continue;
-      r.historico.push({
+      r.historico.push(comExtras(h, {
         id: typeof h.id === 'string' && /^[\w-]{1,64}$/.test(h.id) ? h.id : novoId(),
         itemId: typeof h.itemId === 'string' ? h.itemId : '',
         titulo,
         plataforma: texto(h.plataforma, 60),
         em,
         acao: ACOES.includes(h.acao) ? h.acao : 'pendente'
-      });
+      }));
     }
     r.historico.length = Math.min(r.historico.length, LIMITE_HISTORICO);
     const c = bruta.config || {};
-    r.config = {
+    r.config = comExtras(c, {
       duracao: DURACOES_GIRO.includes(c.duracao) ? c.duracao : 'normal',
       naoRepetir: inteiro(c.naoRepetir, 0, 50, 3),
       usarPesos: c.usarPesos !== false
-    };
+    });
     const e = bruta.eliminacao;
     if (e && Array.isArray(e.ids) && Array.isArray(e.fora)) {
       const dentro = e.ids.filter((id) => ids.has(id));
@@ -150,7 +164,7 @@
         historicoId: typeof d.historicoId === 'string' ? d.historicoId : null
       };
     }
-    return r;
+    return comExtras(bruta, r);
   }
 
   function limparPlataformas(lista, padrao) {
@@ -164,27 +178,112 @@
     });
   }
 
-  /** Reconstrói o estado campo a campo: nada desconhecido ou malformado passa adiante. */
+  /* ---------- Definições das roletas ---------- */
+  const ehOriginal = (id) => Object.hasOwn(GA.ROLETAS, id);
+  const novoIdRoleta = () => 'r-' + novoId(); // o prefixo impede colisão com juntos, solo e jogos
+
+  function criarDefinicao(b) {
+    const base = ehOriginal(b.id) ? GA.ROLETAS[b.id] : null;
+    return comExtras(b, {
+      id: base || (typeof b.id === 'string' && /^r-[a-z0-9]{6,40}$/.test(b.id)) ? b.id : novoIdRoleta(),
+      nome: texto(b.nome, 40) || (base ? base.nome : 'Roleta sem nome'),
+      sub: typeof b.sub === 'string' ? texto(b.sub, 40) : (base ? base.sub : ''),
+      tipo: base ? base.tipo : (Object.hasOwn(GA.TIPOS, b.tipo) ? b.tipo : 'livre'),
+      cor: Object.hasOwn(GA.cores.CORES, b.cor) ? b.cor : (base ? base.cor : 'roxo'),
+      icone: Object.hasOwn(GA.ICONES, b.icone) ? b.icone : ''
+    });
+  }
+
+  /** Textos completos de uma roleta: os do tipo, os próprios das originais e o que a pessoa mudou. */
+  function descrever(def) {
+    return {
+      ...GA.TIPOS[def.tipo],
+      pergunta: `${def.nome}: o que vai ser hoje?`,
+      convite: `A roleta ${def.nome} decidiu! Hoje é dia de:`,
+      ...(ehOriginal(def.id) ? GA.ROLETAS[def.id] : {}),
+      ...def,
+      original: ehOriginal(def.id)
+    };
+  }
+
+  /** A ordem do vetor é a ordem das abas. Devolve também o id antigo de cada uma, para achar os itens. */
+  function limparDefinicoes(b) {
+    const brutas = Array.isArray(b.definicoes) ? b.definicoes : [];
+    const roletas = b.roletas && typeof b.roletas === 'object' ? b.roletas : {};
+    const vistos = new Set();
+    const lista = [];
+    const incluir = (d) => {
+      if (!d || typeof d !== 'object' || vistos.has(d.id)) return;
+      vistos.add(d.id);
+      lista.push({ de: d.id, def: criarDefinicao(d) });
+    };
+    for (const id of Object.keys(GA.ROLETAS)) incluir(brutas.find((d) => d && d.id === id) || { id });
+    brutas.forEach(incluir);
+    // Itens sem definição (arquivo danificado) viram uma roleta, em vez de sumir calados.
+    for (const id of Object.keys(roletas)) {
+      const r = roletas[id];
+      if (!vistos.has(id) && !PROIBIDAS.has(id) && r && Array.isArray(r.itens) && r.itens.length) incluir({ id, nome: 'Roleta recuperada' });
+    }
+    return lista;
+  }
+
+  function adicionarRoleta(estado, dados, roleta) {
+    if (estado.definicoes.length >= LIMITE_ROLETAS) return null;
+    const def = criarDefinicao({ ...dados, id: novoIdRoleta() });
+    estado.definicoes.push(def);
+    estado.roletas[def.id] = roleta || criarRoleta();
+    return def;
+  }
+  /** Cópia como ponto de partida: mesmos itens, todos de volta à fila, sem histórico. */
+  function duplicarRoleta(estado, id, nome) {
+    const def = estado.definicoes.find((d) => d.id === id);
+    const r = estado.roletas[id];
+    const nova = criarRoleta();
+    nova.config = { ...r.config };
+    nova.itens = r.itens.map((i) => criarItem({ ...i, id: novoId(), tags: i.tags.slice(), feitoEm: null, nota: 0, comentario: '' }));
+    return adicionarRoleta(estado, { ...def, nome }, nova);
+  }
+  /** Devolve a função que desfaz, ou null para as originais. */
+  function excluirRoleta(estado, id) {
+    const pos = estado.definicoes.findIndex((d) => d.id === id);
+    if (pos < 0 || ehOriginal(id)) return null;
+    const [def] = estado.definicoes.splice(pos, 1);
+    const roleta = estado.roletas[id];
+    delete estado.roletas[id];
+    if (estado.aba === id) estado.aba = 'juntos';
+    return () => {
+      estado.definicoes.splice(pos, 0, def);
+      estado.roletas[id] = roleta;
+      estado.aba = id;
+    };
+  }
+
+  /** Reconstrói o estado campo a campo: nada malformado passa adiante. */
   function limparEstado(bruto) {
     const b = bruto && typeof bruto === 'object' ? bruto : {};
     const c = b.config || {};
     const p = b.plataformas || {};
-    const estado = {
+    const defs = limparDefinicoes(b);
+    const aba = defs.find((d) => d.de === b.aba);
+    const estado = comExtras(b, {
       versao: VERSAO,
-      aba: Object.hasOwn(GA.ROLETAS, b.aba) ? b.aba : 'juntos',
-      config: {
+      aba: aba ? aba.def.id : 'juntos',
+      config: comExtras(c, {
         som: c.som !== false,
         volume: Number.isFinite(c.volume) ? Math.min(1, Math.max(0, c.volume)) : 0.4,
         confete: c.confete !== false
-      },
-      plataformas: {
+      }),
+      definicoes: defs.map((d) => d.def),
+      plataformas: comExtras(p, {
         filmes: limparPlataformas(p.filmes, GA.PLATAFORMAS.filmes),
-        jogos: limparPlataformas(p.jogos, GA.PLATAFORMAS.jogos)
-      },
+        jogos: limparPlataformas(p.jogos, GA.PLATAFORMAS.jogos),
+        livre: limparPlataformas(p.livre, GA.PLATAFORMAS.livre)
+      }),
       roletas: {}
-    };
-    for (const id of Object.keys(GA.ROLETAS)) {
-      estado.roletas[id] = limparRoleta(b.roletas && b.roletas[id]);
+    });
+    for (const { de, def } of defs) {
+      const existe = b.roletas && typeof b.roletas === 'object' && Object.hasOwn(b.roletas, de);
+      estado.roletas[def.id] = limparRoleta(existe ? b.roletas[de] : null);
     }
     return estado;
   }
@@ -197,25 +296,26 @@
 
   function estadoInicial() {
     const e = limparEstado({});
-    e.roletas.juntos.itens = lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map(criarItem);
+    e.roletas.juntos.itens = lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map((i) => criarItem(i));
     return e;
   }
 
   /** Lê o armazenamento. Dados ilegíveis são copiados para outra chave, nunca jogados fora. */
   function carregar(armazem) {
+    let recuperado = false;
     for (const chave of [CHAVE, ...CHAVES_ANTIGAS]) {
       const cru = armazem.getItem(chave);
       if (cru == null) continue;
       try {
         const dados = JSON.parse(cru);
         if (!dados || typeof dados !== 'object' || !dados.roletas) throw new Error('formato');
-        return { estado: limparEstado(migrar(dados)), novo: false, recuperado: false };
+        return { estado: limparEstado(migrar(dados)), novo: false, recuperado, migrado: chave !== CHAVE };
       } catch (_) {
         armazem.setItem('giraai:ilegivel:' + Date.now(), cru);
-        return { estado: estadoInicial(), novo: true, recuperado: true };
+        recuperado = true; // tenta a chave da versão anterior antes de recomeçar
       }
     }
-    return { estado: estadoInicial(), novo: true, recuperado: false };
+    return { estado: estadoInicial(), novo: true, recuperado, migrado: false };
   }
 
   /* ---------- Backup ---------- */
@@ -235,8 +335,8 @@
       return { ok: false, erro: 'Este backup foi feito em uma versão mais nova do app.' };
     }
     const estado = limparEstado(migrar(d));
-    const contar = (r) => Object.keys(GA.ROLETAS).reduce((n, id) =>
-      n + (r[id] && Array.isArray(r[id].itens) ? r[id].itens.length : 0), 0);
+    const contar = (roletas) => Object.values(roletas).reduce((n, r) =>
+      n + (r && Array.isArray(r.itens) ? r.itens.length : 0), 0);
     const total = contar(estado.roletas);
     return { ok: true, estado, total, ignorados: contar(d.roletas) - total, exportadoEm: dataValida(j.exportadoEm) };
   }
@@ -397,19 +497,6 @@
   }
 
   /* ---------- Cor ---------- */
-  function luminancia(hex) {
-    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  }
-  function contraste(a, b) {
-    const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m);
-    return (x + 0.05) / (y + 0.05);
-  }
-  const TINTAS = ['#FFFFFF', '#0B0A1A'];
-  const corDoTexto = (fundo) =>
-    contraste(fundo, TINTAS[0]) >= contraste(fundo, TINTAS[1]) ? TINTAS[0] : TINTAS[1];
-
   /** Cor da fatia i de n; ajusta a última para não encostar numa vizinha igual. */
   function corDaFatia(i, n, paleta) {
     const c = i % paleta.length;
@@ -494,7 +581,8 @@
     TAU, VERSAO, CHAVE, LIMITE_HISTORICO, aleatorio, novoId, normalizar, lerTags, criarItem, criarRoleta,
     limparEstado, estadoInicial, carregar, criarBackup, lerBackup, lerLinha, lerLista, acharDuplicado,
     filtrosVazios, temFiltro, participantes, sortear, fatias, sobPonteiro, rotacaoAlvo, curva, embaralhar,
-    contraste, corDoTexto, corDaFatia, formatarDuracao,
+    corDaFatia, LIMITE_ROLETAS, descrever, ehOriginal, criarDefinicao,
+    adicionarRoleta, duplicarRoleta, excluirRoleta, formatarDuracao,
     usaPesos, pontuar, vencedorDuelo, linkWhatsApp, estatisticas
   };
 })();

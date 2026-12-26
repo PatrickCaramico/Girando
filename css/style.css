@@ -11,13 +11,13 @@
   --perigo: #ff8f9c;
   --destaque: #dc93ff;
   --destaque-2: #ff9bd2;
+  --destaque-texto: #dc93ff;
   --brilho: 160, 80, 255;
   --titulo: "Unbounded", "Arial Rounded MT Bold", "Segoe UI Black", system-ui, sans-serif;
   --corpo: "Figtree", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
-body[data-aba="solo"] { --destaque: #3ee6f0; --destaque-2: #8ab6ff; --brilho: 30, 190, 235; }
-body[data-aba="jogos"] { --destaque: #4df0a8; --destaque-2: #4fd8e0; --brilho: 30, 215, 150; }
+/* --destaque, --destaque-2, --destaque-texto e --brilho são definidos pelo app.js conforme a roleta e o tema */
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -104,21 +104,25 @@ button.chip:hover { border-color: var(--destaque); }
 /* ---------- Cabeçalho ---------- */
 .topo {
   position: relative;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+  display: grid; grid-template-columns: minmax(auto, 1fr) minmax(0, auto) minmax(auto, 1fr); align-items: center; gap: 1rem;
   max-width: 1440px; margin: 0 auto; padding: .9rem 1.5rem;
 }
 .marca { display: flex; align-items: center; gap: .6rem; font: 700 1.1rem var(--titulo); white-space: nowrap; }
 .marca svg { width: 34px; height: 34px; }
 .topo-acoes { display: flex; justify-content: flex-end; gap: .15rem; }
-.abas { display: flex; gap: .5rem; }
+.abas-linha { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.abas { display: flex; gap: .5rem; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
+.abas::-webkit-scrollbar { display: none; }
+.nova-roleta {
+  display: inline-flex; align-items: center; gap: .4rem; flex: none; min-height: 54px; padding: 0 .9rem;
+  border: 1.5px dashed var(--linha-forte); border-radius: 10px; background: none; color: var(--suave); font-weight: 600; white-space: nowrap;
+}
+.nova-roleta:hover { border-color: var(--destaque-texto); color: var(--texto); }
 /* Cada aba é um bilhete: recortes redondos nas laterais */
 .aba {
-  --cor: #dc93ff;
-  position: relative; isolation: isolate; min-width: 158px; min-height: 54px; padding: .4rem 1.4rem;
+  position: relative; isolation: isolate; flex: none; min-width: 142px; white-space: nowrap; min-height: 54px; padding: .4rem 1.4rem;
   border: 0; border-radius: 10px; background: none; text-align: center; line-height: 1.25;
 }
-.aba[data-id="solo"] { --cor: #3ee6f0; }
-.aba[data-id="jogos"] { --cor: #4df0a8; }
 .aba::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 10px;
   background: var(--superficie-2);
@@ -127,7 +131,8 @@ button.chip:hover { border-color: var(--destaque); }
   transition: background-color .2s;
 }
 .aba:hover::before { background: #222849; }
-.aba b { display: block; font: 600 .92rem/1.35 var(--titulo); color: var(--cor); }
+.aba b .i { width: 1.05rem; height: 1.05rem; }
+.aba b { display: flex; align-items: center; justify-content: center; gap: .4rem; font: 600 .92rem/1.35 var(--titulo); color: var(--cor-texto); }
 .aba span { font-size: .8rem; color: var(--suave); }
 .aba[aria-current="true"]::before { background: var(--cor); }
 .aba[aria-current="true"] :is(b, span) { color: var(--tinta); }
@@ -300,6 +305,12 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
 .previa span:first-child { overflow-wrap: anywhere; min-width: 0; }
 .previa span:last-child { color: var(--suave); flex: none; max-width: 45%; }
 .previa .repetido span { color: var(--perigo); }
+.amostras { display: flex; flex-wrap: wrap; gap: .5rem; }
+.amostras label { position: relative; }
+.amostras input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.amostras span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--linha-forte); background: var(--amostra, transparent); }
+.amostras input:checked + span { outline: 3px solid var(--texto); outline-offset: 2px; }
+.amostras input:focus-visible + span { outline: 3px solid var(--destaque-texto); outline-offset: 2px; }
 .estrelas { display: flex; gap: .2rem; }
 .estrelas button { width: 48px; height: 48px; border: 0; background: none; color: var(--linha-forte); border-radius: 10px; }
 .estrelas .i { width: 32px; height: 32px; }
@@ -377,8 +388,9 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
 @media (max-width: 1180px) { .corpo { grid-template-columns: minmax(0, 1fr) 370px; gap: 1.25rem; } .aba { min-width: 130px; padding-inline: 1rem; } }
 @media (max-width: 960px) {
   .topo { grid-template-columns: 1fr auto; padding: .6rem 1rem; gap: .6rem; }
-  .abas { grid-column: 1 / -1; grid-row: 2; }
-  .aba { flex: 1; min-width: 0; padding-inline: .6rem; }
+  .abas-linha { grid-column: 1 / -1; grid-row: 2; }
+  .abas { flex: 1; }
+  .aba { flex: 1 0 auto; min-width: 104px; padding-inline: .9rem; }
   .corpo { grid-template-columns: minmax(0, 1fr); padding: .4rem 1rem 6rem; gap: 1.75rem; }
   .roda { width: min(100%, 600px); }
   .painel { position: static; max-height: none; min-height: 0; }
@@ -393,6 +405,7 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
   .quadro { padding: .7rem .55rem; } .quadro b { font-size: 1.15rem; }
   .aba b { font-size: .8rem; }
   .aba span { font-size: .75rem; display: block; line-height: 1.2; }
+  .nova-roleta { padding: 0 .75rem; } .nova-roleta span { display: none; }
   .filtros-linha { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 0 -1rem; padding: 3px 1rem; scrollbar-width: none; }
   .filtros-linha::-webkit-scrollbar { display: none; }
   .filtros-linha .chips { flex-wrap: nowrap; }

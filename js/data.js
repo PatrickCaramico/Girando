@@ -5,49 +5,54 @@ var GA = globalThis.GA || (globalThis.GA = {});
 
 GA.VERSAO_APP = '2.0.0'; // igual em package.json e sw.js (há teste)
 
-GA.ROLETAS = {
-  juntos: {
-    nome: 'Juntos',
-    sub: 'Com a Lara',
-    tipo: 'filmes',
-    feito: 'assistido',
-    feitos: 'Assistidos',
-    marcar: 'Marcar como assistido',
-    pergunta: 'O que vamos assistir hoje?',
-    convite: 'A roleta decidiu! Hoje vamos assistir:',
-    // Paletas: alternam tons escuros e claros para vizinhas nunca se confundirem.
-    paleta: ['#4C1D95', '#FF9BD2', '#2B2F8F', '#C77DFF', '#7B2FD6', '#B9C4FF'],
-    vazio: 'Coloquem aqui os filmes que vocês querem ver juntos.'
-  },
-  solo: {
-    nome: 'Só Eu',
-    sub: 'Minha sessão',
-    tipo: 'filmes',
-    feito: 'assistido',
-    feitos: 'Assistidos',
-    marcar: 'Marcar como assistido',
-    pergunta: 'O que eu vou assistir hoje?',
-    convite: 'A roleta decidiu! Hoje vou assistir:',
-    paleta: ['#0B4F6C', '#5CE1E6', '#1B2F7A', '#8AB6FF', '#5B2BB0', '#A5F3FC'],
-    vazio: 'Aquele filme que só você quer ver mora aqui.'
+// Textos que acompanham o tipo da roleta.
+GA.TIPOS = {
+  filmes: {
+    nomeTipo: 'Filmes', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistido',
+    onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'de filme', generos: 'Gêneros mais vistos',
+    vazio: 'Coloque aqui o que você quer ver.'
   },
   jogos: {
-    nome: 'Jogos',
-    sub: 'Próxima partida',
-    tipo: 'jogos',
-    feito: 'jogado',
-    feitos: 'Jogados',
-    marcar: 'Marcar como jogado',
-    pergunta: 'O que eu vou jogar hoje?',
-    convite: 'A roleta decidiu! Hoje vou jogar:',
-    paleta: ['#0B5D4B', '#5EF2B0', '#12456B', '#4FD8E0', '#1D6B45', '#B7F7C9'],
+    nomeTipo: 'Jogos', feito: 'jogado', feitos: 'Jogados', marcar: 'Marcar como jogado',
+    onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'jogando', generos: 'Gêneros mais jogados',
     vazio: 'Junte aqui o backlog e deixe a roleta escolher.'
+  },
+  livre: {
+    nomeTipo: 'Livre', feito: 'concluído', feitos: 'Concluídos', marcar: 'Marcar como concluído',
+    onde: 'Local', semOnde: 'Sem local', tempo: 'no total', generos: 'Categorias mais escolhidas',
+    vazio: 'Restaurantes, passeios, tarefas: o que você quiser sortear.'
   }
 };
 
+// As três originais. Não podem ser excluídas, mas aceitam outro nome, subtítulo e cor.
+// As criadas pela pessoa ficam junto dos dados, em estado.definicoes.
+GA.ROLETAS = {
+  juntos: {
+    nome: 'Juntos', sub: 'Com a Lara', tipo: 'filmes', cor: 'roxo',
+    pergunta: 'O que vamos assistir hoje?',
+    convite: 'A roleta decidiu! Hoje vamos assistir:',
+    vazio: 'Coloquem aqui os filmes que vocês querem ver juntos.'
+  },
+  solo: {
+    nome: 'Só Eu', sub: 'Minha sessão', tipo: 'filmes', cor: 'ciano',
+    pergunta: 'O que eu vou assistir hoje?',
+    convite: 'A roleta decidiu! Hoje vou assistir:',
+    vazio: 'Aquele filme que só você quer ver mora aqui.'
+  },
+  jogos: {
+    nome: 'Jogos', sub: 'Próxima partida', tipo: 'jogos', cor: 'verde',
+    pergunta: 'O que eu vou jogar hoje?',
+    convite: 'A roleta decidiu! Hoje vou jogar:'
+  }
+};
+
+// Ícones que uma roleta pode usar (símbolos do index.html).
+GA.ICONES = { filme: 'Claquete', jogo: 'Controle', coracao: 'Coração', estrela: 'Estrela', lua: 'Lua', garfo: 'Garfo e faca', tv: 'TV', eliminar: 'Troféu' };
+
 GA.PLATAFORMAS = {
   filmes: ['Netflix', 'Prime Video', 'HBO Max', 'Disney+', 'Cinema', 'Outro'],
-  jogos: ['Xbox/Game Pass', 'PC/Steam', 'PlayStation', 'Outro']
+  jogos: ['Xbox/Game Pass', 'PC/Steam', 'PlayStation', 'Outro'],
+  livre: ['Em casa', 'Na rua', 'Entrega', 'Outro']
 };
 
 // Lista inicial da roleta Juntos. Só é usada na primeira abertura.
@@ -95,7 +100,14 @@ Boulevard (Netflix)
 
 // Exemplos opcionais ("Carregar exemplos"). Duração: minutos em filmes, horas em jogos.
 GA.EXEMPLOS = {
-  solo: [
+  livre: [
+    { titulo: 'Pizza', plataforma: 'Entrega', tags: ['Italiano'], duracao: 60 },
+    { titulo: 'Sushi', plataforma: 'Na rua', tags: ['Japonês'], duracao: 90 },
+    { titulo: 'Hambúrguer', plataforma: 'Na rua', tags: ['Lanche'], duracao: 60 },
+    { titulo: 'Macarrão de forno', plataforma: 'Em casa', tags: ['Italiano'], duracao: 75 },
+    { titulo: 'Noite de petiscos', plataforma: 'Em casa', tags: ['Lanche'], duracao: 45 }
+  ],
+  filmes: [
     { titulo: 'Interestelar', tags: ['Ficção científica', 'Drama'], duracao: 169 },
     { titulo: 'Mad Max: Estrada da Fúria', tags: ['Ação'], duracao: 120 },
     { titulo: 'Blade Runner 2049', tags: ['Ficção científica'], duracao: 164 },

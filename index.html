@@ -38,6 +38,12 @@
     <symbol id="i-estat" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5v-5M12 16.5v-11M17 16.5v-8"/></symbol>
     <symbol id="i-duelo" viewBox="0 0 24 24"><path d="M12 3.5v17M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4"/></symbol>
     <symbol id="i-enviar" viewBox="0 0 24 24"><path d="m4 11.5 16-7.5-5.5 16-3.5-6.5zM11 13.5 20 4"/></symbol>
+    <symbol id="i-filme" viewBox="0 0 24 24"><path d="M3 10h18v9.5H3zM3 10l-.6-3.2L19.8 4l.6 3zM7 6l2 3.3M12.5 5.1l2 3.3"/></symbol>
+    <symbol id="i-jogo" viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.8 6.3l-.7 2.5a2.3 2.3 0 0 1-4 .8L15 15H9l-2.1 2.6a2.3 2.3 0 0 1-4-.8l-.7-2.5A5 5 0 0 1 7 8zM7.5 10v3M6 11.5h3M15.5 11h.01M17.5 13h.01"/></symbol>
+    <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+    <symbol id="i-garfo" viewBox="0 0 24 24"><path d="M7 3.5V20.5M4 3.5v4a3 3 0 0 0 6 0v-4M17 20.5v-7M17 13.5c-2 0-3-2-3-5s1.5-5 3-5z"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path d="M3.5 7.5h17v11h-17zM8 3.5l4 4 4-4M9 21h6"/></symbol>
     <symbol id="i-girar" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 18 17M20.5 5v6.5H14"/></symbol>
   </defs>
 </svg>
@@ -47,7 +53,10 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#7B2FD6"/><path d="M16 16V1a15 15 0 0 1 13 22.5z" fill="#3EE6F0"/><path d="M16 16 29 23.5A15 15 0 0 1 3 23.5z" fill="#FF9BD2"/><circle cx="16" cy="16" r="5" fill="#070812"/></svg>
     <span aria-hidden="true">Vem Girar!</span>
   </div>
-  <nav class="abas" id="abas" aria-label="Escolher roleta"></nav>
+  <div class="abas-linha">
+    <nav class="abas" id="abas" aria-label="Escolher roleta"></nav>
+    <button class="nova-roleta" type="button" data-acao="nova-roleta" aria-label="Nova roleta" title="Nova roleta"><svg class="i"><use href="#i-mais"/></svg><span>Nova roleta</span></button>
+  </div>
   <div class="topo-acoes">
     <button class="icone" id="btn-som" type="button"></button>
     <button class="icone" type="button" data-abre="historico" aria-label="Histórico de sorteios" title="Histórico"><svg class="i"><use href="#i-historico"/></svg></button>
@@ -108,6 +117,7 @@
   <section class="painel" id="painel" aria-labelledby="painel-titulo">
     <div class="painel-topo">
       <h2 id="painel-titulo">Lista</h2>
+      <button class="btn mini" type="button" data-acao="editar-roleta"><svg class="i"><use href="#i-ajustes"/></svg>Roleta</button>
       <button class="btn mini so-celular" id="btn-recolher" type="button" aria-expanded="true" aria-controls="painel-corpo">Recolher</button>
     </div>
     <div id="painel-corpo" class="painel-corpo">
@@ -157,10 +167,10 @@
       <label class="campo"><span>Título</span><input name="titulo" type="text" maxlength="200" required aria-describedby="item-erro"></label>
       <p class="erro" id="item-erro" role="alert" hidden></p>
       <div class="dupla">
-        <label class="campo"><span>Plataforma</span><select name="plataforma"></select></label>
+        <label class="campo"><span id="item-rotulo-onde"></span><select name="plataforma"></select></label>
         <label class="campo"><span id="item-rotulo-duracao"></span><input name="duracao" type="number" min="0" step="any" inputmode="decimal"></label>
       </div>
-      <label class="campo" id="campo-nova-plataforma" hidden><span>Nome da nova plataforma</span><input name="novaPlataforma" type="text" maxlength="60"></label>
+      <label class="campo" id="campo-nova-plataforma" hidden><span>Nome do novo local ou plataforma</span><input name="novaPlataforma" type="text" maxlength="60"></label>
       <label class="campo"><span>Gêneros, separados por vírgula</span><input name="tags" type="text" maxlength="300"></label>
       <fieldset class="campo"><legend>Tamanho da fatia</legend>
         <div class="opcoes">
@@ -278,6 +288,23 @@
   <div class="janela-corpo" id="estat" tabindex="-1"></div>
 </dialog>
 
+<!-- Criar / editar roleta -->
+<dialog class="janela pequena" id="dlg-roleta" aria-labelledby="roleta-cabeca">
+  <form id="form-roleta" autocomplete="off" novalidate>
+    <header><h2 id="roleta-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <label class="campo"><span>Nome</span><input name="nome" type="text" maxlength="40" required aria-describedby="roleta-erro"></label>
+      <p class="erro" id="roleta-erro" role="alert" hidden>Dê um nome para a roleta.</p>
+      <label class="campo"><span>Subtítulo (opcional)</span><input name="sub" type="text" maxlength="40"></label>
+      <fieldset class="campo" id="roleta-tipos"><legend>Tipo</legend><div class="opcoes" id="roleta-tipo"></div></fieldset>
+      <fieldset class="campo"><legend>Cor de destaque</legend><div class="amostras" id="roleta-cor"></div></fieldset>
+      <fieldset class="campo"><legend>Ícone (opcional)</legend><div class="amostras" id="roleta-icone"></div></fieldset>
+      <div class="linha-botoes" id="roleta-mais"><button class="btn mini" type="button" data-acao="duplicar-roleta">Duplicar</button><button class="btn mini perigo" type="button" data-acao="excluir-roleta" id="btn-excluir-roleta">Excluir roleta</button></div>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="roleta-salvar"></button></footer>
+  </form>
+</dialog>
+
 <!-- Confirmação genérica -->
 <dialog class="janela pequena" id="dlg-confirmar" aria-labelledby="conf-titulo" aria-describedby="conf-texto">
   <form method="dialog">
@@ -289,6 +316,7 @@
 
 <noscript><p style="padding:2rem;text-align:center">O Vem Girar! precisa de JavaScript para funcionar.</p></noscript>
 <script src="js/data.js"></script>
+<script src="js/cores.js"></script>
 <script src="js/core.js"></script>
 <script src="js/wheel.js"></script>
 <script src="js/fx.js"></script>

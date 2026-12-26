@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const GA = globalThis.GA;
-  const { core, fx, ROLETAS } = GA;
+  const { core, fx, cores } = GA;
   const $ = (id) => document.getElementById(id);
   const MS_GIRO = { rapido: 2600, normal: 5200, lento: 8500 };
   const VOLTAS = { rapido: 4, normal: 7, lento: 10 };
@@ -28,16 +28,18 @@
   const CHAVE_SESSAO = 'giraai:sessao';
   const sessao = lerSessao();
   // Preferências de visualização da lista, por roleta, só em memória.
-  const visao = {};
-  for (const id of Object.keys(ROLETAS)) visao[id] = { busca: '', plataforma: '*', status: 'todos' };
+  const visoes = {};
+  const vis = () => visoes[estado.aba] || (visoes[estado.aba] = { busca: '', plataforma: '*', status: 'todos' });
 
   let girando = false;
   let resultado = null; // { item, historicoId, modo: 'normal' | 'saiu' | 'final' }
   let porTeclado = false;
 
-  const info = () => ROLETAS[estado.aba];
+  const definicao = () => estado.definicoes.find((d) => d.id === estado.aba);
+  const info = () => core.descrever(definicao());
+  const tinta = (cor) => cores.destaque(cor, 'neon');
   const rol = () => estado.roletas[estado.aba];
-  const ses = () => sessao[estado.aba];
+  const ses = () => sessao[estado.aba] || (sessao[estado.aba] = { vetos: [], filtros: core.filtrosVazios() });
   const plataformas = () => estado.plataformas[info().tipo];
   const achar = (id) => rol().itens.find((i) => i.id === id);
   /** Eliminação e melhor de 3 nunca acontecem juntas. */
@@ -49,7 +51,7 @@
     let b = {};
     try { b = JSON.parse(sessionStorage.getItem(CHAVE_SESSAO)) || {}; } catch (_) { /* sessão nova */ }
     const s = {};
-    for (const id of Object.keys(ROLETAS)) {
+    for (const { id } of estado.definicoes) {
       const o = b[id] || {};
       const f = o.filtros || {};
       const textos = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []);
@@ -108,6 +110,9 @@
     setTimeout(sair, desfazer ? 8000 : 4000);
   }
 
+  /** Um "Desfazer" antigo não pode agir sobre dados que já foram trocados por inteiro. */
+  function limparAvisos() { $('toasts').innerHTML = ''; }
+
   function abrir(id) { const d = $(id); if (!d.open) d.showModal(); return d; }
 
   function confirmar(titulo, texto, ok) {
@@ -144,7 +149,7 @@
   });
 
   function desenharTudo() {
-    document.body.dataset.aba = estado.aba;
+    pintar();
     desenharAbas();
     desenharSom();
     desenharFiltros();
@@ -152,13 +157,28 @@
     desenharLista();
   }
 
+  /** Aplica a cor de destaque da roleta aberta. */
+  function pintar() {
+    const c = tinta(info().cor);
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--destaque', c.destaque);
+    raiz.setProperty('--destaque-2', c.destaque2);
+    raiz.setProperty('--destaque-texto', c.texto);
+    raiz.setProperty('--brilho', c.brilho);
+  }
+
   function desenharAbas() {
     const nav = $('abas');
-    if (!nav.children.length) {
-      nav.innerHTML = Object.entries(ROLETAS).map(([id, r]) =>
-        `<button class="aba" type="button" data-id="${id}"><b>${r.nome}</b><span>${r.sub}</span></button>`).join('');
+    const antes = nav.dataset.atual;
+    trocarHtml(nav, estado.definicoes.map((d) => {
+      const c = tinta(d.cor);
+      return `<button class="aba" type="button" data-id="${d.id}" data-chave="${d.id}" aria-current="${d.id === estado.aba}" style="--cor:${c.destaque};--cor-texto:${c.texto}"><b>${d.icone ? icone(d.icone) : ''}${esc(d.nome)}</b><span>${esc(d.sub)}</span></button>`;
+    }).join(''));
+    if (antes !== estado.aba) {
+      nav.dataset.atual = estado.aba;
+      const b = nav.querySelector('[aria-current="true"]');
+      nav.scrollLeft = b.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
     }
-    for (const b of nav.children) b.setAttribute('aria-current', String(b.dataset.id === estado.aba));
     $('pergunta').textContent = info().pergunta;
   }
 
@@ -204,7 +224,7 @@
       `<button class="chip" type="button" data-${tipo}="${esc(valor)}" data-chave="${tipo}:${esc(valor)}" aria-pressed="${on}">${esc(nome)} <small>${n}</small></button>`;
     trocarHtml($('chips-plataforma'), contar.size < 2 && !f.plataformas.length ? '' : [...contar]
       .sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || alfabetica(a[0], b[0]))
-      .map(([p, n]) => chip('plataforma', p, p || 'Sem plataforma', n, f.plataformas.includes(p))).join(''));
+      .map(([p, n]) => chip('plataforma', p, p || info().semOnde, n, f.plataformas.includes(p))).join(''));
     trocarHtml($('chips-tag'), tags.size ? [...tags]
       .sort((a, b) => alfabetica(a[1].nome, b[1].nome))
       .map(([k, v]) => chip('tag', k, v.nome, v.n, f.tags.includes(k))).join('')
@@ -230,7 +250,8 @@
     const p = participantes();
     const e = disputa();
     const d = r.duelo;
-    roleta.definir(p.lista, core.usaPesos(r), d ? info().paleta.slice(0, 2) : info().paleta);
+    const { paleta } = tinta(info().cor);
+    roleta.definir(p.lista, core.usaPesos(r), d ? paleta.slice(0, 2) : paleta);
     const vazia = !p.lista.length;
     $('btn-girar').hidden = vazia;
     $('ponteiro').style.visibility = vazia ? 'hidden' : '';
@@ -284,7 +305,7 @@
 
   function desenharLista() {
     const r = rol();
-    const v = visao[estado.aba];
+    const v = vis();
     const grupos = {
       todos: r.itens,
       ativos: r.itens.filter((i) => i.ativo && !i.feitoEm),
@@ -299,8 +320,8 @@
 
     const usadas = [...new Set(r.itens.map((i) => i.plataforma))].sort((a, b) => (a === '') - (b === '') || alfabetica(a, b));
     if (v.plataforma !== '*' && !usadas.includes(v.plataforma)) v.plataforma = '*';
-    $('lista-plataforma').innerHTML = '<option value="*">Plataformas</option>' +
-      usadas.map((p) => `<option value="${esc(p)}">${esc(p || 'Sem plataforma')}</option>`).join('');
+    $('lista-plataforma').innerHTML = `<option value="*">${info().tipo === 'livre' ? 'Locais' : 'Plataformas'}</option>` +
+      usadas.map((p) => `<option value="${esc(p)}">${esc(p || info().semOnde)}</option>`).join('');
     $('lista-plataforma').value = v.plataforma;
     if ($('busca').value !== v.busca) $('busca').value = v.busca;
 
@@ -317,10 +338,8 @@
     vazio.hidden = !!itens.length;
     if (!itens.length) {
       if (!r.itens.length) {
-        const desenho = info().tipo === 'jogos'
-          ? '<path d="M7 8h10a5 5 0 0 1 4.800 6.300l-.7 2.500a2.300 2.300 0 0 1-4 .8L15 15H9l-2.100 2.600a2.300 2.300 0 0 1-4-.8l-.7-2.500A5 5 0 0 1 7 8zM7.500 10v3M6 11.500h3M15.500 11h.01M17.500 13h.01"/>'
-          : '<path d="M3 10h18v9.500H3zM3 10l-.6-3.200L19.800 4l.6 3zM7 6l2 3.300M12.500 5.100l2 3.300"/>';
-        vazio.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${desenho}</svg><strong>Lista vazia, por enquanto</strong><p>Escreva um título ali em cima, cole vários de uma vez ou veja como fica com alguns exemplos.</p><button class="btn" type="button" data-acao="exemplos">${estado.aba === 'juntos' ? 'Carregar lista inicial' : 'Carregar exemplos'}</button>`;
+        const desenho = { jogos: 'jogo', filmes: 'filme', livre: 'estrela' }[info().tipo];
+        vazio.innerHTML = `<svg aria-hidden="true"><use href="#i-${desenho}"/></svg><strong>Lista vazia, por enquanto</strong><p>Escreva um título ali em cima, cole vários de uma vez ou veja como fica com alguns exemplos.</p><button class="btn" type="button" data-acao="exemplos">${estado.aba === 'juntos' ? 'Carregar lista inicial' : 'Carregar exemplos'}</button>`;
       } else if (v.busca || v.plataforma !== '*') {
         vazio.innerHTML = '<strong>Nada encontrado</strong><p>Tente outro nome ou plataforma.</p><button class="btn mini" type="button" data-acao="limpar-busca">Limpar busca</button>';
       } else {
@@ -420,7 +439,7 @@
         bt('whatsapp', 'Mandar no WhatsApp', 'enviar', final ? '' : 'larga');
     $('anuncio').textContent = `${saiu ? 'Saiu da disputa' : parcial ? 'Ponto para' : 'Sorteado'}: ${item.titulo}${item.plataforma ? ', ' + item.plataforma : ''}`;
     abrir('dlg-resultado');
-    if (!parcial && estado.config.confete && !reduzido()) fx.confete($('confete'), info().paleta.concat('#FFE9B8', '#FFFFFF'));
+    if (!parcial && estado.config.confete && !reduzido()) fx.confete($('confete'), tinta(info().cor).paleta.concat('#FFE9B8', '#FFFFFF'));
   }
 
   function fecharResultado() { $('dlg-resultado').close(); }
@@ -575,7 +594,7 @@
   /* ================= Itens ================= */
   function adicionar(novos) {
     rol().itens.unshift(...novos);
-    const v = visao[estado.aba];
+    const v = vis();
     // Garante que o que acabou de entrar apareça na lista.
     v.busca = '';
     v.plataforma = '*';
@@ -673,8 +692,9 @@
     const atual = item ? item.plataforma : '';
     const ops = plataformas().slice();
     if (atual && !ops.includes(atual)) ops.push(atual);
-    c.plataforma.innerHTML = '<option value="">Sem plataforma</option>' +
-      ops.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('') + '<option value="+nova">Nova plataforma…</option>';
+    $('item-rotulo-onde').textContent = info().onde;
+    c.plataforma.innerHTML = `<option value="">${info().semOnde}</option>` +
+      ops.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('') + `<option value="+nova">${info().tipo === 'livre' ? 'Novo local…' : 'Nova plataforma…'}</option>`;
     c.plataforma.value = atual;
     c.novaPlataforma.value = '';
     $('campo-nova-plataforma').hidden = true;
@@ -748,7 +768,7 @@
     const n = l.filter((x) => forcar || !x.repetido).length;
     $('massa-forcar-linha').hidden = !l.some((x) => x.repetido);
     $('massa-previa').innerHTML = l.slice(0, 200).map((x) =>
-      `<li class="${x.repetido && !forcar ? 'repetido' : ''}"><span>${esc(x.titulo)}</span><span>${x.repetido && !forcar ? 'Já está na lista' : esc(x.plataforma || 'Sem plataforma')}</span></li>`).join('');
+      `<li class="${x.repetido && !forcar ? 'repetido' : ''}"><span>${esc(x.titulo)}</span><span>${x.repetido && !forcar ? 'Já está na lista' : esc(x.plataforma || info().semOnde)}</span></li>`).join('');
     $('massa-salvar').textContent = n ? `Adicionar ${n}` : 'Adicionar';
     $('massa-salvar').disabled = !n;
   }
@@ -758,7 +778,7 @@
     ev.preventDefault();
     const forcar = $('massa-forcar').checked;
     const lidos = lerMassa();
-    const novos = lidos.filter((x) => forcar || !x.repetido).map(core.criarItem);
+    const novos = lidos.filter((x) => forcar || !x.repetido).map((x) => core.criarItem({ titulo: x.titulo, plataforma: x.plataforma }));
     if (!novos.length) return;
     $('dlg-massa').close();
     const aba = estado.aba;
@@ -811,6 +831,80 @@
   });
   $('dlg-nota').addEventListener('close', () => { const f = aoFecharNota; aoFecharNota = null; if (f) f(); });
 
+  /* ================= Criar e editar roletas ================= */
+  const fRoleta = $('form-roleta');
+  let roletaEditada = null;
+  const marcar = (nome, valor) => { const r = [...fRoleta.querySelectorAll(`[name="${nome}"]`)].find((x) => x.value === valor); if (r) r.checked = true; };
+
+  function abrirRoleta(def) {
+    if (!def && estado.definicoes.length >= core.LIMITE_ROLETAS) {
+      return toast(`Já são ${core.LIMITE_ROLETAS} roletas, o máximo. Exclua uma que não usa mais para criar outra.`);
+    }
+    roletaEditada = def;
+    $('roleta-cabeca').textContent = def ? `Editar ${def.nome}` : 'Nova roleta';
+    $('roleta-salvar').textContent = def ? 'Salvar' : 'Criar roleta';
+    const opcao = (nome, valor, miolo, rotulo, estilo) => `<label title="${rotulo}"><input type="radio" name="${nome}" value="${valor}" aria-label="${rotulo}"><span${estilo ? ` style="${estilo}"` : ''}>${miolo}</span></label>`;
+    $('roleta-tipo').innerHTML = Object.entries(GA.TIPOS).map(([k, t]) => opcao('tipo', k, t.nomeTipo, t.nomeTipo)).join('');
+    $('roleta-cor').innerHTML = Object.entries(cores.CORES).map(([k, n]) => opcao('cor', k, '', n, `--amostra:${tinta(k).destaque}`)).join('');
+    $('roleta-icone').innerHTML = opcao('icone', '', '–', 'Sem ícone') + Object.entries(GA.ICONES).map(([k, n]) => opcao('icone', k, icone(k), n)).join('');
+    fRoleta.elements.nome.value = def ? def.nome : '';
+    fRoleta.elements.sub.value = def ? def.sub : '';
+    marcar('tipo', def ? def.tipo : 'filmes');
+    // Sugere uma cor que ainda não está em uso.
+    marcar('cor', def ? def.cor : Object.keys(cores.CORES).find((k) => !estado.definicoes.some((d) => d.cor === k)) || 'roxo');
+    marcar('icone', def ? def.icone : '');
+    $('roleta-tipos').hidden = !!def; // trocar o tipo mudaria o sentido das durações já salvas
+    $('roleta-mais').hidden = !def;
+    $('btn-excluir-roleta').hidden = !def || core.ehOriginal(def.id);
+    $('roleta-erro').hidden = true;
+    abrir('dlg-roleta');
+    if (!def) fRoleta.elements.nome.focus();
+  }
+
+  function irPara(id) {
+    estado.aba = id;
+    roleta.rot = 0;
+    $('lista').scrollTop = 0;
+  }
+
+  fRoleta.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const c = fRoleta.elements;
+    const nome = c.nome.value.trim();
+    $('roleta-erro').hidden = !!nome;
+    if (!nome) return c.nome.focus();
+    const dados = { nome, sub: c.sub.value.trim(), cor: c.cor.value, icone: c.icone.value };
+    if (roletaEditada) Object.assign(roletaEditada, core.criarDefinicao({ ...roletaEditada, ...dados }));
+    else irPara(core.adicionarRoleta(estado, { ...dados, tipo: c.tipo.value }).id);
+    $('dlg-roleta').close();
+    mudou();
+    toast(roletaEditada ? 'Roleta atualizada' : `Roleta ${nome} criada`);
+  });
+
+  function duplicarRoleta() {
+    const { nome, id } = roletaEditada;
+    const def = core.duplicarRoleta(estado, id, `${nome.slice(0, 32)} (cópia)`);
+    $('dlg-roleta').close();
+    if (!def) return toast(`Já são ${core.LIMITE_ROLETAS} roletas, o máximo. Exclua uma para poder duplicar.`);
+    irPara(def.id);
+    mudou();
+    toast(`${def.nome} criada, com todos os itens na fila`);
+  }
+
+  async function excluirRoleta() {
+    const def = roletaEditada;
+    const r = estado.roletas[def.id];
+    const feitos = r.itens.filter((i) => i.feitoEm).length;
+    const perde = [plural(r.itens.length, 'item', 'itens'), feitos ? `${plural(feitos, 'avaliação ou registro', 'avaliações e registros')} de ${core.descrever(def).feitos.toLowerCase()}` : '', plural(r.historico.length, 'sorteio do histórico', 'sorteios do histórico')].filter(Boolean).join(', ');
+    if (!await confirmar(`Excluir a roleta ${def.nome}?`, `Serão apagados: ${perde}. As outras roletas não mudam.`, 'Excluir roleta')) return;
+    $('dlg-roleta').close();
+    limparAvisos();
+    const desfazer = core.excluirRoleta(estado, def.id);
+    irPara('juntos');
+    mudou();
+    toast(`Roleta ${def.nome} excluída`, desfazer);
+  }
+
   /* ================= Janelas do cabeçalho ================= */
   function abrirHistorico() {
     const h = rol().historico;
@@ -841,17 +935,16 @@
       <div class="quadros">
         ${quadro(e.feitos, i.feitos.toLowerCase(), `${e.fila} na fila`)}
         ${quadro(e.media ? num(e.media) : '–', 'nota média', e.media ? 'de 5' : 'dê notas para ver')}
-        ${quadro(e.tempo ? tempo : '–', i.tipo === 'jogos' ? 'jogando' : 'de filme', e.semTempo ? `${e.semTempo} sem duração` : '')}
+        ${quadro(e.tempo ? tempo : '–', i.tempo, e.semTempo ? `${e.semTempo} sem duração` : '')}
       </div>
       <section class="bloco"><h3>${i.feitos} por mês</h3>
         <ul class="colunas">${e.meses.map((m) => `<li title="${mes(m.inicio, 'long')} de ${m.inicio.getFullYear()}: ${m.n}"><span class="valor">${m.n}</span><i style="height:${(m.n / maior) * 100}px"></i><span class="mes">${mes(m.inicio, 'short')}</span></li>`).join('')}</ul>
       </section>
-      <section class="bloco"><h3>Gêneros mais vistos</h3>${e.generos.length
+      <section class="bloco"><h3>${i.generos}</h3>${e.generos.length
     ? `<ul class="barras">${e.generos.map((g) => `<li><span>${esc(g.nome)}</span><span class="dado">${g.n}${g.media ? ` · nota ${num(g.media)}` : ''}</span><i style="width:${(g.n / maisTag) * 100}%"></i></li>`).join('')}</ul>`
     : '<p>Informe os gêneros ao editar os itens para ver quais aparecem mais.</p>'}</section>
       ${e.favoritos.length ? `<section class="bloco"><h3>Favoritos</h3><ul class="favoritos">${e.favoritos.map((f) => `<li><span>${esc(f.titulo)}</span><span class="nota" role="img" aria-label="Nota ${f.nota} de 5">${estrelas(f.nota)}</span></li>`).join('')}</ul></section>` : ''}
       ${e.insistente ? `<p>A roleta insiste em <strong>${esc(e.insistente.titulo)}</strong>: saiu ${e.insistente.n} vezes em ${e.sorteios} sorteios.</p>` : ''}`;
-    if (i.tipo === 'jogos') $('estat').querySelectorAll('h3')[1].textContent = 'Gêneros mais jogados';
     abrir('dlg-estat');
   }
 
@@ -893,7 +986,7 @@
     abrir('dlg-ajustes');
   }
   function desenharPlataformas() {
-    $('plataformas-cabeca').textContent = info().tipo === 'jogos' ? 'Plataformas de jogos' : 'Plataformas de filmes';
+    $('plataformas-cabeca').textContent = { filmes: 'Plataformas de filmes', jogos: 'Plataformas de jogos', livre: 'Locais das roletas livres' }[info().tipo];
     $('cfg-plataformas').innerHTML = plataformas().map((p, i) =>
       `<span class="chip">${esc(p)}<button class="icone" type="button" data-tirar="${i}" aria-label="Tirar ${esc(p)} das sugestões">${icone('fechar')}</button></span>`).join('');
   }
@@ -960,9 +1053,12 @@
     if (!b.ok) return toast(b.erro + ' Nada foi alterado.');
     const quando = b.exportadoEm ? ` de ${dataHora(b.exportadoEm)}` : '';
     const ruins = b.ignorados > 0 ? ` ${plural(b.ignorados, 'item inválido será ignorado', 'itens inválidos serão ignorados')}.` : '';
-    if (!await confirmar('Substituir todos os dados?', `O backup${quando} tem ${plural(b.total, 'item', 'itens')}. Ele troca as três roletas, os históricos e as configurações deste aparelho.${ruins}`, 'Substituir')) return;
+    const perdidas = estado.definicoes.filter((d) => !core.ehOriginal(d.id) && !b.estado.definicoes.some((x) => x.id === d.id)).map((d) => d.nome);
+    const sumiriam = perdidas.length ? ` Atenção: ${perdidas.length === 1 ? 'esta roleta sua não está no backup e vai sumir' : 'estas roletas suas não estão no backup e vão sumir'}: ${perdidas.join(', ')}.` : '';
+    if (!await confirmar('Substituir todos os dados?', `O backup${quando} tem ${plural(b.total, 'item', 'itens')}. Ele troca todas as roletas, os históricos e as configurações deste aparelho.${sumiriam}${ruins}`, 'Substituir')) return;
     const antes = estado;
     estado = b.estado;
+    limparAvisos();
     for (const s of Object.values(sessao)) { s.vetos = []; s.filtros = core.filtrosVazios(); }
     mudou();
     toast('Backup restaurado', () => { estado = antes; });
@@ -985,6 +1081,10 @@
     embaralhar: () => reordenar(core.embaralhar(rol().itens), 'Lista embaralhada'),
     ordenar: () => reordenar(rol().itens.slice().sort((a, b) => alfabetica(a.titulo, b.titulo)), 'Lista em ordem alfabética'),
     eliminacao: abrirEliminacao,
+    'nova-roleta': () => abrirRoleta(null),
+    'editar-roleta': () => abrirRoleta(definicao()),
+    'duplicar-roleta': duplicarRoleta,
+    'excluir-roleta': excluirRoleta,
     duelo: abrirDuelo,
     'sortear-dupla': sortearDupla,
     'disputa-restaurar': () => { recomecarDisputa(); mudou(); },
@@ -999,10 +1099,10 @@
     'limpar-filtros': () => { ses().filtros = core.filtrosVazios(); mudou(); },
     'limpar-vetos': () => { ses().vetos = []; mudou(); },
     'limpar-tudo': () => { ses().filtros = core.filtrosVazios(); ses().vetos = []; mudou(); },
-    'limpar-busca': () => { Object.assign(visao[estado.aba], { busca: '', plataforma: '*' }); desenharLista(); },
+    'limpar-busca': () => { Object.assign(vis(), { busca: '', plataforma: '*' }); desenharLista(); },
     exemplos: () => adicionar(estado.aba === 'juntos'
       ? core.estadoInicial().roletas.juntos.itens
-      : GA.EXEMPLOS[estado.aba].map((x) => core.criarItem({ ...x, exemplo: true }))),
+      : GA.EXEMPLOS[info().tipo].map((x) => core.criarItem({ ...x, exemplo: true }))),
     'apagar-exemplos': () => excluir(rol().itens.filter((i) => i.exemplo).map((i) => i.id), 'Exemplos apagados'),
     'limpar-historico': () => {
       const r = rol();
@@ -1013,7 +1113,7 @@
       toast('Histórico apagado', () => { r.historico = r.historico.concat(antes); });
     },
     'exportar-json': () => baixar(`vem-girar-backup-${diaLocal(new Date().toISOString())}.json`, JSON.stringify(core.criarBackup(estado), null, 2), 'application/json'),
-    'exportar-texto': () => baixar(`vem-girar-${estado.aba}.txt`, '\uFEFF' + listaEmTexto(), 'text/plain;charset=utf-8'),
+    'exportar-texto': () => baixar(`vem-girar-${core.normalizar(info().nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lista'}.txt`, '\uFEFF' + listaEmTexto(), 'text/plain;charset=utf-8'),
     'copiar-texto': copiarTexto,
     importar: () => $('arquivo').click()
   };
@@ -1030,7 +1130,7 @@
   });
 
   function trocarAba(id) {
-    if (girando || !ROLETAS[id] || id === estado.aba) return;
+    if (girando || !estado.roletas[id] || id === estado.aba) return;
     estado.aba = id;
     roleta.rot = 0;
     $('lista').scrollTop = 0;
@@ -1068,11 +1168,11 @@
   matchMedia('(min-width: 961px)').addEventListener('change', (ev) => { if (ev.matches && $('painel-corpo').hidden) $('btn-recolher').click(); });
 
   /* ----- Busca e status da lista ----- */
-  $('busca').addEventListener('input', (ev) => { visao[estado.aba].busca = ev.target.value; desenharLista(); });
-  $('lista-plataforma').addEventListener('change', (ev) => { visao[estado.aba].plataforma = ev.target.value; desenharLista(); });
+  $('busca').addEventListener('input', (ev) => { vis().busca = ev.target.value; desenharLista(); });
+  $('lista-plataforma').addEventListener('change', (ev) => { vis().plataforma = ev.target.value; desenharLista(); });
   $('segmentos').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-status]');
-    if (b) { visao[estado.aba].status = b.dataset.status; $('lista').scrollTop = 0; desenharLista(); }
+    if (b) { vis().status = b.dataset.status; $('lista').scrollTop = 0; desenharLista(); }
   });
 
   /* ----- Teclado ----- */
@@ -1086,7 +1186,7 @@
       if (porTeclado && ev.target !== $('btn-girar') && ev.target.closest('button, input, a')) return;
       ev.preventDefault();
       if (!ev.repeat) girar();
-    } else if (['1', '2', '3'].includes(ev.key)) trocarAba(Object.keys(ROLETAS)[ev.key - 1]);
+    } else if (['1', '2', '3'].includes(ev.key)) trocarAba(estado.definicoes[ev.key - 1].id);
   });
   document.addEventListener('keyup', (ev) => {
     // No Firefox o clique do botão focado sai no keyup.
@@ -1098,7 +1198,7 @@
     if (ev.key !== core.CHAVE || !ev.newValue || girando || document.querySelector('dialog[open]')) return;
     const aba = estado.aba;
     estado = core.carregar(armazem).estado;
-    estado.aba = aba;
+    if (estado.roletas[aba]) estado.aba = aba;
     desenharTudo();
   });
 
@@ -1122,7 +1222,7 @@
     document.head.append(l);
   }
   desenharTudo();
-  if (carga.novo) salvar();
-  if (carga.recuperado) toast('Os dados salvos estavam ilegíveis. Guardei uma cópia e comecei uma lista nova.');
+  if (carga.novo || carga.migrado || carga.recuperado) salvar();
+  if (carga.recuperado) toast('Os dados salvos estavam ilegíveis. Guardei uma cópia e abri a última versão legível.');
   if (armazem.falso) toast('Este navegador não permite salvar. As mudanças somem ao fechar a página.');
 })();

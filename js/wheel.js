@@ -114,7 +114,7 @@
       g.rotate((f.ini + f.fim) / 2);
       g.textAlign = 'right';
       g.textBaseline = 'middle';
-      g.fillStyle = core.corDoTexto(cor);
+      g.fillStyle = GA.cores.corDoTexto(cor);
       g.fillText(this.cortar(f.item.titulo, largura(tam)), borda, tam * 0.05);
       g.restore();
     }

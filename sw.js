@@ -6,7 +6,7 @@ const FONTES = 'vemgirar-fontes';
 const ESPERA = 4000;
 const ARQUIVOS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
-  'js/data.js', 'js/core.js', 'js/wheel.js', 'js/fx.js', 'js/app.js',
+  'js/data.js', 'js/cores.js', 'js/core.js', 'js/wheel.js', 'js/fx.js', 'js/app.js',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'
 ];
 

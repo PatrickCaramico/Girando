@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/data.js');
+require('../js/cores.js');
 require('../js/core.js');
 const { GA } = globalThis;
 const c = GA.core;
@@ -134,8 +135,10 @@ test('carregar: não refaz a lista inicial e guarda cópia do ilegível', () => 
 });
 
 test('contraste do texto >= 4.5 e vizinhas com cores diferentes', () => {
-  for (const r of Object.values(GA.ROLETAS)) {
-    r.paleta.forEach((cor) => assert.ok(c.contraste(cor, c.corDoTexto(cor)) >= 4.5, cor));
+  const { cores } = GA;
+  for (const tema of ['neon', 'pastel']) for (const k of Object.keys(cores.CORES)) {
+    const r = cores.destaque(k, tema);
+    r.paleta.forEach((cor) => assert.ok(cores.contraste(cor, cores.corDoTexto(cor, tema)) >= 4.5, `${tema} ${k} ${cor}`));
     for (let n = 2; n < 160; n++) {
       const cs = Array.from({ length: n }, (_, i) => c.corDaFatia(i, n, r.paleta));
       cs.forEach((x, i) => assert.notEqual(x, cs[(i + 1) % n], `n=${n}`));
@@ -166,6 +169,94 @@ test('melhor de 3: chances iguais, placar e vencedor', () => {
   assert.equal(ver(r).lista.length, 0);
 });
 
+// Estado como a 1.0/2.0 gravava: versão 1, três roletas fixas, sem definições.
+function estadoAntigo() {
+  const e = JSON.parse(JSON.stringify(c.estadoInicial()));
+  e.versao = 1;
+  delete e.definicoes;
+  delete e.plataformas.livre;
+  e.roletas.juntos.itens[0].nota = 5;
+  e.roletas.juntos.itens[0].feitoEm = '2026-12-01T12:00:00.000Z';
+  e.roletas.juntos.historico = [hist(e.roletas.juntos.itens[1])];
+  e.roletas.jogos.itens = [{ titulo: 'Hades', tags: ['Roguelike'], duracao: 22 }];
+  return e;
+}
+const armazem = (inicial) => {
+  const m = new Map(Object.entries(inicial || {}));
+  return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+};
+
+test('migração da 1.0/2.0: nada se perde e a chave antiga fica intacta', () => {
+  const cru = JSON.stringify(estadoAntigo());
+  const a = armazem({ 'giraai:v1': cru });
+  const { estado, novo, migrado } = c.carregar(a);
+  assert.deepEqual([novo, migrado, estado.versao], [false, true, 2]);
+  assert.deepEqual(estado.definicoes.map((d) => [d.id, d.nome, d.tipo]), [['juntos', 'Juntos', 'filmes'], ['solo', 'Só Eu', 'filmes'], ['jogos', 'Jogos', 'jogos']]);
+  assert.equal(estado.roletas.juntos.itens.length, 39);
+  assert.equal(estado.roletas.juntos.itens[0].nota, 5);
+  assert.equal(estado.roletas.juntos.historico.length, 1);
+  assert.equal(estado.roletas.jogos.itens[0].titulo, 'Hades');
+  a.setItem(c.CHAVE, JSON.stringify(estado));
+  assert.equal(a.getItem('giraai:v1'), cru);
+  assert.equal(c.carregar(a).migrado, false);
+  a.setItem(c.CHAVE, '{quebrado');
+  const r = c.carregar(a);
+  assert.ok(r.recuperado && r.estado.roletas.juntos.itens[0].nota === 5, 'cai para a versão anterior legível');
+});
+
+test('roletas personalizadas: criar, duplicar, excluir, desfazer e limite', () => {
+  const e = c.estadoInicial();
+  const d = c.adicionarRoleta(e, { nome: 'Séries com a Lara', tipo: 'filmes', cor: 'rosa', icone: 'tv', id: 'juntos' });
+  assert.match(d.id, /^r-/);
+  const i = c.descrever(d);
+  assert.deepEqual([i.feito, i.original], ['assistido', false]);
+  assert.ok(i.pergunta.includes('Séries com a Lara') && i.convite.includes('Séries com a Lara'));
+  assert.equal(c.descrever(c.criarDefinicao({ nome: 'X', tipo: 'livre' })).feitos, 'Concluídos');
+  e.roletas[d.id].itens.push(c.criarItem({ titulo: 'Dark', nota: 5, feitoEm: '2026-01-01T12:00:00Z', tags: ['Mistério'] }));
+  e.roletas[d.id].historico.push(hist(e.roletas[d.id].itens[0]));
+  const k = c.duplicarRoleta(e, d.id, 'Cópia');
+  assert.deepEqual([e.roletas[k.id].itens[0].titulo, e.roletas[k.id].itens[0].feitoEm, e.roletas[k.id].historico.length], ['Dark', null, 0]);
+  e.roletas[k.id].itens[0].tags.push('x');
+  assert.equal(e.roletas[d.id].itens[0].tags.length, 1);
+  const antes = JSON.stringify(e.definicoes);
+  e.aba = d.id;
+  const desfazer = c.excluirRoleta(e, d.id);
+  assert.equal(e.aba, 'juntos'); assert.equal(e.roletas[d.id], undefined);
+  desfazer();
+  assert.equal(JSON.stringify(e.definicoes), antes); assert.equal(e.roletas[d.id].itens.length, 1);
+  for (const id of ['juntos', 'solo', 'jogos', 'nada']) assert.equal(c.excluirRoleta(e, id), null);
+  while (e.definicoes.length < c.LIMITE_ROLETAS) assert.ok(c.adicionarRoleta(e, { nome: 'R' }));
+  assert.equal(c.adicionarRoleta(e, { nome: 'R' }), null);
+  // vai e volta pelo armazenamento e pelo backup
+  const limpo = c.limparEstado(JSON.parse(JSON.stringify(e)));
+  assert.deepEqual(limpo.definicoes, e.definicoes);
+  assert.deepEqual(c.limparEstado(JSON.parse(JSON.stringify(limpo))), limpo);
+  const b = c.lerBackup(JSON.stringify(c.criarBackup(e)));
+  assert.deepEqual(b.estado, limpo);
+});
+
+test('backup antigo abre e campos desconhecidos sobrevivem', () => {
+  const b = c.lerBackup(JSON.stringify({ app: 'gira-ai', versao: 1, dados: estadoAntigo() }));
+  assert.ok(b.ok); assert.equal(b.total, 40); assert.equal(b.ignorados, 0); assert.equal(b.estado.definicoes.length, 3);
+  const e = JSON.parse(JSON.stringify(c.estadoInicial()));
+  e.futuro = { a: 1 }; e.config.futuro = 2; e.definicoes[0].futuro = 3; e.roletas.juntos.futuro = 4;
+  e.roletas.juntos.config.futuro = 5; e.roletas.juntos.itens[0].futuro = 6;
+  assert.deepEqual(c.limparEstado(e), e);
+});
+
+test('definições malformadas não travam nem perdem itens', () => {
+  const item = { titulo: 'Vale' };
+  const e = c.limparEstado({
+    aba: 'xx', definicoes: [null, 3, { id: 'juntos', nome: '  Nós  ', tipo: 'jogos', cor: 'zzz' }, { id: 'id estranho', nome: 'Minha', tipo: '??' }, { id: 'r-abcdef1' }, { id: 'r-abcdef1', nome: 'dup' }],
+    roletas: { 'id estranho': { itens: [item] }, 'r-abcdef1': 7, orfa: { itens: [item] }, solo: 'x' }
+  });
+  assert.deepEqual(e.definicoes.map((d) => d.nome), ['Nós', 'Só Eu', 'Jogos', 'Minha', 'Roleta sem nome', 'Roleta recuperada']);
+  assert.deepEqual([e.definicoes[0].tipo, e.definicoes[0].cor, e.definicoes[3].tipo, e.aba], ['filmes', 'roxo', 'livre', 'juntos']);
+  assert.equal(e.roletas[e.definicoes[3].id].itens[0].titulo, 'Vale');
+  assert.equal(e.roletas[e.definicoes[5].id].itens[0].titulo, 'Vale');
+  for (const ruim of [null, [], 'x', { definicoes: 'x', roletas: [] }, JSON.parse('{"definicoes":[{"id":"__proto__"}],"roletas":{"__proto__":{"itens":[{"titulo":"x"}]}}}')]) assert.ok(c.limparEstado(ruim).definicoes.length >= 3);
+});
+
 test('dados da 1.0 abrem na 2.0 e duelo inválido é descartado', () => {
   const e = JSON.parse(JSON.stringify(c.estadoInicial()));
   delete e.roletas.juntos.duelo;
@@ -180,7 +271,7 @@ test('dados da 1.0 abrem na 2.0 e duelo inválido é descartado', () => {
 });
 
 test('mensagem do WhatsApp', () => {
-  const m = (i) => decodeURIComponent(c.linkWhatsApp(c.criarItem(i), GA.ROLETAS.juntos).split('text=')[1]);
+  const m = (i) => decodeURIComponent(c.linkWhatsApp(c.criarItem(i), c.descrever({ id: 'juntos', ...GA.ROLETAS.juntos })).split('text=')[1]);
   assert.equal(m({ titulo: 'Você + Eu & *Nós*', plataforma: 'Netflix', duracao: 95 }), 'A roleta decidiu! Hoje vamos assistir:\n*Você + Eu & Nós* (Netflix, 1h35)');
   assert.equal(m({ titulo: 'Só' }), 'A roleta decidiu! Hoje vamos assistir:\n*Só*');
 });
