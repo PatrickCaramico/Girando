@@ -1,0 +1,159 @@
+// Catálogo, busca, preenchimento e sugestões. Rode tudo com: npm test
+const test = require('node:test');
+const assert = require('node:assert/strict');
+for (const f of ['data', 'cores', 'core', 'generos', 'catalogo', 'ideias']) require(`../js/${f}.js`);
+const { GA } = globalThis;
+const { core: c, ideias: d, catalogo, generos } = GA;
+const FILMES = ['filmes', 'series'];
+const agora = new Date(2026, 11, 20, 12);
+const vazio = () => c.limparEstado({});
+const pega = (titulo) => catalogo.lista.find((x) => x.titulo === titulo);
+const por = (e, id, titulo, extra) => { const i = c.criarItem({ titulo, tags: (pega(titulo) || { tags: [] }).tags, ...extra }); e.roletas[id].itens.push(i); return i; };
+
+test('catálogo: tudo bem formado, sem repetidos e só com gêneros e plataformas do app', () => {
+  assert.match(catalogo.CURADORIA, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(catalogo.porId.size, catalogo.lista.length);
+  const onde = [...GA.PLATAFORMAS.filmes, ...GA.PLATAFORMAS.jogos];
+  for (const x of catalogo.lista) {
+    assert.ok(x.titulo && x.porque && ['filmes', 'series', 'jogos'].includes(x.tipo), x.id);
+    assert.ok((x.ano === null || (x.ano > 1900 && x.ano <= 2026)) && (x.duracao === null || x.duracao > 0), x.id);
+    assert.ok(x.tags.length && Object.hasOwn(generos.GENEROS, x.tags[0]), `${x.titulo}: ${x.tags[0]} sem cor própria`);
+    assert.ok(x.plataformas.every((p) => p && onde.includes(p)), x.titulo);
+    assert.ok(x.colecoes.every((k) => d.COLECOES.some((y) => y.id === k)), x.titulo);
+    if (x.saga) assert.ok(x.ordem > 0, x.titulo);
+    assert.equal(c.criarItem({ titulo: x.titulo, catalogo: x.id }).catalogo, x.id);
+  }
+  for (const k of d.COLECOES) assert.ok(d.daColecao(k.id).length >= 8, k.id);
+  for (const m of d.MODELOS) if (m.tipo !== 'livre') for (const t of m.itens) assert.ok(pega(t), t);
+});
+
+test('busca aceita acento, caixa, ordem das palavras e erro pequeno', () => {
+  const primeiro = (t, tipos = FILMES) => (d.buscar(t, tipos)[0] || { x: {} }).x.titulo;
+  assert.equal(primeiro('RELAMPAGO inexistente xyz'), undefined);
+  for (const t of ['iluminado', 'O ILUMINADO', 'iluminad', 'ilumindao', 'the shining']) assert.equal(primeiro(t), 'O Iluminado', t);
+  assert.equal(primeiro('mente brilho eterno'), 'Brilho Eterno de uma Mente sem Lembranças');
+  assert.equal(primeiro('hollow knigth', ['jogos']), 'Hollow Knight');
+  assert.equal(primeiro('duna 2'), 'Duna: Parte 2');
+  assert.equal(primeiro('hades', FILMES), undefined);
+  const antes = performance.now();
+  for (let i = 0; i < 50; i++) d.buscar('o senhor dos aneis a sociedade', FILMES);
+  assert.ok((performance.now() - antes) / 50 < 40, 'precisa ser instantânea');
+});
+
+test('reconhecer nunca adivinha: havendo dúvida, devolve opções', () => {
+  assert.equal(d.reconhecer('Saltburn', FILMES).certo.titulo, 'Saltburn');
+  assert.equal(d.reconhecer('casablanca', FILMES).certo.ano, 1942);
+  const duna = d.reconhecer('Duna', FILMES);
+  assert.equal(duna.certo && duna.certo.titulo, null);
+  assert.ok(duna.opcoes.length >= 2);
+  assert.equal(d.reconhecer('Duna (2024)', FILMES).certo.titulo, 'Duna: Parte 2');
+  assert.deepEqual(d.reconhecer('Título que não existe em lugar algum', FILMES), { certo: null, opcoes: [] });
+  // Os 39 filmes da lista inicial, com os dados que o Patrick conferiu.
+  const curados = require('./curadoria-juntos.json');
+  assert.deepEqual(curados.map((x) => x.titulo), c.lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map((x) => x.titulo));
+  for (const x of curados) {
+    for (const t of [x.titulo, x.titulo.toUpperCase(), c.normalizar(x.titulo), `  ${x.titulo.replace(/ /g, '   ')} `]) {
+      const { certo } = d.reconhecer(t, FILMES);
+      assert.ok(certo, t);
+      assert.deepEqual([certo.ano, certo.tags[0], certo.duracao, certo.plataformas], [x.ano, x.generoPrincipal, x.duracaoMin, [x.plataforma]], t);
+      assert.deepEqual(new Set(certo.tags), new Set(x.tags));
+    }
+  }
+});
+
+test('completar só preenche o que está vazio', () => {
+  const x = pega('Duna: Parte 2');
+  const minhas = GA.PLATAFORMAS.filmes;
+  const n = d.completar({ titulo: 'Duna 2', tags: ['Meu gênero'], plataforma: 'Cinema', duracao: null }, x, minhas);
+  assert.deepEqual(n, { duracao: 166, ano: 2024, saga: 'Duna', ordem: 2, catalogo: x.id });
+  assert.equal(d.completar({}, x, minhas).plataforma, 'Prime Video');
+  assert.equal(d.completar({}, x, ['Netflix']).plataforma, undefined);
+  const hades = pega('Hades'); // três plataformas possíveis: só escolhe quando a pessoa marcou qual tem
+  assert.equal(d.completar({}, hades, GA.PLATAFORMAS.jogos).plataforma, undefined);
+  assert.equal(d.completar({}, hades, GA.PLATAFORMAS.jogos, ['PlayStation']).plataforma, 'PlayStation');
+});
+
+test('sugestões: mesmas entradas, mesma resposta; nunca o que já existe ou foi recusado', () => {
+  const e = vazio();
+  const op = { tipos: ['filmes'], agora, max: 500 };
+  const um = d.sugerir(e, op);
+  assert.deepEqual(um, d.sugerir(e, op));
+  assert.notDeepEqual(um.ideias.map((k) => k.x.id), d.sugerir(e, { ...op, agora: new Date(2026, 11, 21, 12) }).ideias.map((k) => k.x.id));
+  por(e, 'solo', 'saltburn', { feitoEm: agora.toISOString() });
+  por(e, 'juntos', 'The Shining'); // conhecido pelo nome original
+  const psicose = pega('Psicose').id;
+  const corra = pega('Corra!').id;
+  e.ideias = { recusados: { [psicose]: agora.toISOString() }, depois: { [corra]: new Date(+agora + 86400000).toISOString() } };
+  const t = d.sugerir(e, op).ideias.map((k) => k.x.titulo);
+  for (const n of ['Saltburn', 'O Iluminado', 'Psicose', 'Corra!']) assert.ok(!t.includes(n), n);
+  assert.ok(d.sugerir(e, { ...op, agora: new Date(+agora + 2 * 86400000) }).ideias.some((k) => k.x.id === corra), '"Depois" volta outro dia');
+  assert.ok(!t.includes('Duna: Parte 2'), 'continuação espera a primeira parte');
+  por(e, 'juntos', 'Duna: Parte 1');
+  assert.ok(d.sugerir(e, op).ideias.some((k) => k.x.titulo === 'Duna: Parte 2'));
+  e.ideias.recusados = Object.fromEntries(catalogo.lista.map((x) => [x.id, agora.toISOString()]));
+  assert.deepEqual(d.sugerir(e, op), { ideias: [], total: 0 });
+  assert.equal(d.surpresa(e, op), null);
+});
+
+test('sugestões aprendem: nota alta sobe o gênero, veto e recusa descem, plataforma marcada tem prioridade', () => {
+  const media = (e, genero) => { const l = d.sugerir(e, { tipos: ['filmes'], agora, max: 500 }); const p = l.ideias.filter((k) => k.x.tags[0] === genero).map((k) => k.pontos); return p.reduce((a, b) => a + b, 0) / p.length; };
+  const e = vazio();
+  const base = [media(e, 'Romance'), media(e, 'Terror')];
+  por(e, 'juntos', 'Orgulho e Preconceito', { feitoEm: agora.toISOString(), nota: 5 });
+  assert.ok(media(e, 'Romance') > base[0] + 1);
+  assert.match(d.sugerir(e, { tipos: ['filmes'], agora }).ideias.find((k) => k.x.tags[0] === 'Romance').motivos.join(), /5 estrelas para romances/);
+  const i = por(e, 'juntos', 'Pânico');
+  e.roletas.juntos.historico.push({ id: 'h', itemId: i.id, titulo: i.titulo, em: agora.toISOString(), acao: 'vetado' });
+  const comVeto = media(e, 'Terror');
+  assert.ok(comVeto < base[1]);
+  e.ideias = { recusados: { [pega('Hereditário').id]: agora.toISOString() }, depois: {} };
+  assert.ok(media(e, 'Terror') < comVeto);
+  const f = vazio();
+  const netflix = (x) => d.sugerir(x, { tipos: ['filmes'], agora, max: 10 }).ideias.filter((k) => k.x.plataformas.includes('Netflix')).length;
+  const antes = netflix(f);
+  f.config.tenho = ['Netflix'];
+  assert.ok(netflix(f) > antes);
+});
+
+test('modelos e nomes: dentro dos limites do app e sem repetir nome já visto', () => {
+  const e = vazio();
+  for (const m of d.MODELOS) {
+    const def = c.criarDefinicao(m);
+    assert.deepEqual([def.nome, def.sub, def.cor, def.icone, def.subtipo || def.tipo], [m.nome, m.sub, m.cor, m.icone, m.tipo]);
+    assert.ok(m.itens.length >= 4);
+    c.adicionarRoleta(e, m);
+  }
+  assert.equal(e.definicoes.length, 11);
+  assert.ok(c.adicionarRoleta(e, d.MODELOS[0]));
+  assert.equal(c.adicionarRoleta(e, d.MODELOS[0]), null, 'continua valendo o limite de 12');
+  const vistos = [];
+  for (let i = 0; i < 12; i++) { const n = d.sugerirNome('filmes', 'terror', vistos); assert.ok(n.length <= 40 && !vistos.includes(n)); vistos.push(n); }
+  assert.ok(d.sugerirNome('jogos', 'qualquer'));
+});
+
+test('campos novos: validados, opcionais e preservados pela 2.1', () => {
+  const i = c.criarItem({ titulo: 'x', ano: '2020', audio: 'xx', saga: ' Duna ', ordem: 2, andamento: { temporada: 2, episodio: '3', progresso: 500, x: '<b>' }, notas: { Eu: 5, Lara: 9, __proto__: 3 }, catalogo: '"><img>' });
+  assert.deepEqual([i.ano, 'audio' in i, i.saga, i.ordem, i.andamento.temporada, i.andamento.episodio, i.andamento.progresso, 'x' in i.andamento, i.notas, 'catalogo' in i], [2020, false, 'Duna', 2, 2, 3, 100, false, { Eu: 5, Lara: 5 }, false]);
+  assert.ok(!('ano' in c.criarItem({ titulo: 'x' })), 'campo vazio não ocupa espaço');
+  const e = vazio();
+  e.roletas.juntos.itens.push(i);
+  Object.assign(e, { ideias: { recusados: { a: agora.toISOString(), b: 'ontem' }, depois: 3 }, entrada: [{ texto: 'Oi' }, null, {}], presets: [{ nome: 'P', filtros: { tags: ['terror', 3] }, cor: 'inexistente' }, {}], noite: { dia: 'hoje' } });
+  Object.assign(e.config, { tenho: ['Netflix', 'netflix', 1], dois: { ligado: true, nomes: ['Ana'], vetos: 99 } });
+  const l = c.limparEstado(JSON.parse(JSON.stringify(e)));
+  assert.deepEqual([Object.keys(l.ideias.recusados), l.ideias.depois, l.entrada.length, l.presets.length, l.presets[0].cor, l.presets[0].filtros.tags, 'noite' in l], [['a'], {}, 1, 1, 'roxo', ['terror'], false]);
+  assert.deepEqual([l.config.tenho, l.config.dois], [['Netflix', '1'], { ligado: true, nomes: ['Ana', 'Lara'], vetos: 5 }]);
+  assert.deepEqual(c.limparEstado(JSON.parse(JSON.stringify(l))), l);
+  assert.deepEqual(c.lerBackup(JSON.stringify(c.criarBackup(l))).estado, l);
+
+  // A 2.1.1 abre os mesmos dados, salva, e nada some na volta.
+  const vm = require('node:vm');
+  const { execFileSync } = require('node:child_process');
+  const velha = vm.createContext({ crypto });
+  for (const f of ['data', 'cores', 'core']) {
+    let codigo;
+    try { codigo = execFileSync('git', ['show', `v2.1.1:js/${f}.js`], { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (_) { return; } // cópia sem as tags
+    vm.runInContext(codigo, velha);
+  }
+  velha.cru = JSON.stringify(l);
+  assert.deepEqual(c.limparEstado(JSON.parse(vm.runInContext('JSON.stringify(GA.core.limparEstado(JSON.parse(cru)))', velha))), l);
+});

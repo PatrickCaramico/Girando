@@ -78,12 +78,44 @@
     return { ...extras, ...limpo };
   }
 
+  const mapa = (o, limpar, max) => (o && typeof o === 'object' && !Array.isArray(o)
+    ? Object.fromEntries(Object.entries(o).filter(([k]) => k && !PROIBIDAS.has(k)).map(([k, v]) => [texto(k, 120), limpar(v)]).filter((x) => x[1] != null).slice(-max)) : {});
+
+  /** Situação de uma série ou de um jogo já começado. */
+  function limparAndamento(a) {
+    if (!a || typeof a !== 'object') return null;
+    const n = (v, max) => (Number(v) > 0 ? Math.min(max, Math.round(Number(v) * 10) / 10) : 0);
+    return { temporada: Math.round(n(a.temporada, 99)), episodio: Math.round(n(a.episodio, 9999)), horas: n(a.horas, 9999), progresso: Math.round(n(a.progresso, 100)), desde: dataValida(a.desde) || new Date().toISOString() };
+  }
+  /* Campos da 2.2. São opcionais e só existem quando têm valor: assim a 2.1, que guarda o que não
+     conhece, abre e salva as mesmas listas sem perder nada, e o formato continua sendo o 2. */
+  const OPCIONAIS = {
+    ano: (v) => (Number.isInteger(Number(v)) && v >= 1880 && v <= 2100 ? Number(v) : null),
+    audio: (v) => (v === 'dub' || v === 'leg' ? v : null),
+    saga: (v) => texto(v, 60) || null,
+    ordem: (v) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : null),
+    andamento: limparAndamento,
+    origem: (v) => texto(v, 30) || null,
+    catalogo: (v) => (typeof v === 'string' && /^[\p{L}\p{N}-]{3,160}$/u.test(v) ? v : null),
+    criadoEm: dataValida,
+    quem: (v) => texto(v, 30) || null,
+    notas: (v) => { const m = mapa(v, (n) => inteiro(n, 0, 5, 0) || null, 10); return Object.keys(m).length ? m : null; }
+  };
+  function comOpcionais(item) {
+    for (const [k, limpar] of Object.entries(OPCIONAIS)) {
+      if (!Object.hasOwn(item, k)) continue;
+      const v = item[k] == null ? null : limpar(item[k]);
+      if (v == null) delete item[k]; else item[k] = v;
+    }
+    return item;
+  }
+
   function criarItem(bruto) {
     if (!bruto || typeof bruto !== 'object') return null;
     const titulo = texto(bruto.titulo, 200);
     if (!titulo) return null;
     const duracao = Number(bruto.duracao);
-    return comExtras(bruto, {
+    return comOpcionais(comExtras(bruto, {
       id: typeof bruto.id === 'string' && /^[\w-]{1,64}$/.test(bruto.id) ? bruto.id : novoId(),
       titulo,
       plataforma: texto(bruto.plataforma, 60),
@@ -96,7 +128,7 @@
       nota: inteiro(bruto.nota, 0, 5, 0),
       comentario: texto(bruto.comentario, 300),
       exemplo: bruto.exemplo === true
-    });
+    }));
   }
 
   function criarRoleta() {
@@ -220,7 +252,9 @@
       vistos.add(d.id);
       lista.push({ de: d.id, def: criarDefinicao(d) });
     };
-    for (const id of Object.keys(GA.ROLETAS)) incluir(brutas.find((d) => d && d.id === id) || { id });
+    // Com as três originais presentes vale a ordem em que a pessoa arrastou; faltando alguma, elas voltam para o começo.
+    const originais = Object.keys(GA.ROLETAS).map((id) => brutas.find((d) => d && d.id === id) || { id });
+    if (originais.some((d) => !brutas.includes(d))) originais.forEach(incluir);
     brutas.forEach(incluir);
     // Itens sem definição (arquivo danificado) viram uma roleta, em vez de sumir calados.
     for (const id of Object.keys(roletas)) {
@@ -243,7 +277,7 @@
     const r = estado.roletas[id];
     const nova = criarRoleta();
     nova.config = { ...r.config };
-    nova.itens = r.itens.map((i) => criarItem({ ...i, id: novoId(), tags: i.tags.slice(), feitoEm: null, nota: 0, comentario: '' }));
+    nova.itens = r.itens.map((i) => criarItem({ ...i, id: novoId(), tags: i.tags.slice(), feitoEm: null, nota: 0, comentario: '', andamento: null, notas: null }));
     return adicionarRoleta(estado, { ...def, nome }, nova);
   }
   /** Devolve a função que desfaz, ou null para as originais. */
@@ -290,11 +324,42 @@
       }),
       roletas: {}
     });
+    limparNovidades(estado);
     for (const { de, def } of defs) {
       const existe = b.roletas && typeof b.roletas === 'object' && Object.hasOwn(b.roletas, de);
       estado.roletas[def.id] = limparRoleta(existe ? b.roletas[de] : null);
     }
     return estado;
+  }
+
+  /** Partes da 2.2 guardadas no estado. Como nos itens, só ficam quando existem. */
+  function limparNovidades(e) {
+    const vetor = (v) => (Array.isArray(v) ? v : []);
+    const por = (k, limpar) => { if (Object.hasOwn(e, k)) { const v = limpar(e[k]); if (v == null) delete e[k]; else e[k] = v; } };
+    por('ideias', (v) => v && typeof v === 'object' ? { recusados: mapa(v.recusados, dataValida, 2000), depois: mapa(v.depois, dataValida, 500) } : null);
+    por('entrada', (v) => vetor(v).map((x) => ({ id: x && typeof x.id === 'string' && /^[\w-]{1,64}$/.test(x.id) ? x.id : novoId(), texto: texto(x && x.texto, 500), em: dataValida(x && x.em) || new Date().toISOString() })).filter((x) => x.texto).slice(0, 100));
+    por('naoReconhecidos', (v) => vetor(v).map((x) => texto(x, 200)).filter(Boolean).slice(0, 200));
+    por('presets', (v) => (Array.isArray(v) ? v.map(limparPreset).filter(Boolean).slice(0, 30) : null));
+    por('noite', (v) => (v && /^\d{4}-\d\d-\d\d$/.test(v.dia) ? { dia: v.dia, usadas: mapa(v.usadas, (n) => inteiro(n, 0, 99, 0), 10) } : null));
+    const c = e.config;
+    if (Object.hasOwn(c, 'tenho')) c.tenho = limparPlataformas(c.tenho, []);
+    if (Object.hasOwn(c, 'dois')) {
+      const d = c.dois || {};
+      const nomes = [0, 1].map((i) => texto(vetor(d.nomes)[i], 20) || ['Eu', 'Lara'][i]);
+      if (normalizar(nomes[0]) === normalizar(nomes[1])) nomes[1] += ' 2';
+      c.dois = { ligado: d.ligado === true, nomes, vetos: inteiro(d.vetos, 0, 5, 1) };
+    }
+  }
+  function limparPreset(p) {
+    const nome = p && texto(p.nome, 40);
+    if (!nome) return null;
+    return {
+      id: typeof p.id === 'string' && /^[\w-]{1,64}$/.test(p.id) ? p.id : novoId(), nome,
+      cor: Object.hasOwn(GA.cores.CORES, p.cor) ? p.cor : 'roxo',
+      roleta: typeof p.roleta === 'string' && /^[\w-]{1,64}$/.test(p.roleta) ? p.roleta : '',
+      tipo: ['filmes', 'jogos', 'livre'].includes(p.tipo) ? p.tipo : '',
+      filtros: limparFiltros(p.filtros)
+    };
   }
 
   function migrar(dados) {
@@ -435,11 +500,34 @@
   }
 
   /* ---------- Quem participa do giro ---------- */
-  const filtrosVazios = () =>
-    ({ plataformas: [], tags: [], duracaoMax: null, semDuracao: false, incluirFeitos: false });
+  const filtrosVazios = () => limparFiltros({});
+  function limparFiltros(b) {
+    const f = b && typeof b === 'object' ? b : {};
+    const textos = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string').map((x) => x.slice(0, 60)).slice(0, 60) : []);
+    return {
+      plataformas: textos(f.plataformas), tags: textos(f.tags),
+      duracaoMax: Number(f.duracaoMax) > 0 ? Number(f.duracaoMax) : null, semDuracao: !!f.semDuracao, incluirFeitos: !!f.incluirFeitos,
+      dublado: !!f.dublado,
+      andamento: f.andamento === 'sim' || f.andamento === 'nao' ? f.andamento : '', // só o que já começou, ou só novidades
+      esquecidos: !!f.esquecidos, // quem espera há mais tempo ganha chance
+      semRepetir: inteiro(f.semRepetir, 0, 50, 0)
+    };
+  }
 
   const temFiltro = (f) =>
-    !!(f.plataformas.length || f.tags.length || f.duracaoMax || f.incluirFeitos);
+    !!(f.plataformas.length || f.tags.length || f.duracaoMax || f.incluirFeitos || f.dublado || f.andamento || f.esquecidos || f.semRepetir);
+
+  /** Continuações cuja parte anterior está na mesma roleta e ainda não foi vista: Map id → parte que falta. */
+  function esperandoSaga(itens) {
+    const falta = new Map();
+    const pendentes = itens.filter((i) => i.saga && i.ordem && !i.feitoEm);
+    for (const i of pendentes) {
+      if (i.andamento) continue; // já começou: a ordem não importa mais
+      const antes = pendentes.filter((x) => x.ordem < i.ordem && normalizar(x.saga) === normalizar(i.saga)).sort((a, b) => a.ordem - b.ordem)[0];
+      if (antes) falta.set(i.id, antes);
+    }
+    return falta;
+  }
 
   /**
    * Única fonte da verdade sobre quem está na roleta: desenho e sorteio usam a mesma lista.
@@ -449,19 +537,23 @@
     if (roleta.duelo) {
       // Os dois se alternam em seis fatias iguais: 50% para cada, e a roda continua bonita.
       const par = roleta.duelo.ids.map((id) => roleta.itens.find((i) => i.id === id && i.ativo)).filter(Boolean);
-      return { lista: par.length === 2 ? [...par, ...par, ...par] : [], base: par, semDuracao: 0, vetados: 0, recentes: 0 };
+      return { lista: par.length === 2 ? [...par, ...par, ...par] : [], base: par, semDuracao: 0, vetados: 0, recentes: 0, esperando: 0 };
     }
     if (roleta.eliminacao) {
       const { ids, fora } = roleta.eliminacao;
       const dentro = new Set(ids);
       const saiu = new Set(fora);
       const grupo = roleta.itens.filter((i) => dentro.has(i.id) && i.ativo);
-      return { lista: grupo.filter((i) => !saiu.has(i.id)), base: grupo, semDuracao: 0, vetados: 0, recentes: 0 };
+      return { lista: grupo.filter((i) => !saiu.has(i.id)), base: grupo, semDuracao: 0, vetados: 0, recentes: 0, esperando: 0 };
     }
     const base = roleta.itens.filter((i) => i.ativo && (filtros.incluirFeitos || !i.feitoEm));
     const tags = new Set(filtros.tags);
     let semDuracao = 0;
-    const filtrados = base.filter((i) => {
+    const falta = roleta.config.sagas === false ? new Map() : esperandoSaga(roleta.itens);
+    const naOrdem = base.filter((i) => !falta.has(i.id));
+    const filtrados = naOrdem.filter((i) => {
+      if (filtros.dublado && i.audio !== 'dub') return false;
+      if (filtros.andamento && (filtros.andamento === 'sim') !== !!i.andamento) return false;
       if (filtros.plataformas.length && !filtros.plataformas.includes(i.plataforma)) return false;
       if (tags.size && !i.tags.some((t) => tags.has(normalizar(t)))) return false;
       if (filtros.duracaoMax) {
@@ -475,9 +567,10 @@
 
     // "Não repetir": tira os últimos N, mas sempre deixa ao menos 2 opções na roda.
     const recentes = new Set();
-    const maximo = Math.min(roleta.config.naoRepetir, Math.max(0, livres.length - 2));
+    const ultimos = Math.max(roleta.config.naoRepetir, filtros.semRepetir || 0);
+    const maximo = Math.min(ultimos, Math.max(0, livres.length - 2));
     const naRoda = new Set(livres.map((i) => i.id));
-    for (const h of roleta.historico.slice(0, roleta.config.naoRepetir)) {
+    for (const h of roleta.historico.slice(0, ultimos)) {
       if (recentes.size >= maximo) break;
       if (naRoda.has(h.itemId)) recentes.add(h.itemId);
     }
@@ -485,7 +578,8 @@
       lista: livres.filter((i) => !recentes.has(i.id)),
       base, semDuracao,
       vetados: filtrados.length - livres.length,
-      recentes: recentes.size
+      recentes: recentes.size,
+      esperando: base.length - naOrdem.length
     };
   }
 
@@ -493,7 +587,8 @@
      Ângulo 0 = direita, onde fica o ponteiro. Girar no sentido horário soma ângulo. */
   /** No duelo as chances são sempre iguais, mesmo com prioridades diferentes. */
   const usaPesos = (roleta) => roleta.config.usarPesos && !roleta.duelo;
-  const pesoDe = (item, usar) => (usar ? item.peso : 1);
+  /** `usar`: false para chances iguais, true para as prioridades, ou uma função que devolve o peso (chance inteligente). */
+  const pesoDe = (item, usar) => (typeof usar === 'function' ? usar(item) : usar ? item.peso : 1);
 
   function sortear(lista, usarPesos, rnd) {
     const total = lista.reduce((s, i) => s + pesoDe(i, usarPesos), 0);
@@ -638,7 +733,7 @@
   GA.core = {
     TAU, VERSAO, CHAVE, LIMITE_HISTORICO, aleatorio, novoId, normalizar, lerTags, criarItem, criarRoleta,
     limparEstado, estadoInicial, carregar, criarBackup, lerBackup, lerLinha, lerLista, acharDuplicado,
-    filtrosVazios, temFiltro, participantes, sortear, fatias, sobPonteiro, rotacaoAlvo, curva, embaralhar,
+    filtrosVazios, limparFiltros, limparPreset, limparAndamento, esperandoSaga, texto, reconhecerPlataforma, temFiltro, participantes, sortear, fatias, sobPonteiro, rotacaoAlvo, curva, embaralhar,
     corDaFatia, LIMITE_ROLETAS, descrever, ehOriginal, criarDefinicao,
     prepararVisita, visitaMudou, guardarCopia, lerCopia, compararVersoes, VERSAO,
     adicionarRoleta, duplicarRoleta, excluirRoleta, formatarDuracao,

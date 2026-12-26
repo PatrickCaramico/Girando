@@ -5,5 +5,5 @@
   "private": true,
   "license": "MIT",
   "repository": "github:PatrickCaramico/Girando",
-  "scripts": { "test": "node --test testes/core.test.js" }
+  "scripts": { "test": "node --test testes/*.test.js" }
 }

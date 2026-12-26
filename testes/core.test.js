@@ -6,6 +6,8 @@ require('../js/cores.js');
 require('../js/core.js');
 require('../js/generos.js');
 require('../js/viva.js');
+require('../js/catalogo.js');
+require('../js/ideias.js');
 const { GA } = globalThis;
 const c = GA.core;
 const F = GA.PLATAFORMAS.filmes;
