@@ -63,8 +63,11 @@
     const chave = Object.hasOwn(CORES, cor) ? cor : 'roxo';
     const h = MATIZ[chave];
     if (tema === 'pastel') {
+      // O texto colorido precisa ser legível sobre a superfície mais escura do tema (--superficie-2).
+      let l = 31;
+      while (contraste(hsl(h, 60, l), '#F7EBF6') < 4.8) l--;
       return {
-        destaque: hsl(h, 78, 82), destaque2: hsl(h + 28, 80, 87), texto: hsl(h, 60, 31), brilho: rgb(hsl(h, 85, 78)),
+        destaque: hsl(h, 78, 82), destaque2: hsl(h + 28, 80, 87), texto: hsl(h, 60, l), brilho: rgb(hsl(h, 85, 78)),
         paleta: [[0, 70, 81], [28, 82, 91], [52, 58, 81], [-22, 74, 88], [10, 50, 75], [72, 62, 90]]
           .map(([d, s, l]) => legivel(hsl(h + d, s, l), 'pastel'))
       };

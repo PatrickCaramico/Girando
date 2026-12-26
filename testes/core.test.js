@@ -141,6 +141,8 @@ test('contraste do texto >= 4.5 e vizinhas com cores diferentes', () => {
   for (const tema of ['neon', 'pastel']) for (const k of Object.keys(cores.CORES)) {
     const r = cores.destaque(k, tema);
     r.paleta.forEach((cor) => assert.ok(cores.contraste(cor, cores.corDoTexto(cor, tema)) >= 4.5, `${tema} ${k} ${cor}`));
+    assert.ok(cores.contraste(r.texto, tema === 'pastel' ? '#F7EBF6' : '#171B34') >= 4.5, `${tema} ${k} texto`);
+    assert.ok(cores.contraste(r.destaque, tema === 'pastel' ? '#3A1F42' : '#0B0A1A') >= 4.5, `${tema} ${k} botão`);
     for (let n = 2; n < 160; n++) {
       const cs = Array.from({ length: n }, (_, i) => c.corDaFatia(i, n, r.paleta));
       cs.forEach((x, i) => assert.notEqual(x, cs[(i + 1) % n], `n=${n}`));

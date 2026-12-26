@@ -360,6 +360,7 @@
     };
     grupos.todos = [...r.itens.filter((i) => !i.feitoEm), ...grupos.feitos];
     $('painel-titulo').textContent = `Lista: ${info().nome}`;
+    $('campo-rapido').placeholder = `Título (${info().onde})`;
     const nomes = { todos: 'Total', ativos: 'Na roleta', pausados: 'Desativados', feitos: info().feitos };
     trocarHtml($('segmentos'), Object.keys(grupos).map((k) =>
       `<button type="button" data-status="${k}" data-chave="${k}" aria-pressed="${v.status === k}"><b>${grupos[k].length}</b>${nomes[k]}</button>`).join(''));
@@ -971,7 +972,7 @@
     const def = roletaEditada;
     const r = estado.roletas[def.id];
     const feitos = r.itens.filter((i) => i.feitoEm).length;
-    const perde = [plural(r.itens.length, 'item', 'itens'), feitos ? `${plural(feitos, 'avaliação ou registro', 'avaliações e registros')} de ${core.descrever(def).feitos.toLowerCase()}` : '', plural(r.historico.length, 'sorteio do histórico', 'sorteios do histórico')].filter(Boolean).join(', ');
+    const perde = [plural(r.itens.length, 'item', 'itens'), feitos ? `${plural(feitos, 'avaliação ou registro', 'avaliações e registros')} de ${core.descrever(def).feitos.toLowerCase()}` : '', r.historico.length ? plural(r.historico.length, 'sorteio do histórico', 'sorteios do histórico') : ''].filter(Boolean).join(', ');
     if (!await confirmar(`Excluir a roleta ${def.nome}?`, `Serão apagados: ${perde}. As outras roletas não mudam.`, 'Excluir roleta')) return;
     $('dlg-roleta').close();
     limparAvisos();
@@ -1337,6 +1338,13 @@
     $('anuncio').textContent = `Roleta ${info().nome}`;
   }
   $('abas').addEventListener('click', (ev) => { const b = ev.target.closest('.aba'); if (b) trocarAba(b.dataset.id); });
+  // Com muitas roletas, a rodinha do mouse sobre as abas rola para os lados.
+  $('abas').addEventListener('wheel', (ev) => {
+    const n = ev.currentTarget;
+    if (ev.deltaX || n.scrollWidth <= n.clientWidth) return;
+    ev.preventDefault();
+    n.scrollLeft += ev.deltaY;
+  }, { passive: false });
   $('btn-girar').addEventListener('click', girar);
   $('btn-som').addEventListener('click', () => { estado.config.som = !estado.config.som; fx.acordar(); mudou(); });
 

@@ -4,14 +4,16 @@
 [![Versão](https://img.shields.io/github/v/release/PatrickCaramico/Girando?label=vers%C3%A3o)](https://github.com/PatrickCaramico/Girando/releases/latest)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-7B2FD6)](LICENSE)
 
-Três roletas independentes (**Juntos**, **Só Eu** e **Jogos**) para decidir em segundos o que assistir ou jogar.
+Roletas independentes para decidir em segundos o que assistir ou jogar: **Juntos**, **Só Eu**, **Jogos** e as que você criar.
 HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave de API.
 
 **[Abrir o Vem Girar!](https://patrickcaramico.github.io/Girando/)** no celular ou no computador.
 
-![Roleta de jogos no computador, com a lista ao lado](docs/desktop.png)
+![Roleta com fatias coloridas por gênero, no tema neon](docs/desktop.png)
 
-<img src="docs/celular.png" alt="A mesma roleta no celular" width="280">
+![A mesma roleta no tema pastel](docs/pastel.png)
+
+<img src="docs/celular.png" alt="Tema pastel no celular" width="280">
 
 ## Usar no computador
 
@@ -63,6 +65,60 @@ Bom saber:
 - No iPhone, o app instalado pode começar com a lista inicial, separado do Safari. Se você já mudou algo no
   navegador, baixe um backup antes e restaure dentro do app instalado.
 
+## Criar as suas roletas
+
+1. Toque em *+ Nova roleta*, ao lado das abas (no celular, só o *+*).
+2. Dê um nome e escolha o tipo: *Filmes*, *Jogos* ou *Livre* (restaurantes, passeios, tarefas). Subtítulo e ícone são opcionais.
+
+Cada roleta tem lista, histórico, notas, filtros e estatísticas próprios, e todas entram no backup. O limite é 12.
+Para renomear, trocar a cor, duplicar ou excluir, abra a roleta e toque em *Roleta*, no topo da lista.
+Juntos, Só Eu e Jogos podem ser renomeadas, mas não excluídas.
+
+## Cores por gênero
+
+O **gênero principal** do item define a cor da fatia: romance é rosa, terror é roxo escuro, comédia é amarela.
+Um gênero que o app não conhece ganha uma cor calculada pelo nome, sempre a mesma em qualquer aparelho.
+A legenda mostra os gêneros na roleta, e tocar em um deles filtra. Quem está sem gênero usa as cores da roleta.
+
+## Temas e tamanhos
+
+Em *Configurações → Aparência*:
+
+- **Tema:** Neon, Pastel ou Automático, que segue o claro/escuro do sistema.
+- **Itens da lista:** Compacto, Confortável ou Grande.
+
+O botão *Ampliar* (tecla F) deixa só a roleta na tela, bom para a TV. *Voltar* ou Esc desfaz.
+
+## Roleta Viva
+
+Com ela ligada, o brilho acompanha o gênero no fim do giro e o resultado comemora no clima dele.
+
+| Gênero | Efeito |
+|---|---|
+| Terror | Risada, sinos, névoa, lua e morcegos |
+| Ação, Guerra | Explosão, faíscas e uma tremidinha |
+| Romance | Corações e arpejo |
+| Comédia | Confete em dobro e assobio |
+| Ficção científica | Estrelas, feixe de luz e laser |
+| Suspense, Mistério, Crime | Batimento cardíaco e bordas escurecendo |
+| Drama | Chuva e piano |
+| Animação, Fantasia | Bolhas, brilhos e sininhos |
+| Corrida / Tiro / Puzzle / Plataforma | Motor / mira / peças / moedas |
+| Aventura, RPG, Roguelike, Metroidvania | Fanfarra |
+
+Os outros gêneros usam a comemoração padrão. Ligue ou desligue no botão *Roleta Viva*. O som respeita o volume geral;
+com o confete desligado ou com movimento reduzido no sistema, não há partículas.
+
+## Máquina do tempo
+
+O relógio no topo mostra o que mudou em cada versão e permite usar uma anterior.
+
+- **Suas listas não correm risco.** A 1.0 e a 2.0 não conhecem as roletas criadas por você, então abrem com uma
+  *cópia separada* de Juntos, Só Eu e Jogos. O que você mudar lá fica só lá.
+- Antes de cada troca, o app guarda uma cópia de segurança neste navegador. Dá para restaurá-la na mesma janela.
+- A faixa no topo da versão antiga traz de volta para a mais nova.
+- Quando sair uma versão nova com o app aberto, aparece um aviso. Ele nunca recarrega sozinho.
+
 ## Backup e troca de aparelho
 
 As listas ficam salvas **neste navegador, neste endereço**. O arquivo aberto no PC, o site no PC e o site no celular
@@ -77,8 +133,9 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 | Tecla | Ação |
 |---|---|
 | Espaço | Girar |
-| 1 / 2 / 3 | Juntos / Só Eu / Jogos |
-| Esc | Fechar janela |
+| 1 / 2 / 3 | As três primeiras roletas (Juntos, Só Eu e Jogos) |
+| F | Ampliar a roleta ou voltar |
+| Esc | Fechar janela ou sair do modo ampliado |
 
 ## O que está pronto
 
@@ -106,18 +163,33 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Excluir pela lista** não pergunta, mas dá para desfazer. Remover pelo cartão do resultado pergunta antes.
 - **`Título (2021)`**: quatro números entre parênteses são ano e ficam no título.
 - **Configurações**: giro, não repetir e fatias são de cada roleta; som e confete valem para todas.
+- **O tipo da roleta não muda depois de criada**, porque trocaria o sentido das durações (minutos ou horas).
+- **Duplicar** devolve todos os itens para a fila, sem notas nem histórico.
+- **Restaurar um backup substitui tudo**, como antes. Se houver roletas suas que não estão nele, o aviso diz quais.
+- **Roleta Viva nas disputas:** na eliminação e no melhor de 3, só o vencedor final ganha o efeito do gênero.
+- **Lista inicial sem gênero**: as cores aparecem conforme você preenche. O app não adivinha.
+- **Uma versão antiga só abre sem internet** se já tiver sido aberta antes naquele aparelho.
 - **Fontes**: Unbounded e Figtree vêm do Google Fonts quando há internet. Sem ela, entram as do sistema.
 
 ## Arquivos
 
-- `js/data.js`: lista inicial, exemplos, plataformas e cores
-- `js/core.js`: regras, armazenamento e sorteio (sem tela)
+- `js/data.js`: roletas originais, tipos, lista inicial, exemplos e plataformas
+- `js/core.js`: regras, armazenamento, migração e sorteio (sem tela)
+- `js/cores.js` e `js/generos.js`: temas, contraste, cor e efeito de cada gênero
 - `js/wheel.js`: desenho e giro
-- `js/fx.js`: som e confete
+- `js/fx.js` e `js/viva.js`: som, confete e Roleta Viva
 - `js/app.js`: interface
+- `js/versoes.js` e `js/viagem.js`: linha do tempo e troca de versão
+- `versoes/`: cópias das versões anteriores, geradas das tags
 - `sw.js`, `manifest.json` e `icones/`: instalação e uso sem internet
-- `testes/core.test.js`: testes das regras (`npm test`, sem instalar nada)
+- `testes/core.test.js`: testes (`npm test`, sem instalar nada)
 - `Dockerfile` e `.github/workflows/`: testes automáticos e publicação do pacote a cada lançamento
+
+### Lançar uma versão nova
+
+1. Suba o número em `package.json`, `js/data.js` e `sw.js`, e inclua a versão em `js/versoes.js` e no `CHANGELOG.md`.
+2. Rode `node ferramentas/arquivar.mjs`, que copia a versão anterior da tag para `versoes/`.
+3. Rode `npm test`: ele confere se tudo isso bate.
 
 ## Próximas ideias
 
