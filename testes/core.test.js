@@ -274,6 +274,7 @@ test('cor do gênero: determinística, legível e sem fundir vizinhas', () => {
     const luz = tons.map((c1) => cores.paraHsl(c1)[2]);
     for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) assert.ok(Math.abs(luz[a] - luz[b]) >= 4, `${tema} ${n} ${luz}`);
   }
+  for (const tema of ['neon', 'pastel']) assert.deepEqual([g.cor('Terror', tema), g.cor('horror', tema), cores.corDoTexto('#000000', tema)], ['#000000', '#000000', '#FFFFFF']);
   const paleta = cores.destaque('roxo').paleta;
   const item = (tag) => c.criarItem({ titulo: 'a', tags: tag ? [tag] : [] });
   for (const n of [2, 3, 4, 5, 9]) {
@@ -286,6 +287,23 @@ test('cor do gênero: determinística, legível e sem fundir vizinhas', () => {
   const filtradas = g.coresDasFatias([item('Romance'), item('Romance'), { ...item('Drama'), tags: ['Drama', 'Romance'] }], { tema: 'pastel', porGenero: true, paleta, filtro: ['romance'] });
   assert.deepEqual(new Set(filtradas), new Set([g.cor('Romance', 'pastel')]));
   assert.deepEqual(g.resumo([item(''), item('FPS'), item('Tiro'), item('Drama')]).map((x) => [x.nome, x.n]), [['Tiro', 2], ['Drama', 1], ['', 1]]);
+});
+
+test('letra por gênero: escolha, contorno quando some e limpeza dos dados', () => {
+  const { generos: g, cores } = GA;
+  const e = c.limparEstado({ config: { letras: { terror: 'preta', drama: 'azul', romance: 'branca', '': 'preta' } } });
+  assert.deepEqual(e.config.letras, { terror: 'preta', romance: 'branca' });
+  assert.deepEqual(c.limparEstado({}).config.letras, {});
+  assert.deepEqual(c.lerBackup(JSON.stringify(c.criarBackup(e))).estado.config.letras, e.config.letras);
+  const item = (...tags) => c.criarItem({ titulo: 'a', tags });
+  const lista = [item('Horror'), item('Drama', 'Romance'), item()];
+  assert.deepEqual(g.letrasDasFatias(lista, { porGenero: true, letras: e.config.letras }), ['preta', '', '']);
+  assert.deepEqual(g.letrasDasFatias(lista, { porGenero: true, letras: e.config.letras, filtro: ['romance'] }), ['preta', 'branca', '']);
+  assert.deepEqual(g.letrasDasFatias(lista, { porGenero: false, letras: e.config.letras }), ['', '', '']);
+  assert.equal(cores.tinta('', '#000000', 'pastel'), '#FFFFFF');
+  assert.equal(cores.contorno(cores.tinta('preta', '#000000', 'pastel'), '#000000'), '#FFFFFF');
+  assert.equal(cores.contorno('#FFFFFF', g.cor('Comédia', 'pastel')), '#000000');
+  assert.equal(cores.contorno('#FFFFFF', '#000000'), '');
 });
 
 test('Roleta Viva: gênero principal escolhe o efeito e todo efeito existe', () => {
@@ -418,7 +436,7 @@ test('tema salvo é aplicado antes do primeiro desenho', () => {
     return [html.dataset.tema, html.dataset.densidade, meta.content];
   };
   const com = (config) => { const e = c.estadoInicial(); Object.assign(e.config, config); return JSON.stringify(c.limparEstado(e)); };
-  assert.deepEqual(abrir(com({ tema: 'pastel', densidade: 'grande' }), false), ['pastel', 'grande', '#f1e4ff']);
+  assert.deepEqual(abrir(com({ tema: 'pastel', densidade: 'grande' }), false), ['pastel', 'grande', '#ffffff']);
   assert.equal(abrir(com({ tema: 'auto' }), true)[0], 'pastel');
   assert.equal(abrir(com({ tema: 'auto' }), false)[0], 'neon');
   assert.equal(abrir(com({ tema: 'xyz' }), true)[0], 'neon');

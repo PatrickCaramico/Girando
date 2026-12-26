@@ -8,7 +8,7 @@
   // nome: [matiz, saturação, luz no neon, efeito, outros nomes, [saturação, luz] no pastel quando a regra geral confunde]
   const GENEROS = {
     'Romance': [335, 90, 70, 'romance', ['romântico', 'comédia romântica']],
-    'Terror': [292, 62, 18, 'terror', ['horror'], [34, 74]],
+    'Terror': [0, 0, 0, 'terror', ['horror'], [0, 0]],
     'Ação': [24, 95, 56, 'acao', ['luta']],
     'Comédia': [50, 96, 60, 'comedia', ['humor']],
     'Drama': [214, 78, 44, 'drama', []],
@@ -59,8 +59,13 @@
   const VARIACOES = { neon: [0, 13, -9], pastel: [0, 8, -8] };
   function cor(tag, tema, variacao) {
     const [h, s, l] = base(tag, tema);
-    return legivel(hsl(h, s, l + VARIACOES[tema || 'neon'][variacao || 0]), tema);
+    const v = VARIACOES[tema || 'neon'][variacao || 0];
+    return legivel(hsl(h, s, l + v < 0 ? l - 2 * v : l + v), tema); // preto não escurece: o terceiro tom clareia mais
   }
+
+  const tagDaFatia = (item, filtro) => item.tags.find((x) => filtro.includes(normalizar(x))) || principal(item);
+  /** Letra escolhida para o gênero de cada fatia; vazio = automática. */
+  const letrasDasFatias = (lista, { porGenero, letras, filtro = [] }) => lista.map((i) => (porGenero && letras[chave(tagDaFatia(i, filtro))]) || '');
 
   /**
    * Cor de cada fatia. Vizinhas do mesmo gênero alternam a luminosidade, inclusive na emenda da última com a primeira.
@@ -68,7 +73,7 @@
    */
   function coresDasFatias(lista, { tema, porGenero, paleta, filtro = [] }) {
     const n = lista.length;
-    const tags = lista.map((i) => i.tags.find((x) => filtro.includes(normalizar(x))) || principal(i));
+    const tags = lista.map((i) => tagDaFatia(i, filtro));
     const chaves = tags.map((x) => (porGenero ? chave(x) : ''));
     const usada = [];
     return lista.map((item, i) => {
@@ -100,5 +105,5 @@
   /** Efeito da Roleta Viva para o item, ou '' quando vale a comemoração padrão. */
   const efeito = (item) => (GENEROS[CONHECIDOS.get(normalizar(principal(item)))] || [])[3] || '';
 
-  GA.generos = { GENEROS, POR_TIPO, principal, chave, cor, coresDasFatias, resumo, efeito };
+  GA.generos = { GENEROS, POR_TIPO, principal, chave, cor, coresDasFatias, letrasDasFatias, resumo, efeito };
 })();

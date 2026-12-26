@@ -3,7 +3,9 @@
 ## 2.1.1 — 26/12/2026
 
 - **Botão de tema** no topo: sol para o pastel, lua para o neon.
-- **Letras pretas** no tema claro, inclusive nas fatias.
+- **Tema claro com fundo branco e letras pretas**, inclusive nas fatias.
+- **Terror em preto**, com letras brancas, nos dois temas.
+- **Cor da letra por gênero:** preta, branca ou automática, ao editar um item.
 - **Filtro de gênero em um tom só:** todas as fatias ficam com a mesma cor, e os botões de filtro também.
 - **Tipo Séries** ao criar uma roleta, com duração por episódio.
 

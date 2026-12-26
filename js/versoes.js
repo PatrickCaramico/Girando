@@ -6,7 +6,9 @@ globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
     "versao": "2.1.1", "data": "2026-12-26", "formato": 2,
     "mudancas": [
       "Botão de sol e lua no topo para trocar o tema",
-      "Letras pretas no tema claro",
+      "Tema claro com fundo branco e letras pretas",
+      "Terror agora é preto",
+      "Escolha letra preta ou branca para cada gênero",
       "Ao filtrar um gênero, as fatias ficam todas da mesma cor",
       "Novo tipo de roleta: Séries"
     ]

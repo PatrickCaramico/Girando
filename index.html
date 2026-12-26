@@ -18,7 +18,7 @@
   var claro = c.tema === 'pastel' || (c.tema === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.tema = claro ? 'pastel' : 'neon';
   document.documentElement.dataset.densidade = c.densidade || 'confortavel';
-  document.querySelector('meta[name="theme-color"]').content = claro ? '#f1e4ff' : '#070812';
+  document.querySelector('meta[name="theme-color"]').content = claro ? '#ffffff' : '#070812';
 })();
 </script>
 </head>
@@ -207,6 +207,14 @@
         <label class="campo"><span id="item-rotulo-outros"></span><input name="outros" type="text" maxlength="300"><small>Separados por vírgula</small></label>
       </div>
       <datalist id="lista-generos"></datalist>
+      <fieldset class="campo" id="item-letra" hidden><legend>Cor da letra <span id="item-amostra"></span></legend>
+        <div class="opcoes">
+          <label><input type="radio" name="letra" value="" checked><span>Automática</span></label>
+          <label><input type="radio" name="letra" value="preta"><span>Preta</span></label>
+          <label><input type="radio" name="letra" value="branca"><span>Branca</span></label>
+        </div>
+        <small>Vale para todos os itens deste gênero, nos dois temas</small>
+      </fieldset>
       <fieldset class="campo"><legend>Tamanho da fatia</legend>
         <div class="opcoes">
           <label><input type="radio" name="peso" value="1"><span>Normal</span></label>

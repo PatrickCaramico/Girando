@@ -40,6 +40,12 @@
   const info = () => core.descrever(definicao());
   const tema = () => document.documentElement.dataset.tema || 'neon';
   const tinta = (cor) => cores.destaque(cor, tema());
+  /** Etiqueta na cor do gênero, com a letra escolhida para ele. */
+  const etiqueta = (tag, letra = estado.config.letras[generos.chave(tag)]) => {
+    const fundo = generos.cor(tag, tema());
+    const tx = cores.tinta(letra, fundo, tema());
+    return `<span class="etiqueta" style="--g:${fundo};--gt:${tx};--gc:${cores.contorno(tx, fundo) || 'transparent'}">${esc(tag)}</span>`;
+  };
   const ponto = (tag) => `<i class="ponto" style="--g:${generos.cor(tag, tema())}"></i>`;
   const rol = () => estado.roletas[estado.aba];
   const ses = () => sessao[estado.aba] || (sessao[estado.aba] = { vetos: [], filtros: core.filtrosVazios() });
@@ -161,7 +167,7 @@
     const g = item && generos.principal(item);
     const s = $('roda').style;
     if (!g) { s.removeProperty('--brilho-giro'); s.removeProperty('--luz-giro'); return; }
-    const [h, sat, l] = cores.paraHsl(generos.cor(g, tema()));
+    const [h, sat, l] = cores.paraHsl(generos.cor(g, tema())); // preto não tem matiz: o brilho do Terror sai vermelho
     s.setProperty('--brilho-giro', cores.rgb(cores.hsl(h, Math.max(sat, 60), Math.max(l, 52))));
     s.setProperty('--luz-giro', cores.hsl(h, 90, tema() === 'pastel' ? 62 : 76));
   }
@@ -184,7 +190,7 @@
     const claro = t === 'pastel' || (t === 'auto' && sistemaClaro.matches);
     document.documentElement.dataset.tema = claro ? 'pastel' : 'neon';
     document.documentElement.dataset.densidade = estado.config.densidade;
-    document.querySelector('meta[name="theme-color"]').content = claro ? '#f1e4ff' : '#070812';
+    document.querySelector('meta[name="theme-color"]').content = claro ? '#ffffff' : '#070812';
     roleta.claro = claro;
     const c = tinta(info().cor);
     const raiz = document.documentElement.style;
@@ -285,7 +291,8 @@
     const e = disputa();
     const d = r.duelo;
     const { paleta } = tinta(info().cor);
-    roleta.definir(p.lista, core.usaPesos(r), generos.coresDasFatias(p.lista, { tema: tema(), porGenero: estado.config.coresGenero, filtro: e ? [] : ses().filtros.tags, paleta: d ? paleta.slice(0, 2) : paleta }));
+    const op = { tema: tema(), porGenero: estado.config.coresGenero, letras: estado.config.letras, filtro: e ? [] : ses().filtros.tags, paleta: d ? paleta.slice(0, 2) : paleta };
+    roleta.definir(p.lista, core.usaPesos(r), generos.coresDasFatias(p.lista, op), generos.letrasDasFatias(p.lista, op));
     desenharLegenda(p.lista, !!e);
     const vazia = !p.lista.length;
     $('btn-girar').hidden = vazia;
@@ -486,8 +493,7 @@
     $('res-titulo').textContent = item.titulo;
     $('res-titulo').classList.toggle('longo', item.titulo.length > 60);
     const genero = generos.principal(item);
-    const corGenero = genero && generos.cor(genero, tema());
-    $('res-genero').innerHTML = genero ? `<span style="--g:${corGenero};--gt:${cores.corDoTexto(corGenero, tema())}">${esc(genero)}</span>` : '';
+    $('res-genero').innerHTML = genero ? etiqueta(genero) : '';
     $('res-meta').innerHTML = metaDoItem(item, true).join(' · ');
     $('res-obs').textContent = parcial ? '' : item.obs;
     const bt = (acao, rotulo, ic, classe) => `<button class="btn ${classe || ''}" type="button" data-res="${acao}">${ic ? icone(ic) : ''}${rotulo}</button>`;
@@ -779,6 +785,7 @@
     const usados = estado.definicoes.filter((d) => d.tipo === info().tipo).flatMap((d) => estado.roletas[d.id].itens.flatMap((x) => x.tags));
     const vistos = new Map([...generos.POR_TIPO[info().tipo], ...usados].map((g) => [core.normalizar(g), g]).reverse());
     $('lista-generos').innerHTML = [...vistos.values()].sort(alfabetica).map((g) => `<option value="${esc(g)}"></option>`).join('');
+    generoVisto = null;
     mostrarCorDoItem();
     c.peso.value = String(item ? item.peso : 1);
     c.obs.value = item ? item.obs : '';
@@ -786,11 +793,24 @@
     abrir('dlg-item');
     c.titulo.focus();
   }
+  let generoVisto = null;
+  const generoDoForm = () => fItem.elements.genero.value.split(',')[0].trim();
   function mostrarCorDoItem() {
-    const g = fItem.elements.genero.value.split(',')[0].trim();
+    const c = fItem.elements;
+    const g = generoDoForm();
+    const k = g && generos.chave(g);
+    // Ao trocar de gênero, mostra a letra que já vale para ele.
+    if (k !== generoVisto) {
+      generoVisto = k;
+      const salva = (k && estado.config.letras[k]) || '';
+      for (const r of c.letra) r.checked = r.value === salva; // c.letra.value = '' não marca nada no Chromium
+    }
+    $('item-letra').hidden = !g;
+    $('item-amostra').innerHTML = g ? etiqueta(g, c.letra.value) : '';
     $('item-cor').style.setProperty('--g', g ? generos.cor(g, tema()) : 'transparent');
   }
   fItem.elements.genero.addEventListener('input', mostrarCorDoItem);
+  $('item-letra').addEventListener('change', mostrarCorDoItem);
   function erroItem(msg) {
     $('item-erro').textContent = msg;
     $('item-erro').hidden = !msg;
@@ -816,6 +836,11 @@
       titulo, plataforma, tags: `${c.genero.value},${c.outros.value}`, duracao: String(c.duracao.value).replace(',', '.'),
       peso: Number(c.peso.value), obs: c.obs.value
     };
+    const generoDaLetra = generoDoForm();
+    if (generoDaLetra) {
+      const k = generos.chave(generoDaLetra);
+      if (c.letra.value) estado.config.letras[k] = c.letra.value; else delete estado.config.letras[k];
+    }
     const alvo = editando;
     $('dlg-item').close();
     if (alvo) {

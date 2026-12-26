@@ -30,8 +30,8 @@
   color-scheme: dark;
 }
 [data-tema="pastel"] {
-  --fundo: #fbf4f8;
-  --superficie: #fffbfd;
+  --fundo: #fff;
+  --superficie: #fff;
   --superficie-2: #f7ebf6;
   --linha: #ead9ea;
   --linha-forte: #90759b;
@@ -44,15 +44,17 @@
   --trilho: #e6d8ea;
   --aviso: #fff;
   --vazio: #595959;
-  --aro: #fff;
+  --aro: #f3e8f6;
   --luz: #f2a65a;
   --nota: #a35a00;
-  --teto: #f1e4ff;
+  --teto: #fff;
   --ponta: #5a3566;
   --veu: rgba(88, 58, 100, .45);
   --sombra: rgba(110, 70, 125, .28);
   color-scheme: light;
 }
+/* Fundo branco de verdade: sem o feixe; o halo da roda só aparece durante o giro */
+[data-tema="pastel"] body::before { display: none; }
 /* No claro as letras são pretas; a cor da roleta fica em ícones, bordas e preenchimentos */
 [data-tema="pastel"] :is(.aba b, .participando button, .item-titulo:hover, .item-meta .peso, .toast button, .historico .acao) { color: var(--texto); }
 [data-tema="pastel"] .aba b .i { color: var(--cor-texto); }
@@ -221,7 +223,8 @@ button.chip:hover { border-color: var(--destaque-texto); }
   background: radial-gradient(closest-side, rgba(var(--brilho-giro, var(--brilho)), .5), rgba(var(--brilho-giro, var(--brilho)), .13) 72%, transparent);
   transition: opacity .5s; opacity: .75;
 }
-.girando .roda::before { opacity: 1; }
+[data-tema="pastel"] .roda::before { opacity: 0; }
+[data-tema] .girando .roda::before { opacity: 1; }
 #disco { position: absolute; inset: 5.5%; width: 89%; height: 89%; border-radius: 50%; will-change: transform; }
 .luzes { position: absolute; inset: 0; width: 100%; height: 100%; }
 .luzes .aro { fill: none; stroke: var(--aro); stroke-width: 5; }
@@ -422,7 +425,10 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); background: var(--veu); }
 .bilhete-meta { font-weight: 600; }
 .bilhete-genero { margin-bottom: .5rem; }
 .bilhete-genero:empty { display: none; }
-.bilhete-genero span { display: inline-block; padding: .15rem .8rem; border-radius: 99px; background: var(--g); color: var(--gt); font-weight: 700; box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
+.etiqueta { paint-order: stroke fill; -webkit-text-stroke: 3px var(--gc); }
+#item-amostra { font-size: .9rem; margin-left: .4rem; }
+#item-amostra .etiqueta { box-shadow: 0 0 0 1px var(--linha-forte); }
+.etiqueta { display: inline-block; padding: .15rem .8rem; border-radius: 99px; background: var(--g); color: var(--gt); font-weight: 700; box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
 .bilhete-obs { margin-top: .6rem; }
 .bilhete-obs:empty { display: none; }
 @keyframes carimba { from { opacity: 0; transform: scale(.8) rotate(-3deg); } }

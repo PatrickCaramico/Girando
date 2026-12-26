@@ -77,7 +77,8 @@ Juntos, Só Eu e Jogos podem ser renomeadas, mas não excluídas.
 
 ## Cores por gênero
 
-O **gênero principal** do item define a cor da fatia: romance é rosa, terror é roxo escuro, comédia é amarela.
+O **gênero principal** do item define a cor da fatia: romance é rosa, terror é preto, comédia é amarela.
+Ao editar um item, *Cor da letra* deixa escolher preta ou branca para aquele gênero. No automático, o app usa a mais legível.
 Um gênero que o app não conhece ganha uma cor calculada pelo nome, sempre a mesma em qualquer aparelho.
 A legenda mostra os gêneros na roleta. Tocar em um deles filtra e deixa todas as fatias da mesma cor. Quem está sem gênero usa as cores da roleta.
 

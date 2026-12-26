@@ -38,6 +38,10 @@
     const [a, b] = TINTAS[tema || 'neon'];
     return contraste(fundo, a) >= contraste(fundo, b) ? a : b;
   };
+  /** Cor da letra escolhida para o gênero ('preta', 'branca') ou, sem escolha, a mais legível. */
+  const tinta = (letra, fundo, tema) => ({ preta: '#000000', branca: '#FFFFFF' }[letra] || corDoTexto(fundo, tema));
+  /** Letra escolhida que some no fundo ganha um contorno na cor oposta. */
+  const contorno = (texto, fundo) => (contraste(texto, fundo) >= 4.5 ? '' : luminancia(texto) > 0.5 ? '#000000' : '#FFFFFF');
   /** Tons médios não dão contraste com tinta nenhuma: empurra a luz até o texto ficar legível. */
   function legivel(hex, tema) {
     let [h, s, l] = paraHsl(hex);
@@ -80,5 +84,5 @@
     return { ...n, texto: n.destaque };
   }
 
-  GA.cores = { CORES, hsl, paraHsl, rgb, contraste, corDoTexto, legivel, destaque };
+  GA.cores = { CORES, hsl, paraHsl, rgb, contraste, corDoTexto, tinta, contorno, legivel, destaque };
 })();

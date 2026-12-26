@@ -276,6 +276,8 @@
         volume: Number.isFinite(c.volume) ? Math.min(1, Math.max(0, c.volume)) : 0.4,
         confete: c.confete !== false,
         coresGenero: c.coresGenero !== false,
+        letras: Object.fromEntries(Object.entries(c.letras && typeof c.letras === 'object' ? c.letras : {})
+          .filter(([k, v]) => k && !PROIBIDAS.has(k) && (v === 'preta' || v === 'branca')).slice(0, 300)),
         viva: c.viva !== false,
         tema: ['neon', 'pastel', 'auto'].includes(c.tema) ? c.tema : 'neon',
         densidade: ['compacto', 'confortavel', 'grande'].includes(c.densidade) ? c.densidade : 'confortavel'

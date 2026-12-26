@@ -34,10 +34,11 @@
       svg.innerHTML = s;
     }
 
-    /** `cores` traz uma cor por fatia. */
-    definir(lista, usarPesos, cores) {
+    /** `cores` e `letras` trazem um valor por fatia. */
+    definir(lista, usarPesos, cores, letras = []) {
       this.fatias = core.fatias(lista, usarPesos);
       this.cores = cores;
+      this.letras = letras;
       this.destaque = -1;
       if (this.rot === 0 && this.fatias.length) this.rot = -this.fatias[0].fim / 2;
       this.aplicarRotacao();
@@ -78,11 +79,12 @@
         g.fillStyle = cor;
         g.fill();
         if (n > 1 && n <= 120) {
-          g.strokeStyle = this.claro ? 'rgba(255,255,255,.95)' : 'rgba(7,8,18,.6)';
+          // Entre fatias pretas, no neon, só uma linha clara aparece.
+          g.strokeStyle = this.claro ? 'rgba(255,255,255,.95)' : cor === '#000000' ? 'rgba(238,240,255,.4)' : 'rgba(7,8,18,.6)';
           g.lineWidth = (n > 60 ? 0.6 : this.claro ? 2 : 1.5) * Math.max(1, lado / 700);
           g.stroke();
         }
-        this.escrever(f, cor, R, lado);
+        this.escrever(f, cor, R, lado, this.letras[i]);
       });
       g.globalAlpha = 1;
 
@@ -98,7 +100,7 @@
     }
 
     /** Texto do centro para a borda; reduz a letra e corta com reticências quando não cabe. */
-    escrever(f, cor, R, lado) {
+    escrever(f, cor, R, lado, letra) {
       const g = this.ctx;
       const ang = Math.min(f.fim - f.ini, 1.2);
       const borda = R * 0.905;
@@ -117,8 +119,17 @@
       g.rotate((f.ini + f.fim) / 2);
       g.textAlign = 'right';
       g.textBaseline = 'middle';
-      g.fillStyle = GA.cores.corDoTexto(cor, this.claro ? 'pastel' : 'neon');
-      g.fillText(this.cortar(f.item.titulo, largura(tam)), borda, tam * 0.05);
+      const tinta = GA.cores.tinta(letra, cor, this.claro ? 'pastel' : 'neon');
+      const contorno = GA.cores.contorno(tinta, cor);
+      const titulo = this.cortar(f.item.titulo, largura(tam));
+      if (contorno) {
+        g.strokeStyle = contorno;
+        g.lineWidth = Math.max(1.5, tam * 0.16);
+        g.lineJoin = 'round';
+        g.strokeText(titulo, borda, tam * 0.05);
+      }
+      g.fillStyle = tinta;
+      g.fillText(titulo, borda, tam * 0.05);
       g.restore();
     }
 
