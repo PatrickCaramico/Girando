@@ -2,8 +2,7 @@
 (function () {
   'use strict';
   const { app, core } = globalThis.GA;
-  const { $, esc, icone, ponto, plural, estrelas, dataHora, abrir, confirmar, trocarHtml, toast, mudou, rol, info, achar, ehMesa, marcarFeito, ganchos, ACOES, JANELAS } = app;
-  const est = () => app.estado;
+  const { $, esc, icone, ponto, estrelas, dataHora, abrir, confirmar, trocarHtml, toast, mudou, rol, info, achar, ehMesa, marcarFeito, ganchos, ACOES, JANELAS } = app;
 
   const ROTULO_ACAO = {
     pendente: () => 'Sem decisão', aceito: () => 'Aceito', vetado: () => 'Vetado', regirado: () => 'Girado de novo',

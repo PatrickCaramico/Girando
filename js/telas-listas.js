@@ -572,7 +572,7 @@
   });
 
   ganchos.desenhar.push(() => {
-    const n = listas.saude(rol(), info().especie).incompletos.length + (est().entrada || []).length;
+    const n = rol().itens.filter((i) => listas.temFalta(i, info().especie)).length + (est().entrada || []).length;
     $('conta-lista').hidden = !n;
     $('conta-lista').textContent = n;
     if ($('dlg-ferramentas').open) desenharFerramentas();

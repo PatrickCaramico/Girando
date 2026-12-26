@@ -122,12 +122,13 @@
   function parecidos(itens) {
     const pares = [];
     const limpo = itens.map((i) => normalizar(i.titulo));
+    const numeros = limpo.map((x) => x.replace(/\D/g, ''));
     for (let a = 0; a < itens.length; a++) {
       for (let b = a + 1; b < itens.length; b++) {
         const [x, y] = [limpo[a], limpo[b]];
         let igual = x === y || (itens[a].catalogo && itens[a].catalogo === itens[b].catalogo);
         // Números diferentes são continuações, não repetição.
-        if (!igual && Math.min(x.length, y.length) >= 6 && Math.abs(x.length - y.length) <= 2 && x.replace(/\D/g, '') === y.replace(/\D/g, '')) igual = quase(x, y);
+        if (!igual && Math.min(x.length, y.length) >= 6 && Math.abs(x.length - y.length) <= 2 && numeros[a] === numeros[b]) igual = quase(x, y);
         if (igual) pares.push([itens[a], itens[b]]);
       }
     }

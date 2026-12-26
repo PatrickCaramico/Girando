@@ -39,10 +39,13 @@
       this.fatias = core.fatias(lista, usarPesos);
       this.cores = cores;
       this.letras = letras;
+      const desenho = JSON.stringify([this.claro, cores, letras, this.fatias.map((f) => [f.item.titulo, f.fim])]);
+      const igual = desenho === this.desenho && this.destaque < 0;
+      this.desenho = desenho;
       this.destaque = -1;
       if (this.rot === 0 && this.fatias.length) this.rot = -this.fatias[0].fim / 2;
       this.aplicarRotacao();
-      this.desenhar();
+      if (!igual) this.desenhar();
     }
 
     destacar(i) { this.destaque = i; this.desenhar(); }

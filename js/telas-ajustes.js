@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { app, core, fx } = globalThis.GA;
-  const { $, esc, icone, plural, dataHora, diaLocal, toast, abrir, confirmar, baixar, trocarHtml, mudou, trocarEstado, rol, info, ehMesa, plataformas, incluirPlataforma, alternar, ACOES, JANELAS } = app;
+  const { $, esc, icone, plural, dataHora, diaLocal, toast, abrir, confirmar, baixar, mudou, trocarEstado, rol, info, ehMesa, plataformas, incluirPlataforma, alternar, ACOES, JANELAS } = app;
   const est = () => app.estado;
 
   const { GA } = globalThis;
@@ -153,7 +153,7 @@
 
   Object.assign(ACOES, {
     instalar,
-    'exportar-json': () => baixar(`vem-girar-backup-${diaLocal(new Date().toISOString())}.json`, JSON.stringify(core.criarBackup(estado), null, 2), 'application/json'),
+    'exportar-json': () => baixar(`vem-girar-backup-${diaLocal(new Date().toISOString())}.json`, JSON.stringify(core.criarBackup(est()), null, 2), 'application/json'),
     'exportar-texto': () => baixar(`vem-girar-${core.normalizar(info().nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lista'}.txt`, '\uFEFF' + listaEmTexto(), 'text/plain;charset=utf-8'),
     'copiar-texto': copiarTexto,
     importar: () => $('arquivo').click()

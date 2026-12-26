@@ -8,7 +8,7 @@
     if (document.documentElement.dataset.versao === GA.VERSAO_APP) sessionStorage.removeItem(M);
     else if (!sessionStorage.getItem(M)) { sessionStorage.setItem(M, '1'); location.reload(); return; }
   } catch (_) { /* sem sessão guardada: segue como está */ }
-  const { core, fx, cores, generos, viva, ideias, decisao, listas, tabuleiro } = GA;
+  const { core, fx, cores, generos, viva, ideias, decisao, tabuleiro } = GA;
   const $ = (id) => document.getElementById(id);
   const MS_GIRO = { rapido: 2600, normal: 5200, lento: 8500 };
   const VOLTAS = { rapido: 4, normal: 7, lento: 10 };
@@ -98,8 +98,17 @@
     return s;
   }
 
+  /** Grava logo depois, para vários toques seguidos virarem uma gravação só. Fechar ou esconder a página grava na hora. */
+  let gravacao = 0;
   function salvar() {
     avisar('salvar');
+    clearTimeout(gravacao);
+    gravacao = setTimeout(gravar, 250);
+  }
+  function gravar() {
+    if (!gravacao) return;
+    clearTimeout(gravacao);
+    gravacao = 0;
     try {
       armazem.setItem(core.CHAVE, JSON.stringify(estado));
       avisouFalha = false;
@@ -108,6 +117,8 @@
       avisouFalha = true;
     }
   }
+  addEventListener('pagehide', gravar);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) gravar(); });
   function salvarSessao() {
     try { sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao)); } catch (_) { /* opcional */ }
   }
@@ -222,7 +233,12 @@
     s.setProperty('--luz-giro', cores.hsl(h, 90, tema() === 'pastel' ? 62 : 76));
   }
 
+  /** As telas se registram enquanto a página carrega; o primeiro desenho é um só, com todas prontas. */
+  let carregando = document.readyState === 'loading';
+  if (carregando) document.addEventListener('DOMContentLoaded', () => { carregando = false; desenharTudo(); });
+
   function desenharTudo() {
+    if (carregando) return;
     $('btn-viva').setAttribute('aria-pressed', String(estado.config.viva));
     pintar();
     desenharAbas();
@@ -268,25 +284,56 @@
   function desenharSom() {
     const b = $('btn-som');
     const s = estado.config.som;
-    b.innerHTML = icone(s ? 'som' : 'mudo');
+    trocarHtml(b, icone(s ? 'som' : 'mudo'));
     b.setAttribute('aria-label', s ? 'Desligar som' : 'Ligar som');
     b.title = s ? 'Som ligado' : 'Som desligado';
     const claro = tema() === 'pastel';
     const rotulo = claro ? 'Mudar para o tema neon' : 'Mudar para o tema pastel';
-    $('btn-tema').innerHTML = icone(claro ? 'lua' : 'sol');
+    trocarHtml($('btn-tema'), icone(claro ? 'lua' : 'sol'));
     $('btn-tema').setAttribute('aria-label', rotulo);
     $('btn-tema').title = rotulo;
   }
 
   /** Redesenhar troca os botões; devolve o foco ao botão equivalente. */
   function trocarHtml(el, html) {
+    if (el.feitoCom === html && !html.includes('<input')) return; // nada mudou: não refaz os botões
+    const devolver = guardarFoco(el);
+    el.innerHTML = html;
+    el.feitoCom = html;
+    devolver();
+  }
+  function guardarFoco(el) {
     const f = document.activeElement;
     const chave = el.contains(f) && f.dataset.chave;
-    el.innerHTML = html;
-    if (chave) {
+    return () => {
+      if (!chave || (f.isConnected && document.activeElement === f)) return;
       const novo = [...el.querySelectorAll('[data-chave]')].find((x) => x.dataset.chave === chave);
       if (novo) novo.focus({ preventScroll: true });
+    };
+  }
+
+  /** Atualiza só as linhas que mudaram. `linhas`: [id, html] na ordem em que aparecem. */
+  function trocarLinhas(ul, linhas) {
+    const devolver = guardarFoco(ul);
+    const velhas = new Map([...ul.children].map((li) => [li.dataset.id, li]));
+    const faltam = linhas.filter(([id, html]) => { const li = velhas.get(id); return !li || li.feitoCom !== html; });
+    const molde = document.createElement('template');
+    molde.innerHTML = faltam.map((x) => x[1]).join('');
+    const novas = new Map(faltam.map(([id, html], k) => { const li = molde.content.children[k]; li.feitoCom = html; return [id, li]; }));
+    const ficam = new Set(linhas.map((x) => x[0]));
+    const tirar = (li) => { const x = li.nextElementSibling; li.remove(); return x; };
+    let aqui = ul.firstElementChild;
+    for (const [id] of linhas) {
+      while (aqui && !ficam.has(aqui.dataset.id)) aqui = tirar(aqui);
+      if (aqui && aqui.dataset.id !== id && aqui.nextElementSibling && aqui.nextElementSibling.dataset.id === id) aqui = tirar(aqui); // esta foi para mais longe: entra na vez dela
+      const velha = velhas.get(id);
+      const li = novas.get(id) || velha;
+      if (li === velha) for (const c of li.querySelectorAll('input')) c.checked = c.defaultChecked; // o toque muda a chave antes do desenho
+      if (li === aqui) { aqui = aqui.nextElementSibling; continue; }
+      if (velha && velha !== li && velha === aqui) { aqui = aqui.nextElementSibling; velha.replaceWith(li); } else ul.insertBefore(li, aqui);
     }
+    while (aqui) aqui = tirar(aqui);
+    devolver();
   }
 
   function desenharFiltros() {
@@ -331,8 +378,8 @@
       : jogos ? [[5, 'Até 5 h'], [10, 'Até 10 h'], [20, 'Até 20 h'], [40, 'Até 40 h']]
       : series ? [[25, 'Até 25 min'], [45, 'Até 45 min'], [60, 'Até 1h'], [90, 'Até 1h30']]
       : [[90, 'Até 1h30'], [120, 'Até 2h'], [150, 'Até 2h30'], [180, 'Até 3h']];
-    $('filtro-duracao').innerHTML = '<option value="">Qualquer duração</option>' +
-      opcoes.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+    trocarHtml($('filtro-duracao'), '<option value="">Qualquer duração</option>' +
+      opcoes.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''));
     $('filtro-duracao').value = f.duracaoMax || '';
     $('filtro-sem-duracao').checked = f.semDuracao;
     $('filtro-sem-duracao').disabled = !f.duracaoMax;
@@ -420,7 +467,7 @@
       if (p.vetados) partes.push(`<button type="button" data-acao="limpar-vetos">Devolver ${plural(p.vetados, 'vetado', 'vetados')}</button>`);
       if (p.recentes) partes.push(`<span>${plural(p.recentes, 'sorteado há pouco descansando', 'sorteados há pouco descansando')}</span>`);
     }
-    $('participando').innerHTML = partes.join('');
+    trocarHtml($('participando'), partes.join(''));
     $('participando').hidden = !partes.length;
     $('contador').innerHTML = e || !r.itens.length ? '' : `<strong>${p.lista.length}</strong> de ${p.base.length} na roleta${tabuleiro.porque(p, ses().filtros.jogadores)}`;
     $('contador').hidden = !$('contador').innerHTML;
@@ -497,6 +544,18 @@
   }
 
   let organizando = null; // Set com os marcados, enquanto a pessoa organiza a lista
+  /** Listas enormes entram aos poucos, conforme a pessoa rola. */
+  const LOTE = 200;
+  let limite = LOTE;
+  let limiteDe = '';
+  const fimDaLista = document.createElement('button');
+  fimDaLista.type = 'button';
+  fimDaLista.className = 'btn mini mais-itens';
+  fimDaLista.hidden = true;
+  $('lista').after(fimDaLista);
+  const maisItens = () => { limite += LOTE; desenharLista(); };
+  fimDaLista.addEventListener('click', maisItens);
+  const aoFim = 'IntersectionObserver' in globalThis && new IntersectionObserver((es) => { if (es[es.length - 1].isIntersecting) maisItens(); }, { rootMargin: '1200px' });
   function desenharLista() {
     const r = rol();
     const v = vis();
@@ -522,8 +581,8 @@
 
     const usadas = [...new Set(r.itens.map((i) => i.plataforma))].sort((a, b) => (a === '') - (b === '') || alfabetica(a, b));
     if (v.plataforma !== '*' && !usadas.includes(v.plataforma)) v.plataforma = '*';
-    $('lista-plataforma').innerHTML = `<option value="*">${info().tipo === 'livre' ? 'Locais' : 'Plataformas'}</option>` +
-      usadas.map((p) => `<option value="${esc(p)}">${esc(p || info().semOnde)}</option>`).join('');
+    trocarHtml($('lista-plataforma'), `<option value="*">${info().tipo === 'livre' ? 'Locais' : 'Plataformas'}</option>` +
+      usadas.map((p) => `<option value="${esc(p)}">${esc(p || info().semOnde)}</option>`).join(''));
     $('lista-plataforma').value = v.plataforma;
     $('lista-plataforma').hidden = mesaPosta;
     if ($('busca').value !== v.busca) $('busca').value = v.busca;
@@ -535,7 +594,17 @@
 
     $('aviso-exemplos').hidden = !r.itens.some((i) => i.exemplo);
     $('lista').hidden = !itens.length;
-    trocarHtml($('lista'), itens.map((i) => htmlItem(i, !i.feitoEm && fila.emSaga(i))).join(''));
+    const vista = [estado.aba, v.status, v.plataforma, alvo].join('|');
+    if (vista !== limiteDe) { limiteDe = vista; limite = LOTE; }
+    const visiveis = organizando || itens.length <= limite ? itens : itens.slice(0, limite); // organizando, a ordem inteira precisa estar na tela
+    $('lista').classList.toggle('organizando', !!organizando);
+    trocarLinhas($('lista'), visiveis.map((i) => [i.id, htmlItem(i, !i.feitoEm && fila.emSaga(i))]));
+    if (aoFim) aoFim.disconnect();
+    fimDaLista.hidden = visiveis.length === itens.length;
+    if (!fimDaLista.hidden) {
+      fimDaLista.textContent = `Mostrar mais (${visiveis.length} de ${itens.length})`;
+      if (aoFim) aoFim.observe($('lista').lastElementChild);
+    }
 
     const vazio = $('lista-vazia');
     vazio.hidden = !!itens.length;
@@ -1208,6 +1277,7 @@
 
   /* ----- Outra aba do navegador salvou: acompanha em vez de sobrescrever ----- */
   window.addEventListener('storage', (ev) => {
+    if (ev.key === core.CHAVE && gravacao) return gravar(); // a mudança daqui é mais nova
     if (ev.key !== core.CHAVE || !ev.newValue || girando || document.querySelector('dialog[open]')) return;
     const aba = estado.aba;
     estado = core.carregar(armazem).estado;
@@ -1229,7 +1299,7 @@
   /* O que as outras telas usam. `estado` é lido a cada acesso porque restaurar um backup troca o objeto. */
   GA.app = {
     $, esc, icone, etiqueta, ponto, plural, estrelas, alfabetica, dataHora, dataCurta, diaLocal, reduzido, tema, tinta, toast, abrir, confirmar, janela, baixar, trocarHtml, avisar, alternar, podeAdicionar, eu, deTela,
-    mudou, salvar, salvarSessao, trocarEstado, rol, ses, info, definicao, achar, ehMesa, plataformas, participantes, chances, pesos, encerrarDisputa, disputa, adicionar, excluir, marcarFeito, 
+    mudou, salvar, gravar, salvarSessao, trocarEstado, rol, ses, info, definicao, achar, ehMesa, plataformas, participantes, chances, pesos, encerrarDisputa, disputa, adicionar, excluir, marcarFeito, 
     irPara, mostrarLista, trocarAba, girar, travar, registrar, anotar, mostrarResultado, fecharResultado, desenharTudo, desenharRoda, desenharLista, preencher, naoReconhecido, resumoDo, textoAndamento, limparAvisos, ampliar,
     ACOES, JANELAS, ganchos, roleta, armazem, fItem, fRoleta, MS_GIRO, VOLTAS,
     get estado() { return estado; }, get girando() { return girando; }, get resultado() { return resultado; },

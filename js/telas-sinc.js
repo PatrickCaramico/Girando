@@ -39,7 +39,7 @@
   /* ================= Motor ================= */
   let dados = {};
   function carregar() { try { dados = JSON.parse(armazem.getItem(sinc.CHAVE)) || {}; } catch (_) { dados = {}; } }
-  function guardar() { try { armazem.setItem(sinc.CHAVE, JSON.stringify(dados)); } catch (_) { toast('Sem espaço no navegador para guardar a sincronização. Baixe um backup.'); } }
+  function guardar() { app.gravar(); try { armazem.setItem(sinc.CHAVE, JSON.stringify(dados)); } catch (_) { toast('Sem espaço no navegador para guardar a sincronização. Baixe um backup.'); } }
   function montar() {
     carregar();
     if (dados.url !== SINC.url) dados = { url: SINC.url }; // outro projeto: as credenciais antigas não servem
@@ -47,7 +47,7 @@
     motor = sinc.criar({
       dados, lerEstado: est, guardar,
       podeAplicar: () => !app.girando && !document.querySelector('dialog[open]:not(#dlg-sinc):not(#dlg-junto)'),
-      mudou, // salva, redesenha e agenda a próxima conferência
+      mudou: () => { mudou(); app.gravar(); }, // o que já conta como sincronizado não pode ficar esperando para ser gravado
       guardarCopia: (o) => { try { armazem.setItem(sinc.CHAVE_COPIA, JSON.stringify(o)); } catch (_) { throw new Error('sem_espaco'); } },
       pedir: sinc.transporte(SINC, dados.sessao, guardar)
     });

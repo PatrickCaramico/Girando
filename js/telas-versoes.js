@@ -2,10 +2,10 @@
 (function () {
   'use strict';
   const { app, core } = globalThis.GA;
-  const { $, esc, plural, dataHora, abrir, confirmar, salvar, trocarEstado, armazem, ganchos, ACOES, JANELAS } = app;
+  const { $, esc, plural, dataHora, abrir, confirmar, salvar, gravar, trocarEstado, armazem, ganchos, ACOES, JANELAS } = app;
+  const { GA } = globalThis;
   const est = () => app.estado;
 
-  const { GA } = globalThis;
   let versaoNova = ''; // publicada depois que esta página abriu
   const viagem = globalThis.GAViagem;
   const raizDoSite = viagem.arquivada ? '../../' : '';
@@ -61,6 +61,7 @@
     } finally { $('viagem-ir').disabled = false; }
     try {
       salvar();
+      gravar();
       core.guardarCopia(armazem, est());
       if (v.formato < core.VERSAO) core.prepararVisita(armazem, est(), !$('viagem-escolha').hidden && ev.target.elements.copia.value === 'manter');
     } catch (_) {

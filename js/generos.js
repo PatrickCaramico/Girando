@@ -69,10 +69,15 @@
     return tema === 'pastel' ? [matiz, 58, 80] : [matiz, 58 + ((h >>> 9) % 24), [30, 40, 62, 70][(h >>> 15) % 4]];
   }
   const VARIACOES = { neon: [0, 13, -9], pastel: [0, 8, -8] };
+  const prontas = new Map(); // a mesma cor é pedida centenas de vezes por desenho
   function cor(tag, tema, variacao) {
+    const k = `${tema || 'neon'}${variacao || 0}${tag}`;
+    if (prontas.has(k)) return prontas.get(k);
     const [h, s, l] = base(tag, tema);
     const v = VARIACOES[tema || 'neon'][variacao || 0];
-    return legivel(hsl(h, s, l + v < 0 ? l - 2 * v : l + v), tema); // preto não escurece: o terceiro tom clareia mais
+    const c = legivel(hsl(h, s, l + v < 0 ? l - 2 * v : l + v), tema); // preto não escurece: o terceiro tom clareia mais
+    prontas.set(k, c);
+    return c;
   }
 
   const tagDaFatia = (item, filtro) => item.tags.find((x) => filtro.includes(normalizar(x))) || principal(item);
