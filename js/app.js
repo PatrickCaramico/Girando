@@ -159,8 +159,15 @@
     desenharLista();
   }
 
-  /** Aplica a cor de destaque da roleta aberta. */
+  /** Aplica tema, tamanho da lista e a cor de destaque da roleta aberta. */
+  const sistemaClaro = matchMedia('(prefers-color-scheme: light)');
   function pintar() {
+    const t = estado.config.tema;
+    const claro = t === 'pastel' || (t === 'auto' && sistemaClaro.matches);
+    document.documentElement.dataset.tema = claro ? 'pastel' : 'neon';
+    document.documentElement.dataset.densidade = estado.config.densidade;
+    document.querySelector('meta[name="theme-color"]').content = claro ? '#f1e4ff' : '#070812';
+    roleta.claro = claro;
     const c = tinta(info().cor);
     const raiz = document.documentElement.style;
     raiz.setProperty('--destaque', c.destaque);
@@ -285,6 +292,7 @@
     $('participando').innerHTML = partes.join('');
 
     $('faixa-eliminacao').hidden = !e;
+    $('roda').classList.toggle('com-faixa', !!e);
     if (e) {
       $('nome-disputa').textContent = d ? 'Melhor de 3' : 'Modo eliminação';
       $('btn-restaurar').textContent = d ? 'Zerar placar' : 'Restaurar todos';
@@ -1020,6 +1028,7 @@
     $('cfg-volume').value = Math.round(estado.config.volume * 100);
     $('cfg-confete').checked = estado.config.confete;
     $('cfg-cores').checked = estado.config.coresGenero;
+    for (const n of ['tema', 'densidade']) document.querySelector(`[name="${n}"][value="${estado.config[n]}"]`).checked = true;
     desenharPlataformas();
     abrir('dlg-ajustes');
   }
@@ -1032,6 +1041,7 @@
     const a = ev.target;
     const c = rol().config;
     if (a.name === 'duracaoGiro') c.duracao = a.value;
+    else if (a.name === 'tema' || a.name === 'densidade') estado.config[a.name] = a.value;
     else if (a.id === 'cfg-repetir') { c.naoRepetir = Math.min(50, Math.max(0, Math.round(Number(a.value)) || 0)); a.value = c.naoRepetir; }
     else if (a.id === 'cfg-pesos') c.usarPesos = a.checked;
     else if (a.id === 'cfg-som') estado.config.som = a.checked;
@@ -1114,7 +1124,27 @@
     });
   }
 
+  /* ----- Ampliar: a roleta ocupa a tela ----- */
+  function ampliar(sim) {
+    if (document.body.classList.contains('foco') === sim) return;
+    document.body.classList.toggle('foco', sim);
+    $('btn-sair-foco').hidden = !sim;
+    if (sim) {
+      scrollTo(0, 0);
+      // Tela cheia de verdade onde existe; no iPhone a roleta só ocupa a página inteira.
+      const raiz = document.documentElement;
+      if (raiz.requestFullscreen && !document.fullscreenElement) raiz.requestFullscreen().catch(() => {});
+      $('btn-girar').focus({ preventScroll: true });
+    } else {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      document.querySelector('[data-acao="ampliar"]').focus({ preventScroll: true });
+    }
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) ampliar(false); });
+
   const ACOES = {
+    ampliar: () => ampliar(true),
+    reduzir: () => ampliar(false),
     novo: () => abrirItem(null),
     massa: () => { $('massa-texto').value = ''; $('massa-forcar').checked = false; previaMassa(); abrir('dlg-massa'); $('massa-texto').focus(); },
     embaralhar: () => reordenar(core.embaralhar(rol().itens), 'Lista embaralhada'),
@@ -1233,7 +1263,9 @@
       if (porTeclado && ev.target !== $('btn-girar') && ev.target.closest('button, input, a')) return;
       ev.preventDefault();
       if (!ev.repeat) girar();
-    } else if (['1', '2', '3'].includes(ev.key)) trocarAba(estado.definicoes[ev.key - 1].id);
+    } else if (ev.key === 'Escape') ampliar(false);
+    else if (ev.key.toLowerCase() === 'f') ampliar(!document.body.classList.contains('foco'));
+    else if (['1', '2', '3'].includes(ev.key)) trocarAba(estado.definicoes[ev.key - 1].id);
   });
   document.addEventListener('keyup', (ev) => {
     // No Firefox o clique do botão focado sai no keyup.
@@ -1248,6 +1280,8 @@
     if (estado.roletas[aba]) estado.aba = aba;
     desenharTudo();
   });
+
+  sistemaClaro.addEventListener('change', () => { if (!girando) desenharTudo(); });
 
   /* ================= Início ================= */
   // Pelo endereço (http/https): permite instalar e guarda o app para abrir sem internet.

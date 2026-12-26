@@ -51,7 +51,8 @@
     desenhar() {
       const lado = this.canvas.clientWidth;
       if (!lado) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Nítido em telas densas; o teto evita um canvas gigante em TV 4K ampliada.
+      const dpr = Math.min(window.devicePixelRatio || 1, 3, Math.max(1, 2600 / lado));
       const px = Math.round(lado * dpr);
       if (this.canvas.width !== px) this.canvas.width = this.canvas.height = px;
       const g = this.ctx;
@@ -64,7 +65,7 @@
       this.legivel = true;
       if (!n) {
         g.beginPath(); g.arc(0, 0, R - 1, 0, TAU);
-        g.fillStyle = '#12162B'; g.fill();
+        g.fillStyle = this.claro ? '#F7EBF6' : '#12162B'; g.fill();
         return;
       }
       this.fatias.forEach((f, i) => {
@@ -77,8 +78,8 @@
         g.fillStyle = cor;
         g.fill();
         if (n > 1 && n <= 120) {
-          g.strokeStyle = 'rgba(7,8,18,.55)';
-          g.lineWidth = n > 60 ? 0.6 : 1.4;
+          g.strokeStyle = this.claro ? 'rgba(255,255,255,.95)' : 'rgba(7,8,18,.6)';
+          g.lineWidth = (n > 60 ? 0.6 : this.claro ? 2 : 1.5) * Math.max(1, lado / 700);
           g.stroke();
         }
         this.escrever(f, cor, R, lado);
@@ -87,10 +88,11 @@
 
       // Sombra só junto ao cubo e à borda: dá volume sem tirar contraste do texto.
       const s = g.createRadialGradient(0, 0, 0, 0, 0, R);
-      s.addColorStop(0, 'rgba(7,8,18,.6)');
-      s.addColorStop(0.3, 'rgba(7,8,18,0)');
-      s.addColorStop(0.955, 'rgba(7,8,18,0)');
-      s.addColorStop(1, 'rgba(7,8,18,.5)');
+      const [sombra, forca] = this.claro ? ['110,70,125', 0.5] : ['7,8,18', 1];
+      s.addColorStop(0, `rgba(${sombra},${0.6 * forca})`);
+      s.addColorStop(0.3, `rgba(${sombra},0)`);
+      s.addColorStop(0.955, `rgba(${sombra},0)`);
+      s.addColorStop(1, `rgba(${sombra},${0.5 * forca})`);
       g.fillStyle = s;
       g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
     }
@@ -102,7 +104,7 @@
       const borda = R * 0.905;
       const cubo = R * 0.285;
       const n = this.fatias.length;
-      const maximo = Math.min(lado * (n <= 12 ? 0.042 : n <= 24 ? 0.036 : 0.031), 24, ang * borda * 0.56);
+      const maximo = Math.min(lado * (n <= 12 ? 0.042 : n <= 24 ? 0.036 : 0.031), 40, ang * borda * 0.56);
       if (maximo < 5) { this.legivel = false; return; } // fatia fina demais: quem mostra o nome é o visor
       const fonte = (t) => { g.font = `600 ${t}px ${FONTE}`; };
       // A letra precisa caber na altura da fatia no ponto mais interno do texto.
@@ -115,7 +117,7 @@
       g.rotate((f.ini + f.fim) / 2);
       g.textAlign = 'right';
       g.textBaseline = 'middle';
-      g.fillStyle = GA.cores.corDoTexto(cor);
+      g.fillStyle = GA.cores.corDoTexto(cor, this.claro ? 'pastel' : 'neon');
       g.fillText(this.cortar(f.item.titulo, largura(tam)), borda, tam * 0.05);
       g.restore();
     }
