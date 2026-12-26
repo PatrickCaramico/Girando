@@ -7,6 +7,8 @@
 Três roletas independentes (**Juntos**, **Só Eu** e **Jogos**) para decidir em segundos o que assistir ou jogar.
 HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave de API.
 
+**[Abrir o Vem Girar!](https://patrickcaramico.github.io/Girando/)** no celular ou no computador.
+
 ![Roleta de jogos no computador, com a lista ao lado](docs/desktop.png)
 
 <img src="docs/celular.png" alt="A mesma roleta no celular" width="280">
@@ -24,7 +26,7 @@ docker run --rm -p 8080:80 ghcr.io/patrickcaramico/girando:latest
 
 Depois abra <http://localhost:8080>.
 
-## Publicar no Netlify
+## Publicar a sua cópia no Netlify
 
 1. Entre em <https://app.netlify.com/drop>.
 2. Arraste a pasta extraída do lançamento para a página.
