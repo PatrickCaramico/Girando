@@ -80,6 +80,7 @@ textarea { resize: vertical; display: block; }
 input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--destaque); }
 .campo { display: block; }
 .campo > span, .campo > legend { display: block; margin-bottom: .35rem; font-size: .9rem; font-weight: 600; color: var(--suave); }
+.campo > small { display: block; margin-top: .3rem; font-size: .82rem; color: var(--suave); }
 .campo.em-linha { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; }
 .campo.em-linha > span { margin: 0; color: var(--texto); font-size: 1rem; font-weight: 400; }
 .campo.em-linha small { display: block; color: var(--suave); }
@@ -218,6 +219,13 @@ button.chip:hover { border-color: var(--destaque); }
 .participando { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .9rem; color: var(--suave); text-align: center; }
 .participando strong { color: var(--texto); font-variant-numeric: tabular-nums; }
 .participando button { min-height: 40px; padding: 0 .3rem; background: none; border: 0; color: var(--destaque); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ponto { display: inline-block; flex: none; width: .8em; height: .8em; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 1px var(--linha-forte); vertical-align: -.05em; }
+.genero { display: inline-flex; align-items: center; gap: .35em; }
+.legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem .3rem; max-width: 760px; font-size: .88rem; color: var(--suave); }
+.legenda > * { display: inline-flex; align-items: center; gap: .4rem; min-height: 34px; padding: .1rem .55rem; border: 1px solid transparent; border-radius: 99px; background: none; color: inherit; }
+.legenda button:hover { border-color: var(--linha-forte); color: var(--texto); }
+.legenda [aria-pressed="true"] { border-color: var(--destaque-texto); color: var(--texto); font-weight: 600; }
+.legenda small { font-variant-numeric: tabular-nums; }
 .palco-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 .atalhos { font-size: .85rem; color: var(--suave); }
 kbd { display: inline-block; margin: 0 .15rem 0 .5rem; padding: 0 .4rem; border: 1px solid var(--linha); border-radius: 5px; font: inherit; background: var(--superficie); }
@@ -350,6 +358,9 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
 .bilhete h2 { font: 800 clamp(1.4rem, 5.5vw, 2.1rem)/1.18 var(--titulo); margin: .5rem 0 .7rem; overflow-wrap: anywhere; }
 .bilhete h2.longo { font-size: clamp(1.1rem, 4vw, 1.4rem); }
 .bilhete-meta { font-weight: 600; }
+.bilhete-genero { margin-bottom: .5rem; }
+.bilhete-genero:empty { display: none; }
+.bilhete-genero span { display: inline-block; padding: .15rem .8rem; border-radius: 99px; background: var(--g); color: var(--gt); font-weight: 700; box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
 .bilhete-obs { margin-top: .6rem; }
 .bilhete-obs:empty { display: none; }
 @keyframes carimba { from { opacity: 0; transform: scale(.8) rotate(-3deg); } }

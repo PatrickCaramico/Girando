@@ -34,9 +34,10 @@
       svg.innerHTML = s;
     }
 
-    definir(lista, usarPesos, paleta) {
+    /** `cores` traz uma cor por fatia. */
+    definir(lista, usarPesos, cores) {
       this.fatias = core.fatias(lista, usarPesos);
-      this.paleta = paleta;
+      this.cores = cores;
       this.destaque = -1;
       if (this.rot === 0 && this.fatias.length) this.rot = -this.fatias[0].fim / 2;
       this.aplicarRotacao();
@@ -67,7 +68,7 @@
         return;
       }
       this.fatias.forEach((f, i) => {
-        const cor = core.corDaFatia(i, n, this.paleta);
+        const cor = this.cores[i];
         g.globalAlpha = this.destaque >= 0 && this.destaque !== i ? 0.28 : 1;
         g.beginPath();
         if (n > 1) g.moveTo(0, 0);

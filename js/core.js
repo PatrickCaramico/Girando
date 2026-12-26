@@ -271,7 +271,11 @@
       config: comExtras(c, {
         som: c.som !== false,
         volume: Number.isFinite(c.volume) ? Math.min(1, Math.max(0, c.volume)) : 0.4,
-        confete: c.confete !== false
+        confete: c.confete !== false,
+        coresGenero: c.coresGenero !== false,
+        viva: c.viva !== false,
+        tema: ['neon', 'pastel', 'auto'].includes(c.tema) ? c.tema : 'neon',
+        densidade: ['compacto', 'confortavel', 'grande'].includes(c.densidade) ? c.densidade : 'confortavel'
       }),
       definicoes: defs.map((d) => d.def),
       plataformas: comExtras(p, {

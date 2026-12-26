@@ -104,6 +104,7 @@
 
     <p class="visor" id="visor" aria-hidden="true"></p>
     <div class="participando" id="participando"></div>
+    <div class="legenda" id="legenda" role="group" aria-label="Gêneros na roleta"></div>
 
     <div class="palco-acoes">
       <button class="btn" type="button" data-acao="eliminacao" id="btn-eliminacao"><svg class="i"><use href="#i-eliminar"/></svg>Modo eliminação</button>
@@ -152,6 +153,7 @@
     <div class="bilhete-info">
       <p class="bilhete-olho" id="res-olho"></p>
       <h2 id="res-titulo" tabindex="-1" autofocus></h2>
+      <p class="bilhete-genero" id="res-genero"></p>
       <p class="bilhete-meta" id="res-meta"></p>
       <p class="bilhete-obs" id="res-obs"></p>
     </div>
@@ -171,7 +173,11 @@
         <label class="campo"><span id="item-rotulo-duracao"></span><input name="duracao" type="number" min="0" step="any" inputmode="decimal"></label>
       </div>
       <label class="campo" id="campo-nova-plataforma" hidden><span>Nome do novo local ou plataforma</span><input name="novaPlataforma" type="text" maxlength="60"></label>
-      <label class="campo"><span>Gêneros, separados por vírgula</span><input name="tags" type="text" maxlength="300"></label>
+      <div class="dupla">
+        <label class="campo"><span><i class="ponto" id="item-cor"></i> <span id="item-rotulo-genero"></span></span><input name="genero" type="text" maxlength="40" list="lista-generos" aria-describedby="genero-ajuda"><small id="genero-ajuda">Define a cor da fatia</small></label>
+        <label class="campo"><span id="item-rotulo-outros"></span><input name="outros" type="text" maxlength="300"><small>Separados por vírgula</small></label>
+      </div>
+      <datalist id="lista-generos"></datalist>
       <fieldset class="campo"><legend>Tamanho da fatia</legend>
         <div class="opcoes">
           <label><input type="radio" name="peso" value="1"><span>Normal</span></label>
@@ -222,7 +228,7 @@
 <dialog class="janela pequena" id="dlg-backup" aria-labelledby="backup-cabeca" data-leve>
   <header><h2 id="backup-cabeca">Backup</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
   <div class="janela-corpo">
-    <section class="bloco"><h3>Tudo, em um arquivo</h3><p>As três roletas, históricos, notas e configurações. Use para trocar de aparelho.</p>
+    <section class="bloco"><h3>Tudo, em um arquivo</h3><p>Todas as roletas, históricos, notas e configurações. Use para trocar de aparelho.</p>
       <div class="linha-botoes"><button class="btn cheio" type="button" data-acao="exportar-json">Baixar backup</button><button class="btn" type="button" data-acao="importar">Restaurar backup</button></div>
       <input type="file" id="arquivo" accept=".json,application/json" hidden>
     </section>
@@ -249,6 +255,7 @@
       <label class="interruptor"><span>Fatias maiores para prioridades</span><input type="checkbox" id="cfg-pesos"></label>
     </section>
     <section class="bloco"><h3>Em todas as roletas</h3>
+      <label class="interruptor"><span>Colorir fatias por gênero</span><input type="checkbox" id="cfg-cores"></label>
       <label class="interruptor"><span>Som</span><input type="checkbox" id="cfg-som"></label>
       <label class="campo em-linha"><span>Volume</span><input type="range" id="cfg-volume" min="0" max="100" step="5"></label>
       <label class="interruptor"><span>Confete</span><input type="checkbox" id="cfg-confete"></label>
@@ -318,6 +325,7 @@
 <script src="js/data.js"></script>
 <script src="js/cores.js"></script>
 <script src="js/core.js"></script>
+<script src="js/generos.js"></script>
 <script src="js/wheel.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/app.js"></script>

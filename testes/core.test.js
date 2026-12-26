@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 require('../js/data.js');
 require('../js/cores.js');
 require('../js/core.js');
+require('../js/generos.js');
 const { GA } = globalThis;
 const c = GA.core;
 const F = GA.PLATAFORMAS.filmes;
@@ -255,6 +256,30 @@ test('definições malformadas não travam nem perdem itens', () => {
   assert.equal(e.roletas[e.definicoes[3].id].itens[0].titulo, 'Vale');
   assert.equal(e.roletas[e.definicoes[5].id].itens[0].titulo, 'Vale');
   for (const ruim of [null, [], 'x', { definicoes: 'x', roletas: [] }, JSON.parse('{"definicoes":[{"id":"__proto__"}],"roletas":{"__proto__":{"itens":[{"titulo":"x"}]}}}')]) assert.ok(c.limparEstado(ruim).definicoes.length >= 3);
+});
+
+test('cor do gênero: determinística, legível e sem fundir vizinhas', () => {
+  const { generos: g, cores } = GA;
+  assert.equal(g.cor('Ação'), g.cor(' acao '));
+  assert.equal(g.cor('FPS'), g.cor('Tiro'));
+  assert.equal(g.cor('Novelão mexicano'), '#731B7E'); // valor fixo: não pode mudar entre aparelhos ou versões
+  assert.notEqual(g.cor('Novelão mexicano'), g.cor('Culinária'));
+  const nomes = [...Object.keys(g.GENEROS), 'Novelão mexicano', 'Culinária', 'Italiano', 'Japonês', 'Lanche', 'x', '🍕'];
+  for (const tema of ['neon', 'pastel']) for (const n of nomes) {
+    const tons = [0, 1, 2].map((v) => g.cor(n, tema, v));
+    tons.forEach((c1) => assert.ok(cores.contraste(c1, cores.corDoTexto(c1, tema)) >= 4.5, `${tema} ${n} ${c1}`));
+    const luz = tons.map((c1) => cores.paraHsl(c1)[2]);
+    for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) assert.ok(Math.abs(luz[a] - luz[b]) >= 4, `${tema} ${n} ${luz}`);
+  }
+  const paleta = cores.destaque('roxo').paleta;
+  const item = (tag) => c.criarItem({ titulo: 'a', tags: tag ? [tag] : [] });
+  for (const n of [2, 3, 4, 5, 9]) {
+    const cs = g.coresDasFatias(Array.from({ length: n }, () => item('Drama')), { tema: 'neon', porGenero: true, paleta });
+    cs.forEach((x, i) => assert.notEqual(x, cs[(i + 1) % n], `n=${n} i=${i}`));
+  }
+  assert.equal(g.coresDasFatias([item(''), item('Drama')], { porGenero: true, paleta })[0], paleta[0]);
+  assert.equal(g.coresDasFatias([item('Drama')], { porGenero: false, paleta })[0], paleta[0]);
+  assert.deepEqual(g.resumo([item(''), item('FPS'), item('Tiro'), item('Drama')]).map((x) => [x.nome, x.n]), [['Tiro', 2], ['Drama', 1], ['', 1]]);
 });
 
 test('dados da 1.0 abrem na 2.0 e duelo inválido é descartado', () => {

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const GA = globalThis.GA;
-  const { core, fx, cores } = GA;
+  const { core, fx, cores, generos } = GA;
   const $ = (id) => document.getElementById(id);
   const MS_GIRO = { rapido: 2600, normal: 5200, lento: 8500 };
   const VOLTAS = { rapido: 4, normal: 7, lento: 10 };
@@ -37,7 +37,9 @@
 
   const definicao = () => estado.definicoes.find((d) => d.id === estado.aba);
   const info = () => core.descrever(definicao());
-  const tinta = (cor) => cores.destaque(cor, 'neon');
+  const tema = () => document.documentElement.dataset.tema || 'neon';
+  const tinta = (cor) => cores.destaque(cor, tema());
+  const ponto = (tag) => `<i class="ponto" style="--g:${generos.cor(tag, tema())}"></i>`;
   const rol = () => estado.roletas[estado.aba];
   const ses = () => sessao[estado.aba] || (sessao[estado.aba] = { vetos: [], filtros: core.filtrosVazios() });
   const plataformas = () => estado.plataformas[info().tipo];
@@ -251,7 +253,8 @@
     const e = disputa();
     const d = r.duelo;
     const { paleta } = tinta(info().cor);
-    roleta.definir(p.lista, core.usaPesos(r), d ? paleta.slice(0, 2) : paleta);
+    roleta.definir(p.lista, core.usaPesos(r), generos.coresDasFatias(p.lista, { tema: tema(), porGenero: estado.config.coresGenero, paleta: d ? paleta.slice(0, 2) : paleta }));
+    desenharLegenda(p.lista, !!e);
     const vazia = !p.lista.length;
     $('btn-girar').hidden = vazia;
     $('ponteiro').style.visibility = vazia ? 'hidden' : '';
@@ -295,11 +298,28 @@
     }
   }
 
-  function metaDoItem(i) {
+  /** Gêneros na roleta. Conta sem o filtro de gênero, para dar para trocar de um para outro. */
+  function desenharLegenda(lista, travada) {
+    const f = ses().filtros;
+    const todos = travada || !f.tags.length ? lista : core.participantes(rol(), { ...f, tags: [] }, ses().vetos).lista;
+    const g = generos.resumo(todos);
+    const mostra = estado.config.coresGenero && g.some((x) => x.nome);
+    const maximo = 10;
+    trocarHtml($('legenda'), !mostra ? '' : g.slice(0, maximo).map((x) => {
+      const miolo = `${x.nome ? ponto(x.nome) : ''}${esc(x.nome || 'Sem gênero')} <small>${x.n}</small>`;
+      return travada || !x.nome ? `<span>${miolo}</span>`
+        : `<button type="button" data-tags="${esc(x.tags.join('|'))}" data-chave="leg:${esc(x.nome)}" aria-pressed="${x.tags.every((t) => f.tags.includes(t))}" title="Filtrar por ${esc(x.nome)}">${miolo}</button>`;
+    }).join('') + (g.length > maximo ? `<span>e mais ${g.length - maximo}</span>` : ''));
+  }
+
+  /** `semGenero`: o gênero principal já aparece em outro lugar. */
+  function metaDoItem(i, semGenero) {
     const partes = [];
+    const [genero, ...outros] = i.tags;
+    if (genero && !semGenero) partes.push(`<span class="genero">${ponto(genero)}${esc(genero)}</span>`);
     if (i.plataforma) partes.push(esc(i.plataforma));
     if (i.duracao) partes.push(core.formatarDuracao(i.duracao, info().tipo));
-    if (i.tags.length) partes.push(i.tags.map(esc).join(', '));
+    if (outros.length) partes.push(outros.map(esc).join(', '));
     return partes;
   }
 
@@ -375,7 +395,7 @@
     girando = sim;
     document.body.classList.toggle('girando', sim);
     // Durante o giro nada mais responde: a lista não pode mudar embaixo da roleta.
-    for (const el of [document.querySelector('.topo'), $('filtros'), $('faixa-eliminacao'), $('painel'), $('participando'), document.querySelector('.palco-acoes')]) el.inert = sim;
+    for (const el of [document.querySelector('.topo'), $('filtros'), $('faixa-eliminacao'), $('painel'), $('participando'), $('legenda'), document.querySelector('.palco-acoes')]) el.inert = sim;
     $('btn-girar').disabled = sim;
   }
 
@@ -427,7 +447,10 @@
     $('res-olho').textContent = olho || (info().tipo === 'jogos' ? 'Hoje a gente joga' : 'Hoje tem sessão de');
     $('res-titulo').textContent = item.titulo;
     $('res-titulo').classList.toggle('longo', item.titulo.length > 60);
-    $('res-meta').innerHTML = metaDoItem(item).join(' · ');
+    const genero = generos.principal(item);
+    const corGenero = genero && generos.cor(genero, tema());
+    $('res-genero').innerHTML = genero ? `<span style="--g:${corGenero};--gt:${cores.corDoTexto(corGenero, tema())}">${esc(genero)}</span>` : '';
+    $('res-meta').innerHTML = metaDoItem(item, true).join(' · ');
     $('res-obs').textContent = parcial ? '' : item.obs;
     const bt = (acao, rotulo, ic, classe) => `<button class="btn ${classe || ''}" type="button" data-res="${acao}">${ic ? icone(ic) : ''}${rotulo}</button>`;
     $('res-acoes').innerHTML = parcial
@@ -700,13 +723,27 @@
     $('campo-nova-plataforma').hidden = true;
     c.titulo.value = item ? item.titulo : '';
     c.duracao.value = item && item.duracao ? item.duracao : '';
-    c.tags.value = item ? item.tags.join(', ') : '';
+    const livre = info().tipo === 'livre';
+    $('item-rotulo-genero').textContent = livre ? 'Categoria principal' : 'Gênero principal';
+    $('item-rotulo-outros').textContent = livre ? 'Outras categorias' : 'Outros gêneros';
+    c.genero.value = item ? generos.principal(item) : '';
+    c.outros.value = item ? item.tags.slice(1).join(', ') : '';
+    // Sugestões: as conhecidas do tipo e as que a pessoa já usou em roletas parecidas.
+    const usados = estado.definicoes.filter((d) => d.tipo === info().tipo).flatMap((d) => estado.roletas[d.id].itens.flatMap((x) => x.tags));
+    const vistos = new Map([...generos.POR_TIPO[info().tipo], ...usados].map((g) => [core.normalizar(g), g]).reverse());
+    $('lista-generos').innerHTML = [...vistos.values()].sort(alfabetica).map((g) => `<option value="${esc(g)}"></option>`).join('');
+    mostrarCorDoItem();
     c.peso.value = String(item ? item.peso : 1);
     c.obs.value = item ? item.obs : '';
     erroItem('');
     abrir('dlg-item');
     c.titulo.focus();
   }
+  function mostrarCorDoItem() {
+    const g = fItem.elements.genero.value.split(',')[0].trim();
+    $('item-cor').style.setProperty('--g', g ? generos.cor(g, tema()) : 'transparent');
+  }
+  fItem.elements.genero.addEventListener('input', mostrarCorDoItem);
   function erroItem(msg) {
     $('item-erro').textContent = msg;
     $('item-erro').hidden = !msg;
@@ -729,7 +766,7 @@
     let plataforma = c.plataforma.value;
     if (plataforma === '+nova') plataforma = incluirPlataforma(c.novaPlataforma.value);
     const dados = {
-      titulo, plataforma, tags: c.tags.value, duracao: String(c.duracao.value).replace(',', '.'),
+      titulo, plataforma, tags: `${c.genero.value},${c.outros.value}`, duracao: String(c.duracao.value).replace(',', '.'),
       peso: Number(c.peso.value), obs: c.obs.value
     };
     const alvo = editando;
@@ -941,7 +978,7 @@
         <ul class="colunas">${e.meses.map((m) => `<li title="${mes(m.inicio, 'long')} de ${m.inicio.getFullYear()}: ${m.n}"><span class="valor">${m.n}</span><i style="height:${(m.n / maior) * 100}px"></i><span class="mes">${mes(m.inicio, 'short')}</span></li>`).join('')}</ul>
       </section>
       <section class="bloco"><h3>${i.generos}</h3>${e.generos.length
-    ? `<ul class="barras">${e.generos.map((g) => `<li><span>${esc(g.nome)}</span><span class="dado">${g.n}${g.media ? ` · nota ${num(g.media)}` : ''}</span><i style="width:${(g.n / maisTag) * 100}%"></i></li>`).join('')}</ul>`
+    ? `<ul class="barras">${e.generos.map((g) => `<li><span>${ponto(g.nome)} ${esc(g.nome)}</span><span class="dado">${g.n}${g.media ? ` · nota ${num(g.media)}` : ''}</span><i style="width:${(g.n / maisTag) * 100}%"></i></li>`).join('')}</ul>`
     : '<p>Informe os gêneros ao editar os itens para ver quais aparecem mais.</p>'}</section>
       ${e.favoritos.length ? `<section class="bloco"><h3>Favoritos</h3><ul class="favoritos">${e.favoritos.map((f) => `<li><span>${esc(f.titulo)}</span><span class="nota" role="img" aria-label="Nota ${f.nota} de 5">${estrelas(f.nota)}</span></li>`).join('')}</ul></section>` : ''}
       ${e.insistente ? `<p>A roleta insiste em <strong>${esc(e.insistente.titulo)}</strong>: saiu ${e.insistente.n} vezes em ${e.sorteios} sorteios.</p>` : ''}`;
@@ -982,6 +1019,7 @@
     $('cfg-som').checked = estado.config.som;
     $('cfg-volume').value = Math.round(estado.config.volume * 100);
     $('cfg-confete').checked = estado.config.confete;
+    $('cfg-cores').checked = estado.config.coresGenero;
     desenharPlataformas();
     abrir('dlg-ajustes');
   }
@@ -999,6 +1037,7 @@
     else if (a.id === 'cfg-som') estado.config.som = a.checked;
     else if (a.id === 'cfg-volume') { estado.config.volume = Number(a.value) / 100; fx.acordar(); fx.clique(estado.config.volume); }
     else if (a.id === 'cfg-confete') estado.config.confete = a.checked;
+    else if (a.id === 'cfg-cores') estado.config.coresGenero = a.checked;
     else return;
     mudou();
   });
@@ -1150,6 +1189,14 @@
   $('chips-tag').addEventListener('click', (ev) => {
     const b = ev.target.closest('.chip');
     if (b) { const f = ses().filtros; f.tags = alternar(f.tags, b.dataset.tag); mudou(); }
+  });
+  $('legenda').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-tags]');
+    if (!b) return;
+    const f = ses().filtros;
+    const tags = b.dataset.tags.split('|');
+    f.tags = b.getAttribute('aria-pressed') === 'true' ? f.tags.filter((t) => !tags.includes(t)) : [...new Set([...f.tags, ...tags])];
+    mudou();
   });
   $('filtro-duracao').addEventListener('change', (ev) => { ses().filtros.duracaoMax = Number(ev.target.value) || null; mudou(); });
   $('filtro-sem-duracao').addEventListener('change', (ev) => { ses().filtros.semDuracao = ev.target.checked; mudou(); });
