@@ -48,7 +48,7 @@ test('reconhecer nunca adivinha: havendo dúvida, devolve opções', () => {
   assert.ok(duna.opcoes.length >= 2);
   assert.equal(d.reconhecer('Duna (2024)', FILMES).certo.titulo, 'Duna: Parte 2');
   assert.deepEqual(d.reconhecer('Título que não existe em lugar algum', FILMES), { certo: null, opcoes: [] });
-  // Os 39 filmes da lista inicial, com os dados que o Patrick conferiu.
+  // Os 40 filmes da lista inicial, com os dados que o Patrick conferiu.
   const curados = require('./curadoria-juntos.json');
   assert.deepEqual(curados.map((x) => x.titulo), c.lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map((x) => x.titulo));
   for (const x of curados) {
@@ -72,7 +72,7 @@ test('lista inicial: classifica uma vez, só o que está vazio, sem tocar no que
   itens.push(c.criarItem({ titulo: 'Interestelar' })); // conhecido, mas não é da lista inicial
   e.roletas.solo.itens.push(c.criarItem({ titulo: 'Cinzas' }));
   const antes = JSON.parse(JSON.stringify(itens));
-  assert.equal(d.classificarInicial(e).length, 37);
+  assert.equal(d.classificarInicial(e).length, 38);
   assert.deepEqual(id('Saltburn'), antes.find((i) => i.titulo === 'Saltburn'));
   assert.equal(id('Anora').duracao, 10);
   assert.ok(id('Anora').tags.length);
@@ -81,7 +81,7 @@ test('lista inicial: classifica uma vez, só o que está vazio, sem tocar no que
     const i = id(x.titulo);
     if (!i || ['Saltburn', 'Anora'].includes(x.titulo)) continue;
     const era = antes.find((a) => a.id === i.id);
-    assert.deepEqual([i.tags[0], i.duracao, i.plataforma], [x.generoPrincipal, x.duracaoMin, era.plataforma || x.plataforma], x.titulo);
+    assert.deepEqual([i.tags[0], i.duracao, i.plataforma], [x.generoPrincipal, x.duracaoMin, era.plataforma], x.titulo);
     assert.deepEqual({ ...i, tags: 0, duracao: 0, plataforma: 0 }, { ...era, tags: 0, duracao: 0, plataforma: 0 }, 'nada mais muda');
   }
   // Depois de salvar e abrir de novo, um campo apagado de propósito continua apagado.
@@ -89,6 +89,86 @@ test('lista inicial: classifica uma vez, só o que está vazio, sem tocar no que
   const volta = c.limparEstado(JSON.parse(JSON.stringify(e)));
   assert.deepEqual(d.classificarInicial(volta), []);
   assert.deepEqual(volta.roletas.juntos.itens.find((i) => i.titulo === 'Cinzas').tags, []);
+});
+
+/** A Juntos como era até 26/12/2026: um "Destruição Final" só, sem plataforma. */
+function juntosAntiga(extra = {}) {
+  const e = c.estadoInicial();
+  const { itens, config } = e.roletas.juntos;
+  delete config[c.MARCA_JUNTOS];
+  itens.splice(itens.findIndex((i) => i.titulo === 'Destruição Final 2'), 1);
+  Object.assign(itens.find((i) => i.titulo === 'Destruição Final 1'), { titulo: 'Destruição Final', plataforma: '', ...extra });
+  return e;
+}
+const df = (e) => e.roletas.juntos.itens.filter((i) => /destrui/i.test(i.titulo));
+
+test('Destruição Final vira 1 e 2: mesmo item, nada perdido, nada removido', () => {
+  const e = juntosAntiga({ nota: 4, feitoEm: '2026-12-01T00:00:00.000Z', comentario: 'bom', tags: ['Meu gênero'], peso: 3 });
+  const r = e.roletas.juntos;
+  const [antes] = JSON.parse(JSON.stringify(df(e)));
+  r.historico.push({ id: 'h1', itemId: antes.id, titulo: antes.titulo, plataforma: '', em: '2026-12-01T00:00:00.000Z', acao: 'feito' });
+  for (const t of ['Oppenheimer', 'Entre Facas e Segredos', 'Corra!']) r.itens.push(c.criarItem({ titulo: t }));
+  const ordem = r.itens.map((i) => i.id);
+  const historico = JSON.stringify(r.historico);
+  assert.equal(d.acertarJuntos(e), true);
+  const [um, dois] = df(e);
+  assert.deepEqual(um, { ...antes, titulo: 'Destruição Final 1', plataforma: 'Prime Video', duracao: 119, ano: 2020, saga: 'Destruição Final', ordem: 1, catalogo: um.catalogo });
+  assert.deepEqual([dois.titulo, dois.plataforma, dois.tags[0], dois.duracao, dois.ano, dois.saga, dois.ordem], ['Destruição Final 2', 'Prime Video', 'Ação', 98, 2026, 'Destruição Final', 2]);
+  assert.equal(r.itens.indexOf(dois), r.itens.indexOf(um) + 1);
+  assert.deepEqual(r.itens.filter((i) => i !== dois).map((i) => i.id), ordem, 'posições iguais e ninguém saiu');
+  assert.equal(JSON.stringify(r.historico), historico);
+
+  // Apagou o 2: nem abrir de novo, nem um backup de agora o trazem de volta.
+  r.itens.splice(r.itens.indexOf(dois), 1);
+  const volta = c.lerBackup(JSON.stringify(c.criarBackup(e))).estado;
+  for (const x of [e, volta]) { assert.equal(d.acertarJuntos(x), false); assert.deepEqual(df(x).map((i) => i.titulo), ['Destruição Final 1']); }
+});
+
+test('Destruição Final: o que a pessoa já arrumou fica como está, e backup antigo recebe a correção uma vez', () => {
+  const titulos = (e) => df(e).map((i) => i.titulo);
+  const cinema = juntosAntiga({ plataforma: 'Cinema' });
+  d.acertarJuntos(cinema);
+  assert.equal(df(cinema)[0].plataforma, 'Cinema');
+  const jaTinha = juntosAntiga({ titulo: 'Destruição Final: O Último Refúgio' });
+  jaTinha.roletas.juntos.itens.push(c.criarItem({ titulo: 'destruicao final 2', plataforma: 'Netflix' }));
+  assert.equal(d.acertarJuntos(jaTinha), false);
+  assert.deepEqual(titulos(jaTinha), ['Destruição Final: O Último Refúgio', 'destruicao final 2']);
+  assert.equal(df(jaTinha)[1].plataforma, 'Netflix');
+  const vazia = juntosAntiga();
+  vazia.roletas.juntos.itens = [];
+  assert.equal(d.acertarJuntos(vazia), false);
+  assert.equal(vazia.roletas.juntos.itens.length, 0);
+  const lido = c.lerBackup(JSON.stringify(c.criarBackup(juntosAntiga()))).estado;
+  assert.equal(d.acertarJuntos(lido), true);
+  assert.equal(d.acertarJuntos(lido), false);
+  assert.deepEqual([titulos(lido), lido.roletas.juntos.itens.length], [['Destruição Final 1', 'Destruição Final 2'], 40]);
+  assert.equal(d.acertarJuntos(c.estadoInicial()), false);
+});
+
+test('Destruição Final 2 e Duna 2 esperam a primeira parte, na lista nova e na corrigida', () => {
+  const nova = c.estadoInicial();
+  d.classificarInicial(nova, true);
+  const velha = juntosAntiga();
+  d.acertarJuntos(velha);
+  const naRoda = (e, t) => c.participantes(e.roletas.juntos, c.filtrosVazios(), []).lista.some((i) => i.titulo === t);
+  assert.equal(naRoda(nova, 'Duna: Parte 2'), false);
+  for (const e of [nova, velha]) {
+    assert.deepEqual([naRoda(e, 'Destruição Final 1'), naRoda(e, 'Destruição Final 2')], [true, false]);
+    df(e)[0].feitoEm = '2026-12-26T00:00:00.000Z';
+    assert.equal(naRoda(e, 'Destruição Final 2'), true);
+  }
+  // Os quatro sem plataforma continuam sem.
+  assert.deepEqual(nova.roletas.juntos.itens.filter((i) => !i.plataforma).map((i) => i.titulo), ['Paixão Sufocante', 'Karatê Kid: Lendas', 'O Bad Boy e Eu', 'Um Verdadeiro Cavalheiro']);
+});
+
+test('busca separa Destruição Final 1 de 2 e, na dúvida, pergunta', () => {
+  const certo = (t) => { const { certo: x } = d.reconhecer(t, FILMES); return x && x.titulo; };
+  for (const t of ['destruição final 1', 'Destruição Final: O Último Refúgio', 'Destruição Final (2020)']) assert.equal(certo(t), 'Destruição Final 1', t);
+  for (const t of ['destruicao final 2', 'Greenland 2: Migration', 'Greenland 2', 'Destruição Final (2026)']) assert.equal(certo(t), 'Destruição Final 2', t);
+  const r = d.reconhecer('Destruição Final', FILMES);
+  assert.equal(r.certo, null);
+  assert.deepEqual(r.opcoes.slice(0, 2).map((x) => x.titulo), ['Destruição Final 1', 'Destruição Final 2']);
+  assert.ok(GA.catalogo.porId.has('f-destruicao-final-o-ultimo-refugio-2020'), 'quem já o tinha ligado ao catálogo continua ligado');
 });
 
 test('título digitado de jeitos diferentes é o mesmo filme, e o desconhecido fica sem gênero', () => {

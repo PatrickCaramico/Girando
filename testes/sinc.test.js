@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const m of ['data', 'cores', 'core', 'generos', 'sinc']) require(`../js/${m}.js`);
+for (const m of ['data', 'cores', 'core', 'generos', 'catalogo', 'ideias', 'sinc']) require(`../js/${m}.js`);
 const { criarNuvem } = require('./nuvem-falsa.js');
 const { core: c, sinc } = globalThis.GA;
 const copia = (o) => JSON.parse(JSON.stringify(o));
@@ -176,6 +176,71 @@ test('primeira vez: unir junta títulos iguais, completa os vazios e não perde 
   assert.deepEqual(pc.titulos(t1.id), ['Corra!', 'It']);
   assert.equal(pc.estado.definicoes.length, 4);
   assert.ok(cel.x.s.conflitos.some((k) => k.perdeu.obs === 'celular'));
+});
+
+/* Destruição Final 1 e 2: aparelhos que se corrigem sozinhos, cada um na sua hora. */
+const { ideias } = globalThis.GA;
+const antigo = (a) => { delete a.r().config[c.MARCA_JUNTOS]; return a; };
+const DOIS = ['Destruição Final 1', 'Destruição Final 2'];
+
+test('Destruição Final: dois aparelhos se corrigem sozinhos e continuam com um de cada', async () => {
+  const m = mundo();
+  const pc = antigo(m.aparelho('PC')); const cel = antigo(m.aparelho('Celular'));
+  pc.por('Destruição Final'); pc.por('Oppenheimer');
+  await comecar(pc);
+  await parear(pc, cel, 'nuvem'); // já corrige: a nuvem ainda era de antes
+  assert.deepEqual(cel.titulos(), [...DOIS, 'Oppenheimer']);
+  ideias.acertarJuntos(pc.estado); // sem internet, antes de saber do outro
+  await assentar(pc, cel);
+  for (const a of [pc, cel]) { assert.deepEqual(a.titulos(), [...DOIS, 'Oppenheimer']); assert.equal(a.x.s.conflitos.length, 0); }
+  assert.deepEqual(essencia(cel.estado), essencia(pc.estado));
+});
+
+test('Destruição Final 2 apagado num aparelho não volta quando o outro se corrige depois', async () => {
+  const m = mundo();
+  const pc = antigo(m.aparelho('PC')); const cel = antigo(m.aparelho('Celular'));
+  pc.por('Destruição Final');
+  await comecar(pc);
+  await parear(pc, cel, 'nuvem');
+  await assentar(pc, cel);
+  // O celular volta ao que era antes de atualizar: sem a marca e sem conhecer o 2.
+  const guardado = copia(cel.salvo); const e = Object.values(guardado.espacos)[0];
+  m.passar();
+  pc.r().itens = pc.r().itens.filter((i) => i.titulo !== DOIS[1]);
+  await pc.sinc();
+  delete e.base['item:juntos:' + ideias.ID_DOIS]; delete e.pend['item:juntos:' + ideias.ID_DOIS];
+  cel.ligarApp(guardado);
+  cel.r().itens = cel.r().itens.filter((i) => i.titulo !== DOIS[1]);
+  delete cel.r().config[c.MARCA_JUNTOS];
+  m.passar();
+  assert.equal(ideias.acertarJuntos(cel.estado), true);
+  await assentar(pc, cel);
+  for (const a of [pc, cel]) { assert.deepEqual(a.titulos(), [DOIS[0]]); assert.equal(ideias.acertarJuntos(a.estado), false); }
+});
+
+test('Destruição Final: unir com uma nuvem de antes não duplica, e a marca sobrevive a um aparelho sem ela', async () => {
+  const m = mundo();
+  const pc = antigo(m.aparelho('PC')); const cel = m.aparelho('Celular');
+  const x = pc.por('Destruição Final', { nota: 5 });
+  await comecar(pc);
+  cel.por('Destruição Final 1', { plataforma: 'Prime Video' }); cel.por('Destruição Final 2', { plataforma: 'Prime Video' });
+  await parear(pc, cel, 'unir');
+  await assentar(pc, cel);
+  for (const a of [pc, cel]) { assert.deepEqual(a.titulos(), DOIS); assert.equal(a.x.s.conflitos.length, 0); }
+  assert.deepEqual([pc.achar(DOIS[0]).id, pc.achar(DOIS[0]).nota, pc.achar(DOIS[0]).plataforma], [x.id, 5, 'Prime Video']);
+  m.passar();
+  delete pc.r().config[c.MARCA_JUNTOS]; pc.r().config.naoRepetir = 3;
+  await assentar(pc, cel);
+  for (const a of [pc, cel]) assert.deepEqual([a.r().config[c.MARCA_JUNTOS], a.r().config.naoRepetir], [true, 3]);
+});
+
+test('Destruição Final 2 criado pela correção é reconhecido também na roleta compartilhada', () => {
+  const e = c.estadoInicial(); delete e.roletas.juntos.config[c.MARCA_JUNTOS];
+  e.roletas.juntos.itens = [c.criarItem({ titulo: 'Destruição Final' })];
+  ideias.acertarJuntos(e);
+  const { nota, comentario, ...semNota } = e.roletas.juntos.itens.find((i) => i.id === ideias.ID_DOIS);
+  assert.ok(ideias.doisIntocado({ ...semNota, quem: 'Lara' }));
+  assert.ok(!ideias.doisIntocado({ ...semNota, feitoEm: '2026-12-26T00:00:00.000Z' }));
 });
 
 test('primeira vez: usar a nuvem ou usar este aparelho', async () => {

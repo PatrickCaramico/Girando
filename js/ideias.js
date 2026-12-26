@@ -117,8 +117,9 @@
   }
   const paraItem = (x, minhas, tenho, origem) => criarItem({ titulo: x.titulo, ...completar({}, x, minhas, tenho), origem, criadoEm: new Date().toISOString() });
   /** Uma vez só por conjunto de dados: classifica os filmes da lista inicial que ainda estão na Juntos.
-      Mexe apenas em gênero, plataforma e duração vazios. Devolve os itens que mudaram. */
-  function classificarInicial(estado) {
+      Mexe apenas em gênero e duração vazios; na lista recém-criada (`nova`), diz também a saga. Filme da lista sem plataforma
+      fica sem: o Patrick preferiu preencher depois. Devolve os itens que mudaram. */
+  function classificarInicial(estado, nova = false) {
     if (estado.config.listaClassificada) return [];
     estado.config.listaClassificada = true;
     const iniciais = new Set(GA.core.lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map((i) => normalizar(i.titulo)));
@@ -126,12 +127,50 @@
       if (!iniciais.has(normalizar(item.titulo))) return false;
       const certo = exato(item.titulo, ['filmes']) || reconhecer(item.titulo, ['filmes']).certo;
       if (!certo) return false;
-      const { tags, plataforma, duracao } = completar(item, certo, estado.plataformas.filmes, estado.config.tenho);
-      const novo = Object.fromEntries(Object.entries({ tags, plataforma, duracao }).filter(([, v]) => v));
+      const { tags, duracao, saga, ordem } = completar(item, certo);
+      const novo = Object.fromEntries(Object.entries({ tags, duracao, ...(nova && { saga, ordem }) }).filter(([, v]) => v));
       Object.assign(item, novo);
       return Object.keys(novo).length > 0;
     });
   }
+  /* ----- Destruição Final 1 e 2 -----
+     Até 26/12/2026 a lista inicial tinha um único "Destruição Final". Quem já usava recebe a correção uma vez. */
+  const { MARCA_JUNTOS } = GA.core;
+  const ID_DOIS = 'juntos-destruicao-final-2'; // igual em todo aparelho: dois que se corrigem sozinhos têm o mesmo item, não dois
+  const NOME_ANTIGO = 'destruicao final';
+  const parte = (n) => lista.find((x) => x.saga === 'Destruição Final' && x.ordem === n);
+  const ehAntigo = (i) => normalizar(i.titulo) === NOME_ANTIGO;
+  const criarDois = () => criarItem({ ...paraItem(parte(2), GA.PLATAFORMAS.filmes, [], 'lista'), id: ID_DOIS, criadoEm: '2026-12-26T00:00:00.000Z' });
+  const acharParte = (itens, x) => itens.find((i) => !ehAntigo(i) && (i.catalogo === x.id || x.nomes.some((n) => normalizar(n) === normalizar(i.titulo))));
+  /** Renomeia o item que já existe e completa só o que está vazio. Devolve true se renomeou. */
+  function renomearUm(itens) {
+    let um = acharParte(itens, parte(1));
+    const antigo = !um && itens.find(ehAntigo);
+    if (antigo) { um = antigo; um.titulo = parte(1).titulo; }
+    if (um) Object.assign(um, completar(um, parte(1), GA.PLATAFORMAS.filmes));
+    return !!antigo;
+  }
+  /** Uma vez só por roleta. Não remove nada, e quem apagar o 2 depois não o vê voltar. Devolve true se a lista mudou. */
+  function acertarJuntos(estado) {
+    const { itens, config } = estado.roletas.juntos;
+    if (config[MARCA_JUNTOS]) return false;
+    config[MARCA_JUNTOS] = true;
+    if (!itens.length) return false; // lista esvaziada de propósito
+    const renomeou = renomearUm(itens);
+    const dois = itens.find((i) => i.id === ID_DOIS) || acharParte(itens, parte(2));
+    if (dois) { Object.assign(dois, completar(dois, parte(2), GA.PLATAFORMAS.filmes)); return renomeou; }
+    itens.splice(itens.indexOf(acharParte(itens, parte(1))) + 1, 0, criarDois());
+    return true;
+  }
+  /** O 2 como a correção o criou, sem nenhuma mudança da pessoa? */
+  function doisIntocado(item) {
+    const novo = criarDois();
+    const campos = new Set([...Object.keys(novo), ...Object.keys(item)]);
+    campos.delete('quem');
+    for (const k of ['nota', 'comentario']) if (!(k in item)) campos.delete(k); // na roleta compartilhada vão à parte
+    return [...campos].every((k) => JSON.stringify(item[k]) === JSON.stringify(novo[k]));
+  }
+
   const doItem = (item) => porId.get(item.catalogo) || null;
 
   /* ---------- Gosto ---------- */
@@ -319,7 +358,7 @@
   }
 
   GA.ideias = {
-    buscar, exato, reconhecer, tiposDe, completar, classificarInicial, paraItem, doItem, gosto, conhecidos, disponivel, sugerir, surpresa,
+    buscar, exato, reconhecer, tiposDe, completar, classificarInicial, acertarJuntos, renomearUm, doisIntocado, ID_DOIS, paraItem, doItem, gosto, conhecidos, disponivel, sugerir, surpresa,
     COLECOES, daColecao, MODELOS, CLIMAS: Object.keys(CLIMAS), sugerirNome
   };
 })();

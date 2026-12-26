@@ -3,8 +3,8 @@
      tipo     f filme, s série, j jogo, t jogo de tabuleiro
      duração  t minutos de uma partida típica; f minutos; s minutos por episódio; j horas da história principal, aproximadas
      onde     f/s N Netflix, P Prime Video, H HBO Max, D Disney+ — só quando a obra é do próprio serviço ou do estúdio dono dele, porque o resto
-              muda de casa todo mês. Nos 39 da lista inicial vale a curadoria do Patrick (testes/curadoria-juntos.json, foto de 26/12/2026). j X Xbox, S PC/Steam, Y PlayStation. É sempre "provável, conferir".
-     extras   o:nome original ou apelido (repete com +)  g:Saga#ordem  c:coleções  pt (falado em português)
+              muda de casa todo mês. Nos 40 da lista inicial vale a curadoria do Patrick (testes/curadoria-juntos.json, foto de 26/12/2026). j X Xbox, S PC/Steam, Y PlayStation. É sempre "provável, conferir".
+     extras   o:nome original ou apelido (repete com +)  g:Saga#ordem  id:o id de antes, se o título mudou  c:coleções  pt (falado em português)
      só em t  p:mínimo-máximo#melhor com (4- é "4 ou mais")  w:leve, medio ou pesado  i:idade  d:faixa de minutos
               Jogadores, duração e idade comparados com o Wikidata e com as caixas das edições brasileiras onde há registro (26/12/2026);
               a complexidade é da curadoria. Sem ano, duração ou idade: não havia dado seguro, então fica vazio em vez de chutado.
@@ -41,7 +41,8 @@ f|Karatê Kid: Lendas|2025|Ação, Drama, Aventura|94|P|Kung fu, karatê e dois 
 f|O Bad Boy e Eu|2024|Romance, Drama|99|P|Líder de torcida, jogador e uma aposta.|o:The Bad Boy and Me
 f|Duna: Parte 1|2021|Ficção científica, Aventura, Drama|155|P|Deserto, política e uma tela que pede para ser grande.|o:Dune+Duna;g:Duna#1
 f|Duna: Parte 2|2024|Ficção científica, Aventura, Ação|166|P|A parte dos vermes gigantes. Melhor ainda que a primeira.|o:Dune: Part Two;g:Duna#2
-f|Destruição Final: O Último Refúgio|2020|Ação, Suspense, Drama|119|P|Um cometa, uma família e o relógio correndo.|o:Greenland+Destruição Final
+f|Destruição Final 1|2020|Ação, Suspense, Drama|119|P|Um cometa, uma família e o relógio correndo.|o:Destruição Final: O Último Refúgio+Greenland+Destruição Final;g:Destruição Final#1;id:f-destruicao-final-o-ultimo-refugio-2020
+f|Destruição Final 2|2026|Ação, Suspense, Drama|98|P|Saíram do abrigo. Agora falta achar onde viver.|o:Greenland 2: Migration+Greenland 2+Destruição Final 2: Migração;g:Destruição Final#2
 f|Anora|2024|Drama, Comédia, Romance|139|N|Conto de fadas que desanda em uma madrugada caótica.|
 f|Resident Evil: O Hóspede Maldito|2002|Terror, Ação|100||Laboratório subterrâneo, zumbis e a sala dos lasers.|g:Resident Evil (filmes)#1
 f|Resident Evil 2: Apocalipse|2004|Terror, Ação|94||Agora é a cidade inteira.|o:Resident Evil: Apocalypse;g:Resident Evil (filmes)#2
@@ -380,6 +381,7 @@ t|Brass: Birmingham|2018|Estratégia|90||Carvão, ferro e cerveja na revolução
       const v = e.slice(2);
       if (e.startsWith('o:')) x.nomes.push(...v.split('+'));
       else if (e.startsWith('g:')) { const [saga, ordem] = v.split('#'); x.saga = saga; x.ordem = Number(ordem); }
+      else if (e.startsWith('id:')) x.id = e.slice(3);
       else if (e.startsWith('c:')) x.colecoes = v.split(',');
       else if (e.startsWith('p:')) {
         const [faixa, melhor] = v.split('#');

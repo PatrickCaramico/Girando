@@ -73,8 +73,18 @@ GA.PLATAFORMAS = {
   livre: ['Em casa', 'Na rua', 'Entrega', 'Outro']
 };
 
-// Lista inicial da roleta Juntos. Só é usada na primeira abertura.
+// Lista inicial da roleta Juntos: a lista oficial do Patrick, 40 filmes. Só é usada na primeira abertura;
+// quem já tinha dados recebe a correção do Destruição Final em acertarJuntos (ideias.js).
 GA.LISTA_INICIAL = `
+Paixão Sufocante
+Karatê Kid: Lendas
+O Bad Boy e Eu
+Duna: Parte 1 (Prime Video)
+Duna: Parte 2 (Prime Video)
+Destruição Final 1 (Prime Video)
+Destruição Final 2 (Prime Video)
+Anora (Netflix)
+Boulevard (Netflix)
 Um Verdadeiro Cavalheiro
 Cinzas (Netflix)
 Todo Tempo Que Temos (Prime Video)
@@ -106,14 +116,6 @@ Ricky Stanicky (Prime Video)
 Atraídos pelo Destino (Prime Video)
 A Hipótese do Amor (Prime Video)
 De Férias com Você (Netflix)
-Paixão Sufocante
-Karatê Kid: Lendas
-O Bad Boy e Eu
-Duna: Parte 1 (Prime Video)
-Duna: Parte 2 (Prime Video)
-Destruição Final
-Anora (Netflix)
-Boulevard (Netflix)
 `;
 
 // Exemplos opcionais ("Carregar exemplos"). Duração: minutos em filmes, horas em jogos.

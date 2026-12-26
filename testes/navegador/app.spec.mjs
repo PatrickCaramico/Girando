@@ -82,8 +82,8 @@ test('cópia do dia aparece em Configurações e volta em dois toques', async ({
   await page.evaluate(() => GA.app.JANELAS.ajustes());
   await page.locator('[data-copia="2020-01-01"]').click();
   await page.locator('#conf-ok').click();
-  await expect.poll(async () => (await itens(page)).length).toBe(39);
-  expect(await page.evaluate(async () => (await GA.copias.listar())[0].itens)).toBe(19);
+  await expect.poll(async () => (await itens(page)).length).toBe(40);
+  expect(await page.evaluate(async () => (await GA.copias.listar())[0].itens)).toBe(20);
 });
 
 test('novidades aparecem uma vez para quem já usava', async ({ page }) => {
@@ -100,7 +100,31 @@ test('versão antiga abre com a mesma política e volta', async ({ page }) => {
   await abrir(page);
   await abrir(page, 'versoes/2.2.3/');
   await expect(page.getByText('Você está na versão 2.2.3')).toBeVisible();
-  expect((await itens(page)).length).toBe(39);
+  expect((await itens(page)).length).toBe(40);
   await page.getByRole('button', { name: 'Voltar para a mais nova' }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.versao).catch(() => '')).toBe('2.2.4');
+});
+
+test('quem vem da 2.2.3 recebe Destruição Final 1 e 2 uma vez só', async ({ page }) => {
+  const finais = () => page.evaluate(() => GA.app.estado.roletas.juntos.itens.filter((i) => i.titulo.startsWith('Destrui')).map((i) => [i.titulo, i.plataforma, i.nota]));
+  await abrir(page, 'versoes/2.2.3/');
+  const antigo = await page.evaluate(() => {
+    const { itens } = GA.app.estado.roletas.juntos;
+    itens.find((i) => i.titulo === 'Destruição Final').nota = 4;
+    itens.push(GA.core.criarItem({ titulo: 'Oppenheimer' }));
+    GA.app.mudou();
+    return JSON.stringify(GA.core.criarBackup(GA.app.estado));
+  });
+  await page.waitForTimeout(400);
+  await abrir(page);
+  expect(await finais()).toEqual([['Destruição Final 1', 'Prime Video', 4], ['Destruição Final 2', 'Prime Video', 0]]);
+  expect((await itens(page)).length).toBe(41);
+  await expect(page.getByText('Lista da Juntos atualizada')).toBeVisible();
+  await page.evaluate(() => { const l = GA.app.estado.roletas.juntos.itens; l.splice(l.findIndex((i) => i.titulo === 'Destruição Final 2'), 1); GA.app.mudou(); GA.app.gravar(); });
+  await page.reload();
+  await expect(page.locator('.aba').first()).toBeVisible();
+  expect((await finais()).map((i) => i[0])).toEqual(['Destruição Final 1']);
+  await page.evaluate((b) => GA.app.trocarEstado(GA.core.lerBackup(b).estado, 'ok'), antigo);
+  expect((await finais()).map((i) => i[0])).toEqual(['Destruição Final 1', 'Destruição Final 2']);
+  expect((await itens(page)).length).toBe(41);
 });

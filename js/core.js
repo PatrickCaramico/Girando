@@ -429,8 +429,12 @@
     return d;
   }
 
+  /** Marca de que a Juntos já tem o Destruição Final 1 e 2. Mora na roleta, para seguir com ela no backup e na nuvem. */
+  const MARCA_JUNTOS = 'destruicaoFinal2';
+
   function estadoInicial() {
     const e = limparEstado({});
+    e.roletas.juntos.config[MARCA_JUNTOS] = true;
     e.roletas.juntos.itens = lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map((i) => criarItem(i));
     return e;
   }
@@ -485,6 +489,7 @@
   function paraFormato1(estado) {
     const e = JSON.parse(JSON.stringify(estado));
     const originais = Object.keys(GA.ROLETAS);
+    delete e.roletas.juntos.config[MARCA_JUNTOS]; // a versão antiga a descartaria, e isso pareceria uma mudança da pessoa
     return {
       versao: 1,
       aba: originais.includes(e.aba) ? e.aba : 'juntos',
@@ -829,7 +834,7 @@
   }
 
   GA.core = {
-    TAU, VERSAO, CHAVE, LIMITE_HISTORICO, aleatorio, novoId, normalizar, lerTags, criarItem, criarRoleta,
+    TAU, VERSAO, CHAVE, MARCA_JUNTOS, LIMITE_HISTORICO, aleatorio, novoId, normalizar, lerTags, criarItem, criarRoleta,
     limparEstado, estadoInicial, carregar, criarBackup, lerBackup, lerLinha, lerLista, acharDuplicado,
     filtrosVazios, limparFiltros, limparPreset, limparAndamento, esperandoSaga, texto, reconhecerPlataforma, temFiltro, participantes, sortear, fatias, sobPonteiro, rotacaoAlvo, curva, embaralhar,
     corDaFatia, LIMITE_ROLETAS, descrever, ehOriginal, criarDefinicao,

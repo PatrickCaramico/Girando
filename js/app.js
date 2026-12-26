@@ -1064,13 +1064,14 @@
 
   function listaInicial() {
     const e = core.estadoInicial();
-    ideias.classificarInicial(e);
+    ideias.classificarInicial(e, true);
     return e.roletas.juntos.itens;
   }
   function trocarEstado(novo, msg) {
     const antes = estado;
     estado = novo;
-    ideias.classificarInicial(estado); // backups anteriores à 2.2.1
+    ideias.acertarJuntos(estado); // backups anteriores ao Destruição Final 1 e 2
+    ideias.classificarInicial(estado); // e à 2.2.1
     avisar('trocouEstado', antes);
     limparAvisos();
     for (const s of Object.values(sessao)) { s.vetos = []; s.filtros = core.filtrosVazios(); }
@@ -1311,17 +1312,20 @@
   // Conta o tempo de fila a partir de agora para o que entrou antes de o app guardar a data.
   let semData = false;
   for (const r of Object.values(estado.roletas)) for (const i of r.itens) if (!i.criadoEm) { i.criadoEm = new Date().toISOString(); semData = true; }
+  const acertar = !estado.roletas.juntos.config[core.MARCA_JUNTOS];
+  const acertou = ideias.acertarJuntos(estado);
   const original = carga.novo || estado.config.listaClassificada ? null : JSON.stringify(estado.roletas.juntos.itens);
   const primeiraVez = !estado.config.listaClassificada;
-  const classificados = ideias.classificarInicial(estado);
+  const classificados = ideias.classificarInicial(estado, carga.novo);
   desenharTudo();
-  if (primeiraVez || semData || carga.novo || carga.migrado || carga.recuperado) salvar();
+  if (acertar || primeiraVez || semData || carga.novo || carga.migrado || carga.recuperado) salvar();
   if (original && classificados.length) {
     toast(`${plural(classificados.length, 'filme da Juntos ganhou', 'filmes da Juntos ganharam')} gênero e duração. O que você preencheu ficou igual.`, () => {
       const antes = new Map(JSON.parse(original).map((i) => [i.id, i]));
       for (const i of estado.roletas.juntos.itens) { const a = antes.get(i.id); if (a && classificados.some((x) => x.id === i.id)) Object.assign(i, { tags: a.tags, plataforma: a.plataforma, duracao: a.duracao }); }
     });
   }
+  if (acertou) toast('Lista da Juntos atualizada: agora são Destruição Final 1 e 2, os dois no Prime Video.');
   if (carga.recuperado) toast('Os dados salvos estavam ilegíveis. Guardei uma cópia e abri a última versão legível.');
   if (armazem.falso) toast('Este navegador não permite salvar. As mudanças somem ao fechar a página.');
 })();

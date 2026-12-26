@@ -41,7 +41,7 @@ test('sem internet abre inteiro pelo que está guardado', async ({ page, site })
   await site.desligar();
   await page.reload();
   await expect(page.locator('.aba').first()).toBeVisible();
-  expect((await itens(page)).length).toBe(39);
+  expect((await itens(page)).length).toBe(40);
   await page.goto(site.url + 'index.html#ideia');
   await expect(page.locator('#dlg-item')).toBeVisible();
   page.erros.length = 0; // a busca por versão nova, sem servidor, aparece no console do navegador

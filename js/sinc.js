@@ -264,6 +264,9 @@
       const aplicar = [];
       const fundidos = new Set(); // juntados aqui: diferem da nuvem de propósito e ainda precisam subir
       const primeira = !e.desde && !e.pronto;
+      const { MARCA_JUNTOS } = core;
+      const daJuntos = e.tipo === 'cofre' ? 'rol:juntos' : e.rid === 'juntos' ? 'rol' : '';
+      const semMarca = (d) => sem((d && d.config) || {}, MARCA_JUNTOS);
       for (const r of registros.slice().sort((a, b) => a.versao - b.versao)) {
         const k = r.chave;
         if (e.tipo === 'roleta' && /^(aovivo|voto)/.test(k)) continue;
@@ -271,6 +274,19 @@
         const h = r.apagado ? APAGADO : digital(r.dados);
         const p = minha(e, k) ? e.pend[k] : null;
         const tenho = local.has(k);
+        // Só a marca da correção difere: não é conflito. Com a marca aqui, ela sobe; com a marca lá, ela entra.
+        if (k === daJuntos && p && tenho && !r.apagado && p[1] !== h && digital(semMarca(local.get(k))) === digital(semMarca(r.dados))) {
+          e.base[k] = [r.versao, h];
+          if (!local.get(k).config[MARCA_JUNTOS]) { delete e.pend[k]; aplicar.push([k, r.dados]); }
+          continue;
+        }
+        // O Destruição Final 2 que este aparelho criou sozinho e ninguém tocou: vale o que já está na nuvem, inclusive se o apagaram lá.
+        if (tenho && !e.base[k] && GA.ideias && k.startsWith('item:') && k.endsWith(':' + GA.ideias.ID_DOIS) && GA.ideias.doisIntocado(local.get(k))) {
+          e.base[k] = [r.versao, h];
+          delete e.pend[k];
+          aplicar.push([k, r.apagado ? null : r.dados]);
+          continue;
+        }
         if (!p || p[1] === h) { // só a nuvem mudou, ou os dois mudaram igual
           e.base[k] = [r.versao, h];
           delete e.pend[k];
@@ -319,6 +335,12 @@
           const [t, rid] = aplicar[n][0].split(':');
           if (t === 'elo' || (s.elos[rid] && ['rol', 'fila', 'item', 'hist'].includes(t))) aplicar.splice(n, 1);
         }
+      }
+      // A marca da correção da Juntos nunca se perde para uma configuração que veio de um aparelho sem ela.
+      for (const a of aplicar) {
+        if (a[0] !== daJuntos || !a[1] || !estado.roletas.juntos.config[MARCA_JUNTOS] || (a[1].config || {})[MARCA_JUNTOS]) continue;
+        a[1] = { ...a[1], config: { ...a[1].config, [MARCA_JUNTOS]: true } };
+        fundidos.add(a[0]);
       }
       aplicar.sort((a, b) => fase(a[0]) - fase(b[0]));
       for (const [k, d] of aplicar) {
@@ -478,22 +500,36 @@
           ligar(rid, { espaco: r.dados.espaco, pessoa: '', nome: s.nome || 'Eu', papel: 'membro' });
         }
       } else if (modo === 'nuvem') {
-        for (const d of estado.definicoes.slice()) if (!s.elos[d.id]) { aplicarDef(estado, d.id, null); const r = estado.roletas[d.id]; if (r) { r.itens.length = 0; r.historico.length = 0; r.eliminacao = r.duelo = null; } }
+        for (const d of estado.definicoes.slice()) if (!s.elos[d.id]) { aplicarDef(estado, d.id, null); const r = estado.roletas[d.id]; if (r) { r.itens.length = 0; r.historico.length = 0; r.eliminacao = r.duelo = null; delete r.config[core.MARCA_JUNTOS]; } }
         for (const k of ['ideias', 'presets', 'noite', 'entrada']) delete estado[k];
         // Sem pendências: o que sobrou aqui (as três originais vazias) não disputa com a nuvem.
         const m = achatar(e);
         for (const r of registros) if (!r.apagado && m.has(r.chave)) e.base[r.chave] = [0, digital(m.get(r.chave))];
         receber(s.cofre, registros);
+        if (GA.ideias && !s.elos.juntos) GA.ideias.acertarJuntos(estado); // a nuvem pode ser de antes da correção
       } else {
+        const antiga = GA.ideias && !s.elos.juntos && nomeDaNuvem(estado, regs);
         unirIds(estado, regs);
         preencherComOsDois(estado, regs);
         receber(s.cofre, registros);
+        if (antiga) GA.ideias.renomearUm(estado.roletas.juntos.itens);
       }
       e.pronto = true;
       notar(e);
       s.ligado = true;
       guardar(s);
       mudou();
+    }
+
+    /** Nuvem de antes do Destruição Final 1 e 2: usa o nome de lá durante a união, para os dois serem reconhecidos como o mesmo filme. */
+    function nomeDaNuvem(estado, regs) {
+      const rol = regs.get('rol:juntos');
+      if (rol && !rol.apagado && (rol.dados.config || {})[core.MARCA_JUNTOS]) return false;
+      const la = [...regs.values()].find((r) => !r.apagado && r.chave.startsWith('item:juntos:') && core.normalizar(String(r.dados.titulo)) === 'destruicao final');
+      if (!la) return false;
+      const daqui = core.acharDuplicado(estado.roletas.juntos.itens, 'Destruição Final 1');
+      if (daqui) daqui.titulo = la.dados.titulo;
+      return true;
     }
 
     /** O mesmo título digitado nos dois aparelhos é um item só: este aparelho adota a identidade da nuvem. */

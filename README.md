@@ -287,8 +287,10 @@ aparece um lembrete, no máximo a cada duas semanas. Ali mesmo há um medidor do
 - **Duplicar** devolve todos os itens para a fila, sem notas nem histórico.
 - **Restaurar um backup substitui tudo**, como antes. Se houver roletas suas que não estão nele, o aviso diz quais.
 - **Roleta Viva nas disputas:** na eliminação e no melhor de 3, só o vencedor final ganha o efeito do gênero.
-- **Lista inicial classificada uma vez só.** Ao atualizar para a 2.2.1 (ou restaurar um backup mais antigo), os 39 filmes iniciais da Juntos ganham gênero, plataforma e duração
-  onde estava vazio. Se depois você apagar um desses campos, ele continua apagado.
+- **Lista inicial classificada uma vez só.** Ao atualizar para a 2.2.1 (ou restaurar um backup mais antigo), os filmes iniciais da Juntos ganham gênero e duração
+  onde estava vazio. Se depois você apagar um desses campos, ele continua apagado. Os quatro filmes da lista oficial sem plataforma ficam sem.
+- **Destruição Final 1 e 2.** Quem já usava recebe a correção uma vez: o item antigo é renomeado, sem perder nada, e o 2 entra logo depois. A marca mora na roleta,
+  então vale também para backup antigo e sincronização, e quem apagar o 2 não o vê voltar.
 - **O catálogo foi feito à mão.** Ano e duração foram comparados com o Wikidata durante a curadoria; no uso, o app não consulta nada na internet.
 - **Áudio dublado** só é preenchido quando se sabe. Senão fica *Não sei*, e o filtro *Só dublado* deixa o item de fora.
 - **Sessão rápida** é filme de até 90 minutos, episódio de até 30 ou jogo de até 4 horas.

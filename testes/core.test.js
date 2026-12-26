@@ -21,14 +21,14 @@ const roleta = (n, extra) => {
 const ver = (r, f, v) => c.participantes(r, { ...c.filtrosVazios(), ...f }, v || []);
 const hist = (item) => ({ id: c.novoId(), itemId: item.id, titulo: item.titulo, em: new Date().toISOString(), acao: 'aceito' });
 
-test('lista inicial: 39 filmes, plataformas separadas', () => {
+test('lista inicial: 40 filmes, plataformas separadas', () => {
   const e = c.estadoInicial();
   const l = e.roletas.juntos.itens;
-  assert.equal(l.length, 39);
+  assert.equal(l.length, 40);
   assert.ok(l.every((i) => !/[()]/.test(i.titulo)));
   assert.equal(l.find((i) => i.titulo === 'Resident Evil').plataforma, 'HBO Max');
   assert.deepEqual(l.filter((i) => !i.plataforma).map((i) => i.titulo),
-    ['Um Verdadeiro Cavalheiro', 'Paixão Sufocante', 'Karatê Kid: Lendas', 'O Bad Boy e Eu', 'Destruição Final']);
+    ['Paixão Sufocante', 'Karatê Kid: Lendas', 'O Bad Boy e Eu', 'Um Verdadeiro Cavalheiro']);
   assert.equal(e.roletas.solo.itens.length + e.roletas.jogos.itens.length, 0);
 });
 
@@ -145,7 +145,7 @@ test('backup: ida e volta, e recusa de arquivos errados', () => {
   const e = c.estadoInicial();
   e.roletas.jogos.itens.push(c.criarItem({ titulo: '<b>"Olá"</b> & ção', nota: 4, feitoEm: '2026-01-02T12:00:00Z' }));
   const b = c.lerBackup(JSON.stringify(c.criarBackup(e)));
-  assert.ok(b.ok); assert.deepEqual(b.estado, e); assert.equal(b.total, 40);
+  assert.ok(b.ok); assert.deepEqual(b.estado, e); assert.equal(b.total, 41);
   for (const ruim of ['', 'oi', 'null', '[]', '{}', '{"app":"gira-ai"}', '{"app":"gira-ai","dados":{"versao":99,"roletas":{}}}']) {
     assert.equal(c.lerBackup(ruim).ok, false, ruim);
   }
@@ -227,7 +227,7 @@ test('migração da 1.0/2.0: nada se perde e a chave antiga fica intacta', () =>
   const { estado, novo, migrado } = c.carregar(a);
   assert.deepEqual([novo, migrado, estado.versao], [false, true, 2]);
   assert.deepEqual(estado.definicoes.map((d) => [d.id, d.nome, d.tipo]), [['juntos', 'Juntos', 'filmes'], ['solo', 'Só Eu', 'filmes'], ['jogos', 'Jogos', 'jogos']]);
-  assert.equal(estado.roletas.juntos.itens.length, 39);
+  assert.equal(estado.roletas.juntos.itens.length, 40);
   assert.equal(estado.roletas.juntos.itens[0].nota, 5);
   assert.equal(estado.roletas.juntos.historico.length, 1);
   assert.equal(estado.roletas.jogos.itens[0].titulo, 'Hades');
@@ -272,7 +272,7 @@ test('roletas personalizadas: criar, duplicar, excluir, desfazer e limite', () =
 
 test('backup antigo abre e campos desconhecidos sobrevivem', () => {
   const b = c.lerBackup(JSON.stringify({ app: 'gira-ai', versao: 1, dados: estadoAntigo() }));
-  assert.ok(b.ok); assert.equal(b.total, 40); assert.equal(b.ignorados, 0); assert.equal(b.estado.definicoes.length, 3);
+  assert.ok(b.ok); assert.equal(b.total, 41); assert.equal(b.ignorados, 0); assert.equal(b.estado.definicoes.length, 3);
   const e = JSON.parse(JSON.stringify(c.estadoInicial()));
   e.futuro = { a: 1 }; e.config.futuro = 2; e.definicoes[0].futuro = 3; e.roletas.juntos.futuro = 4;
   e.roletas.juntos.config.futuro = 5; e.roletas.juntos.itens[0].futuro = 6;
@@ -436,7 +436,7 @@ test('ida à 1.0 e à 2.0 e volta: a roleta personalizada continua lá', () => {
     const velha = coreDa(versao);
     const la = velha.carregar(a);
     assert.equal(la.novo, false);
-    assert.equal(la.estado.roletas.juntos.itens.length, 39);
+    assert.equal(la.estado.roletas.juntos.itens.length, 40);
     assert.equal(la.estado.roletas.juntos.itens[0].nota, 5);
     a.setItem(velha.CHAVE, JSON.stringify(la.estado)); // abrir e salvar sem mudar nada
     assert.equal(c.visitaMudou(a), false);
@@ -446,14 +446,14 @@ test('ida à 1.0 e à 2.0 e volta: a roleta personalizada continua lá', () => {
     assert.equal(a.getItem(c.CHAVE), daqui, 'a versão antiga não toca nos dados novos');
     const volta = c.carregar(a).estado;
     assert.equal(volta.roletas[d.id].itens[0].titulo, 'O Iluminado');
-    assert.equal(volta.roletas.juntos.itens.length, 39);
+    assert.equal(volta.roletas.juntos.itens.length, 40);
     assert.deepEqual(c.lerCopia(a).estado, volta);
 
     assert.equal(c.visitaMudou(a), true);
     c.prepararVisita(a, volta, true); // continuar de onde parou
-    assert.equal(velha.carregar(a).estado.roletas.juntos.itens.length, 38);
-    c.prepararVisita(a, volta, false); // começar de novo
     assert.equal(velha.carregar(a).estado.roletas.juntos.itens.length, 39);
+    c.prepararVisita(a, volta, false); // começar de novo
+    assert.equal(velha.carregar(a).estado.roletas.juntos.itens.length, 40);
   }
 });
 
@@ -508,7 +508,7 @@ test('dados da 1.0 abrem na 2.0 e duelo inválido é descartado', () => {
   delete e.roletas.juntos.duelo;
   const limpo = c.limparEstado(e);
   assert.equal(limpo.roletas.juntos.duelo, null);
-  assert.equal(limpo.roletas.juntos.itens.length, 39);
+  assert.equal(limpo.roletas.juntos.itens.length, 40);
   const id = e.roletas.juntos.itens[0].id;
   for (const d of [{ ids: [id, id], placar: [0, 0] }, { ids: [id, 'x'], placar: [0, 0] }, { ids: 3 }]) {
     e.roletas.juntos.duelo = d;

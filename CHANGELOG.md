@@ -6,6 +6,9 @@
 - **Abre muito mais rápido.** Da segunda visita em diante o app abre pelo que está guardado no aparelho e baixa a versão nova por trás. O que vai para o ar é um pacote minificado; o código do repositório continua legível.
 - **Cópias automáticas:** uma por dia em que algo mudou, as últimas 7, com *Restaurar* em *Configurações*.
 - **Lembrete de backup**, no máximo a cada duas semanas, quando faz mais de um mês do último e as listas mudaram. Um medidor mostra o espaço usado e avisa antes de encher.
+- **Lista da Juntos atualizada:** Destruição Final vira 1 e 2, os dois no Prime Video. Quem já usa recebe a correção uma vez, sem perder nota, histórico nem outros filmes. O 2 espera o 1 ser assistido.
+  Nada ficou pendente de conferência: a duração do 2 (98 min) é a do Wikidata e do IMDb; o Prime Video mostra 97 e o AdoroCinema, 99.
+- **Lista inicial com 40 filmes.** Os quatro sem plataforma definida entram sem nenhuma. Nela, Duna: Parte 2 também espera a Parte 1.
 - **Listas grandes leves:** só as linhas que mudaram são redesenhadas, e toques seguidos viram uma gravação só.
 - **Novidades em três telas** na primeira abertura depois de atualizar, e sempre em *Versões*.
 - **Mais seguro no Netlify:** o pacote traz uma política de conteúdo e outros cabeçalhos de proteção.
