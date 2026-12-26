@@ -7,7 +7,8 @@ globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
     "mudancas": [
       "Botão de sol e lua no topo para trocar o tema",
       "Letras pretas no tema claro",
-      "Ao filtrar um gênero, as fatias ficam todas da mesma cor"
+      "Ao filtrar um gênero, as fatias ficam todas da mesma cor",
+      "Novo tipo de roleta: Séries"
     ]
   },
   {

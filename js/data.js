@@ -12,6 +12,14 @@ GA.TIPOS = {
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'de filme', generos: 'Gêneros mais vistos',
     vazio: 'Coloque aqui o que você quer ver.'
   },
+  // Séries são gravadas como filmes + subtipo: usam as mesmas plataformas e gêneros, e a 2.1.0, que não as conhece, não estraga nada.
+  series: {
+    comoTipo: 'filmes',
+    nomeTipo: 'Séries', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistida',
+    onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'em um episódio de cada', generos: 'Gêneros mais vistos',
+    pergunta: 'Que série vamos ver hoje?', convite: 'A roleta decidiu! Hoje a série é:',
+    vazio: 'Coloque aqui as séries que você quer ver.'
+  },
   jogos: {
     nomeTipo: 'Jogos', feito: 'jogado', feitos: 'Jogados', marcar: 'Marcar como jogado',
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'jogando', generos: 'Gêneros mais jogados',
@@ -116,6 +124,14 @@ GA.EXEMPLOS = {
     { titulo: 'Corra!', tags: ['Terror', 'Suspense'], duracao: 104 },
     { titulo: 'Ilha do Medo', tags: ['Suspense'], duracao: 138 },
     { titulo: 'O Grande Hotel Budapeste', tags: ['Comédia'], duracao: 99 }
+  ],
+  series: [
+    { titulo: 'Stranger Things', plataforma: 'Netflix', tags: ['Ficção científica', 'Terror'], duracao: 55 },
+    { titulo: 'Dark', plataforma: 'Netflix', tags: ['Suspense', 'Ficção científica'], duracao: 55 },
+    { titulo: 'The Last of Us', plataforma: 'HBO Max', tags: ['Drama', 'Aventura'], duracao: 55 },
+    { titulo: 'Friends', plataforma: 'HBO Max', tags: ['Comédia', 'Romance'], duracao: 22 },
+    { titulo: 'The Boys', plataforma: 'Prime Video', tags: ['Ação'], duracao: 60 },
+    { titulo: 'The Mandalorian', plataforma: 'Disney+', tags: ['Aventura', 'Ficção científica'], duracao: 40 }
   ],
   jogos: [
     { titulo: 'Hades', plataforma: 'PC/Steam', tags: ['Roguelike', 'Ação'], duracao: 22 },

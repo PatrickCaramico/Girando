@@ -236,6 +236,7 @@
   function desenharFiltros() {
     const f = ses().filtros;
     const jogos = info().tipo === 'jogos';
+    const series = info().subtipo === 'series';
     const base = rol().itens.filter((i) => i.ativo && (f.incluirFeitos || !i.feitoEm));
     const contar = new Map();
     const tags = new Map();
@@ -263,6 +264,7 @@
       : '<p>Edite os itens e informe os gêneros para filtrar por aqui.</p>');
 
     const opcoes = jogos ? [[5, 'Até 5 h'], [10, 'Até 10 h'], [20, 'Até 20 h'], [40, 'Até 40 h']]
+      : series ? [[25, 'Até 25 min'], [45, 'Até 45 min'], [60, 'Até 1h'], [90, 'Até 1h30']]
       : [[90, 'Até 1h30'], [120, 'Até 2h'], [150, 'Até 2h30'], [180, 'Até 3h']];
     $('filtro-duracao').innerHTML = '<option value="">Qualquer duração</option>' +
       opcoes.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
@@ -390,7 +392,7 @@
     vazio.hidden = !!itens.length;
     if (!itens.length) {
       if (!r.itens.length) {
-        const desenho = { jogos: 'jogo', filmes: 'filme', livre: 'estrela' }[info().tipo];
+        const desenho = { jogos: 'jogo', filmes: 'filme', series: 'tv', livre: 'estrela' }[info().subtipo || info().tipo];
         vazio.innerHTML = `<svg aria-hidden="true"><use href="#i-${desenho}"/></svg><strong>Lista vazia, por enquanto</strong><p>Escreva um título ali em cima, cole vários de uma vez ou veja como fica com alguns exemplos.</p><button class="btn" type="button" data-acao="exemplos">${estado.aba === 'juntos' ? 'Carregar lista inicial' : 'Carregar exemplos'}</button>`;
       } else if (v.busca || v.plataforma !== '*') {
         vazio.innerHTML = '<strong>Nada encontrado</strong><p>Tente outro nome ou plataforma.</p><button class="btn mini" type="button" data-acao="limpar-busca">Limpar busca</button>';
@@ -480,7 +482,7 @@
     const saiu = modo === 'saiu';
     const parcial = saiu || modo === 'rodada'; // a disputa continua
     const final = modo === 'final';
-    $('res-olho').textContent = olho || (info().tipo === 'jogos' ? 'Hoje a gente joga' : 'Hoje tem sessão de');
+    $('res-olho').textContent = olho || (info().tipo === 'jogos' ? 'Hoje a gente joga' : info().subtipo === 'series' ? 'Hoje tem episódio de' : 'Hoje tem sessão de');
     $('res-titulo').textContent = item.titulo;
     $('res-titulo').classList.toggle('longo', item.titulo.length > 60);
     const genero = generos.principal(item);
@@ -755,7 +757,7 @@
     const jogos = info().tipo === 'jogos';
     $('item-cabeca').textContent = item ? 'Editar item' : `Adicionar em ${info().nome}`;
     $('item-salvar').textContent = item ? 'Salvar' : 'Adicionar';
-    $('item-rotulo-duracao').textContent = jogos ? 'Horas estimadas' : 'Duração em minutos';
+    $('item-rotulo-duracao').textContent = jogos ? 'Horas estimadas' : info().subtipo === 'series' ? 'Minutos por episódio' : 'Duração em minutos';
     const c = fItem.elements;
     const atual = item ? item.plataforma : '';
     const ops = plataformas().slice();
@@ -1161,7 +1163,7 @@
     abrir('dlg-ajustes');
   }
   function desenharPlataformas() {
-    $('plataformas-cabeca').textContent = { filmes: 'Plataformas de filmes', jogos: 'Plataformas de jogos', livre: 'Locais das roletas livres' }[info().tipo];
+    $('plataformas-cabeca').textContent = { filmes: 'Plataformas de filmes e séries', jogos: 'Plataformas de jogos', livre: 'Locais das roletas livres' }[info().tipo];
     $('cfg-plataformas').innerHTML = plataformas().map((p, i) =>
       `<span class="chip">${esc(p)}<button class="icone" type="button" data-tirar="${i}" aria-label="Tirar ${esc(p)} das sugestões">${icone('fechar')}</button></span>`).join('');
   }
@@ -1309,7 +1311,7 @@
     'limpar-busca': () => { Object.assign(vis(), { busca: '', plataforma: '*' }); desenharLista(); },
     exemplos: () => adicionar(estado.aba === 'juntos'
       ? core.estadoInicial().roletas.juntos.itens
-      : GA.EXEMPLOS[info().tipo].map((x) => core.criarItem({ ...x, exemplo: true }))),
+      : GA.EXEMPLOS[info().subtipo || info().tipo].map((x) => core.criarItem({ ...x, exemplo: true }))),
     'apagar-exemplos': () => excluir(rol().itens.filter((i) => i.exemplo).map((i) => i.id), 'Exemplos apagados'),
     'limpar-historico': () => {
       const r = rol();

@@ -68,7 +68,8 @@ Bom saber:
 ## Criar as suas roletas
 
 1. Toque em *+ Nova roleta*, ao lado das abas (no celular, só o *+*).
-2. Dê um nome e escolha o tipo: *Filmes*, *Jogos* ou *Livre* (restaurantes, passeios, tarefas). Subtítulo e ícone são opcionais.
+2. Dê um nome e escolha o tipo: *Filmes*, *Séries* (duração por episódio), *Jogos* ou
+   *Livre* (restaurantes, passeios, tarefas). Subtítulo e ícone são opcionais.
 
 Cada roleta tem lista, histórico, notas, filtros e estatísticas próprios, e todas entram no backup. O limite é 12.
 Para renomear, trocar a cor, duplicar ou excluir, abra a roleta e toque em *Roleta*, no topo da lista.
@@ -164,6 +165,7 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **`Título (2021)`**: quatro números entre parênteses são ano e ficam no título.
 - **Configurações**: giro, não repetir e fatias são de cada roleta; som e confete valem para todas.
 - **O tipo da roleta não muda depois de criada**, porque trocaria o sentido das durações (minutos ou horas).
+- **Séries usam as plataformas e os gêneros dos filmes.** Quem abre a versão 2.1.0 vê essas roletas como de filmes; ao voltar, são de séries.
 - **Duplicar** devolve todos os itens para a fila, sem notas nem histórico.
 - **Restaurar um backup substitui tudo**, como antes. Se houver roletas suas que não estão nele, o aviso diz quais.
 - **Roleta Viva nas disputas:** na eliminação e no melhor de 3, só o vencedor final ganha o efeito do gênero.

@@ -326,6 +326,29 @@ function coreDa(versao) {
   return vm.runInContext('GA.core', g);
 }
 
+test('tipo Séries: textos próprios e ida e volta pela 2.1.0 sem virar outro tipo', () => {
+  const e = c.limparEstado({});
+  const d = c.adicionarRoleta(e, { nome: 'Maratona', tipo: 'series', cor: 'rosa' });
+  e.roletas[d.id].itens.push(c.criarItem({ titulo: 'Dark', plataforma: 'Netflix', duracao: 55 }));
+  assert.deepEqual([d.tipo, d.subtipo, c.descrever(d).nomeTipo], ['filmes', 'series', 'Séries']);
+  assert.match(c.linkWhatsApp(e.roletas[d.id].itens[0], c.descrever(d)), /s%C3%A9rie/);
+  const copia = c.duplicarRoleta(e, d.id, 'Cópia');
+  assert.equal(copia.subtipo, 'series');
+  assert.equal(c.criarDefinicao({ ...d, nome: 'Outro nome' }).subtipo, 'series');
+  assert.equal(c.criarDefinicao({ id: 'juntos', tipo: 'series' }).subtipo, '');
+  assert.equal(c.criarDefinicao({ nome: 'x', subtipo: '__proto__', tipo: 'jogos' }).tipo, 'jogos');
+  assert.deepEqual(c.lerBackup(JSON.stringify(c.criarBackup(e))).estado.definicoes, e.definicoes);
+
+  const velha = vm.createContext({ crypto });
+  for (const f of ['data.js', 'cores.js', 'core.js']) vm.runInContext(ler(`versoes/2.1.0/js/${f}`), velha);
+  velha.cru = JSON.stringify(e);
+  const la = JSON.parse(vm.runInContext('JSON.stringify(GA.core.limparEstado(JSON.parse(cru)))', velha));
+  assert.equal(la.definicoes[3].tipo, 'filmes'); // lá aparece como filmes
+  const volta = c.limparEstado(la);
+  assert.deepEqual(volta.definicoes, e.definicoes);
+  assert.equal(volta.roletas[d.id].itens[0].titulo, 'Dark');
+});
+
 test('ida à 1.0 e à 2.0 e volta: a roleta personalizada continua lá', () => {
   for (const versao of ['1.0.0', '2.0.0']) {
     const a = armazem({ 'giraai:v1': JSON.stringify(estadoAntigo()) });

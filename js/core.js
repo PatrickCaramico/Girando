@@ -184,11 +184,14 @@
 
   function criarDefinicao(b) {
     const base = ehOriginal(b.id) ? GA.ROLETAS[b.id] : null;
+    const pedido = [b.subtipo, b.tipo].find((x) => typeof x === 'string' && Object.hasOwn(GA.TIPOS, x)) || 'livre';
+    const como = GA.TIPOS[pedido].comoTipo;
     return comExtras(b, {
       id: base || (typeof b.id === 'string' && /^r-[a-z0-9]{6,40}$/.test(b.id)) ? b.id : novoIdRoleta(),
       nome: texto(b.nome, 40) || (base ? base.nome : 'Roleta sem nome'),
       sub: typeof b.sub === 'string' ? texto(b.sub, 40) : (base ? base.sub : ''),
-      tipo: base ? base.tipo : (Object.hasOwn(GA.TIPOS, b.tipo) ? b.tipo : 'livre'),
+      tipo: base ? base.tipo : (como || pedido),
+      subtipo: !base && como ? pedido : '',
       cor: Object.hasOwn(GA.cores.CORES, b.cor) ? b.cor : (base ? base.cor : 'roxo'),
       icone: Object.hasOwn(GA.ICONES, b.icone) ? b.icone : ''
     });
@@ -197,9 +200,9 @@
   /** Textos completos de uma roleta: os do tipo, os próprios das originais e o que a pessoa mudou. */
   function descrever(def) {
     return {
-      ...GA.TIPOS[def.tipo],
       pergunta: `${def.nome}: o que vai ser hoje?`,
       convite: `A roleta ${def.nome} decidiu! Hoje é dia de:`,
+      ...GA.TIPOS[def.subtipo || def.tipo],
       ...(ehOriginal(def.id) ? GA.ROLETAS[def.id] : {}),
       ...def,
       original: ehOriginal(def.id)

@@ -5,6 +5,7 @@
 - **Botão de tema** no topo: sol para o pastel, lua para o neon.
 - **Letras pretas** no tema claro, inclusive nas fatias.
 - **Filtro de gênero em um tom só:** todas as fatias ficam com a mesma cor, e os botões de filtro também.
+- **Tipo Séries** ao criar uma roleta, com duração por episódio.
 
 ## 2.1.0 — 26/12/2026
 
