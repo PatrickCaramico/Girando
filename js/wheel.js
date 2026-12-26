@@ -69,23 +69,40 @@
         g.fillStyle = this.claro ? '#F7EBF6' : '#12162B'; g.fill();
         return;
       }
+      const divide = n > 1 && n <= 120;
+      const traco = (n > 60 ? 0.6 : this.claro ? 2 : 1.5) * Math.max(1, lado / 700);
+      const apagar = (i) => { g.globalAlpha = this.destaque >= 0 && this.destaque !== i ? 0.28 : 1; };
       this.fatias.forEach((f, i) => {
         const cor = this.cores[i];
-        g.globalAlpha = this.destaque >= 0 && this.destaque !== i ? 0.28 : 1;
+        apagar(i);
         g.beginPath();
         if (n > 1) g.moveTo(0, 0);
         g.arc(0, 0, R, f.ini, f.fim);
         g.closePath();
         g.fillStyle = cor;
         g.fill();
-        if (n > 1 && n <= 120) {
+        if (divide) {
           // Entre fatias pretas, no neon, só uma linha clara aparece.
           g.strokeStyle = this.claro ? 'rgba(255,255,255,.95)' : cor === '#000000' ? 'rgba(238,240,255,.4)' : 'rgba(7,8,18,.6)';
-          g.lineWidth = (n > 60 ? 0.6 : this.claro ? 2 : 1.5) * Math.max(1, lado / 700);
+          g.lineWidth = traco;
           g.stroke();
         }
-        this.escrever(f, cor, R, lado, this.letras[i]);
       });
+      // Vizinhas da mesma cor (Romance, ou um gênero filtrado) não podem virar uma fatia só: a linha entre elas é mais forte.
+      if (divide) {
+        this.fatias.forEach((f, i) => {
+          const cor = this.cores[i];
+          if (cor !== this.cores[(i + 1) % n]) return;
+          g.globalAlpha = this.destaque >= 0 ? 0.28 : 1;
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(R * Math.cos(f.fim), R * Math.sin(f.fim));
+          g.strokeStyle = this.claro ? '#FFFFFF' : cor === '#000000' ? 'rgba(238,240,255,.6)' : 'rgba(7,8,18,.9)';
+          g.lineWidth = traco * 1.8;
+          g.stroke();
+        });
+      }
+      this.fatias.forEach((f, i) => { apagar(i); this.escrever(f, this.cores[i], R, lado, this.letras[i]); });
       g.globalAlpha = 1;
 
       // Sombra só junto ao cubo e à borda: dá volume sem tirar contraste do texto.

@@ -320,6 +320,28 @@ test('cor do gênero: determinística, legível e sem fundir vizinhas', () => {
   assert.deepEqual(g.resumo([item(''), item('FPS'), item('Tiro'), item('Drama')]).map((x) => [x.nome, x.n]), [['Tiro', 2], ['Drama', 1], ['', 1]]);
 });
 
+test('Romance tem um rosa só: vizinhas iguais nos dois temas, e os outros gêneros continuam alternando', () => {
+  const { generos: g, cores } = GA;
+  const { paleta } = cores.destaque('roxo');
+  const item = (...tags) => c.criarItem({ titulo: 'a', tags });
+  for (const tema of ['neon', 'pastel']) {
+    const op = { tema, porGenero: true, paleta };
+    const rosa = g.cor('Romance', tema);
+    for (const n of [1, 2, 3, 5, 8]) {
+      const nomes = ['Romance', 'romântico', 'Comédia romântica'];
+      const cs = g.coresDasFatias(Array.from({ length: n }, (_, i) => item(nomes[i % 3], 'Drama')), op);
+      assert.deepEqual(new Set(cs), new Set([rosa]), `${tema} n=${n}`);
+    }
+    // Na emenda da última com a primeira também, e o vizinho de outro gênero não perde a alternância.
+    const cs = g.coresDasFatias([item('Romance'), item('Drama'), item('Drama'), item('Romance'), item('Romance')], op);
+    assert.deepEqual([cs[0], cs[3], cs[4]], [rosa, rosa, rosa]);
+    assert.notEqual(cs[1], cs[2]);
+    const dramas = g.coresDasFatias([item('Drama'), item('Drama'), item('Drama')], op);
+    assert.equal(new Set(dramas).size, 3);
+    assert.deepEqual(new Set(g.coresDasFatias([item('Romance'), item('Drama', 'Romance')], { ...op, filtro: ['romance'] })), new Set([rosa]));
+  }
+});
+
 test('letra por gênero: escolha, contorno quando some e limpeza dos dados', () => {
   const { generos: g, cores } = GA;
   const e = c.limparEstado({ config: { letras: { terror: 'preta', drama: 'azul', romance: 'branca', '': 'preta' } } });

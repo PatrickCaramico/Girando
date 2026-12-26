@@ -79,8 +79,10 @@
   /** Letra escolhida para o gênero de cada fatia; vazio = automática. */
   const letrasDasFatias = (lista, { porGenero, letras, filtro = [] }) => lista.map((i) => (porGenero && letras[chave(tagDaFatia(i, filtro))]) || '');
 
+  const TOM_UNICO = new Set(['romance']); // sempre o mesmo rosa; quem separa as vizinhas é a linha, em wheel.js
+
   /**
-   * Cor de cada fatia. Vizinhas do mesmo gênero alternam a luminosidade, inclusive na emenda da última com a primeira.
+   * Cor de cada fatia. Vizinhas do mesmo gênero (menos Romance) alternam a luminosidade, inclusive na emenda da última com a primeira.
    * Com gêneros filtrados, cada um fica em um tom só, e vale o gênero que passou no filtro, mesmo que não seja o principal.
    */
   function coresDasFatias(lista, { tema, porGenero, paleta, filtro = [] }) {
@@ -90,7 +92,7 @@
     const usada = [];
     return lista.map((item, i) => {
       if (!chaves[i]) return corDaFatia(i, n, paleta);
-      if (filtro.length) return cor(tags[i], tema);
+      if (filtro.length || TOM_UNICO.has(chaves[i])) return cor(tags[i], tema);
       const proibidas = [];
       if (i && chaves[i - 1] === chaves[i]) proibidas.push(usada[i - 1]);
       if (i && i === n - 1 && chaves[0] === chaves[i]) proibidas.push(usada[0]);
