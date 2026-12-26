@@ -36,7 +36,7 @@ Depois abra <http://localhost:8080>.
 2. Arraste a pasta extraída do `vem-girar-*.zip` do lançamento para a página. Ela já vem minificada e com os cabeçalhos de segurança (`_headers`).
 3. Abra o endereço gerado no celular e no PC.
 
-Para atualizar, arraste a pasta de novo em *Deploys*, no mesmo site. Suas listas não são afetadas.
+Para atualizar, arraste a pasta de novo em *Deploys*, no mesmo site. Se o site estiver ligado ao repositório no GitHub, não precisa: o `netlify.toml` cuida de tudo a cada mudança na `main`. Suas listas não são afetadas.
 Quem tiver o link vê o app com a lista inicial, mas nunca as suas mudanças: elas ficam só no seu navegador.
 
 ## Instalar no celular

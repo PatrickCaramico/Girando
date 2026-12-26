@@ -1,0 +1,6 @@
+# Para um site do Netlify ligado a este repositório: monta e publica a pasta publicar/, com os cabeçalhos de segurança.
+[build]
+  command = "npm run publicar"
+  publish = "publicar"
+[build.environment]
+  NODE_VERSION = "24"
