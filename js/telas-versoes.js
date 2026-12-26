@@ -12,6 +12,7 @@
   const peloArquivo = location.protocol === 'file:';
   let versoes = globalThis.GA_VERSOES;
   let destino = null;
+  let registro = null; // do sw.js
 
   function abrirVersoes() {
     $('versoes').innerHTML = versoes.map((v) => {
@@ -104,11 +105,23 @@
     m.rel = 'manifest';
     m.href = 'manifest.json';
     document.head.append(m);
-    navigator.serviceWorker.register('sw.js').catch(() => { /* sem ele o app só não abre offline */ });
+    // Depois de tudo pronto, para não disputar a rede com a abertura. Mexendo no código-fonte no próprio computador ele só atrapalharia.
+    const noCodigo = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !document.documentElement.dataset.pacote;
+    if (!noCodigo) {
+      const registrar = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { registro = r; }, () => { /* sem ele o app só não abre offline */ });
+      if (document.readyState === 'complete') registrar(); else addEventListener('load', registrar);
+    }
+  }
+  /** O sw.js abre o app pelo que está guardado: antes de recarregar, espera a versão nova terminar de chegar. */
+  async function baixarNova() {
+    if (!registro) return;
+    await registro.update();
+    const novo = registro.installing || registro.waiting;
+    if (novo) await new Promise((ok) => { const ver = () => { if (/activated|redundant/.test(novo.state)) ok(); }; novo.addEventListener('statechange', ver); ver(); });
   }
 
   Object.assign(ACOES, {
-    atualizar: () => { salvar(); viagem.ir({ url: raizDoSite || './', texto: `Atualizando para a versão ${viagem.curta(versaoNova)}…` }); },
+    atualizar: () => { salvar(); viagem.ir({ url: raizDoSite || './', antes: Promise.race([baixarNova().catch(() => {}), new Promise((ok) => setTimeout(ok, 15000))]), texto: `Atualizando para a versão ${viagem.curta(versaoNova)}…` }); },
     adiar: () => { versaoNova = ''; $('aviso-versao').hidden = true; },
     'restaurar-copia': restaurarCopia
   });

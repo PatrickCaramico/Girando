@@ -196,3 +196,11 @@ test('campos novos: validados, opcionais e preservados pela 2.1', () => {
   velha.cru = JSON.stringify(l);
   assert.deepEqual(c.limparEstado(JSON.parse(vm.runInContext('JSON.stringify(GA.core.limparEstado(JSON.parse(cru)))', velha))), l);
 });
+
+test('atalho do título exato acha o mesmo que a busca completa', () => {
+  const { ideias, catalogo } = GA;
+  for (const x of catalogo.lista.filter((_, i) => i % 7 === 0)) {
+    const e = ideias.exato(x.titulo, [x.tipo]);
+    if (e) assert.equal(ideias.reconhecer(x.titulo, [x.tipo]).certo, e, x.titulo);
+  }
+});

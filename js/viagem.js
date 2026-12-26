@@ -15,8 +15,8 @@
     return caixa;
   }
 
-  /** Mostra a roleta girando (para trás ao voltar no tempo) e abre `url`. */
-  function ir({ url, texto, voltando }) {
+  /** Mostra a roleta girando (para trás ao voltar no tempo) e abre `url`, depois de `antes` (uma promessa), se houver. */
+  function ir({ url, texto, voltando, antes }) {
     const claro = document.documentElement.dataset.tema === 'pastel';
     const fatias = ['#7B2FD6', '#3EE6F0', '#FF9BD2', '#4DF0A8', '#FFB45C', '#8AB6FF'].map((cor, i) => {
       const p = (a) => `${50 + 44 * Math.cos(a)} ${50 + 44 * Math.sin(a)}`;
@@ -33,9 +33,9 @@
     `<div class="tela" role="status"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${claro ? '#fff' : '#191e3d'}"/>${fatias}<circle cx="50" cy="50" r="10" fill="${claro ? '#fff' : '#070812'}"/></svg><p>${texto}</p></div>`);
     document.body.append(c);
     try { sessionStorage.setItem(MARCA, '1'); } catch (_) { /* só perde a transição */ }
-    setTimeout(() => {
+    Promise.all([new Promise((ok) => setTimeout(ok, reduzido() ? 500 : 1500)), antes]).then(() => {
       if (new URL(url, location.href).href === location.href) location.reload(); else location.href = url;
-    }, reduzido() ? 500 : 1500);
+    });
     // Voltar pelo botão do navegador pode trazer esta página congelada com a tela por cima.
     addEventListener('pageshow', (ev) => { if (ev.persisted) c.remove(); }, { once: true });
   }

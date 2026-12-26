@@ -10,10 +10,14 @@
 
   /* ---------- Busca tolerante ---------- */
   const VAZIAS = new Set(['o', 'a', 'os', 'as', 'de', 'da', 'do', 'das', 'dos', 'e', 'em', 'um', 'uma', 'the', 'of', 'and', 'no', 'na']);
+  const separadas = new Map(); // os nomes do catálogo são comparados a cada letra digitada
   const palavras = (t) => {
+    if (separadas.has(t)) return separadas.get(t);
     const todas = normalizar(t).split(' ').filter(Boolean);
     const fortes = todas.filter((p) => !VAZIAS.has(p));
-    return fortes.length ? fortes : todas;
+    if (separadas.size > 5000) separadas.clear();
+    separadas.set(t, fortes.length ? fortes : todas);
+    return separadas.get(t);
   };
   /** Distância de edição com troca de letras vizinhas; para assim que passa do limite. */
   function distancia(a, b, limite) {
@@ -68,6 +72,13 @@
     }).filter((r) => r.pontos >= 0.7).sort((a, b) => b.pontos - a.pontos || a.x.titulo.localeCompare(b.x.titulo, 'pt-BR')).slice(0, max);
   }
 
+  /** O único título do catálogo escrito exatamente assim. É o mesmo que `reconhecer` acharia, sem comparar com todos. */
+  function exato(texto, tipos) {
+    const alvo = normalizar(texto);
+    const iguais = lista.filter((x) => tipos.includes(x.tipo) && normalizar(x.titulo) === alvo);
+    return iguais.length === 1 ? iguais[0] : null;
+  }
+
   /** `certo` só quando não há dúvida; havendo mais de um parecido, devolve as opções e quem escolhe é a pessoa. */
   function reconhecer(texto, tipos) {
     const ano = (String(texto).match(/\((\d{4})\)\s*$/) || [])[1];
@@ -113,7 +124,7 @@
     const iniciais = new Set(GA.core.lerLista(GA.LISTA_INICIAL, GA.PLATAFORMAS.filmes).map((i) => normalizar(i.titulo)));
     return estado.roletas.juntos.itens.filter((item) => {
       if (!iniciais.has(normalizar(item.titulo))) return false;
-      const { certo } = reconhecer(item.titulo, ['filmes']);
+      const certo = exato(item.titulo, ['filmes']) || reconhecer(item.titulo, ['filmes']).certo;
       if (!certo) return false;
       const { tags, plataforma, duracao } = completar(item, certo, estado.plataformas.filmes, estado.config.tenho);
       const novo = Object.fromEntries(Object.entries({ tags, plataforma, duracao }).filter(([, v]) => v));
@@ -308,7 +319,7 @@
   }
 
   GA.ideias = {
-    buscar, reconhecer, tiposDe, completar, classificarInicial, paraItem, doItem, gosto, conhecidos, disponivel, sugerir, surpresa,
+    buscar, exato, reconhecer, tiposDe, completar, classificarInicial, paraItem, doItem, gosto, conhecidos, disponivel, sugerir, surpresa,
     COLECOES, daColecao, MODELOS, CLIMAS: Object.keys(CLIMAS), sugerirNome
   };
 })();

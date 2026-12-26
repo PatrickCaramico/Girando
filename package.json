@@ -5,5 +5,13 @@
   "private": true,
   "license": "MIT",
   "repository": "github:PatrickCaramico/Girando",
-  "scripts": { "test": "node --test testes/*.test.js" }
+  "scripts": {
+    "test": "node --test testes/*.test.js",
+    "publicar": "node ferramentas/publicar.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2"
+  }
 }

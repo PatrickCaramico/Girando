@@ -36,10 +36,14 @@
   const mod = (a, n) => ((a % n) + n) % n;
 
   /** Forma de comparação: sem acentos, caixa, pontuação ou espaços repetidos. */
+  const normais = new Map(); // os mesmos títulos e gêneros passam por aqui milhares de vezes
   function normalizar(texto) {
+    if (normais.has(texto)) return normais.get(texto);
     const bruto = String(texto == null ? '' : texto).toLowerCase().trim();
     const limpo = bruto.normalize('NFD').replace(/\p{M}/gu, '')
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (normais.size > 20000) normais.clear();
+    normais.set(texto, limpo || bruto);
     return limpo || bruto; // títulos só com símbolos continuam comparáveis
   }
 
