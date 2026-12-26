@@ -49,7 +49,8 @@
 
   /* Só estes campos saem do aparelho num link. Notas, comentários, observações, datas, histórico,
      prioridades e quem adicionou ficam de fora, e o que já foi visto também. */
-  const CAMPOS = ['titulo', 'plataforma', 'tags', 'duracao', 'ano', 'audio', 'saga', 'ordem', 'catalogo'];
+  const CAMPOS = ['titulo', 'plataforma', 'tags', 'duracao', 'ano', 'audio', 'saga', 'ordem', 'catalogo',
+    'jogMin', 'jogMax', 'melhorCom', 'durMin', 'durMax', 'complexidade', 'idade', 'expansoes']; // a posição faz parte do formato: novos só no fim
   const enxuto = (i) => {
     const l = CAMPOS.map((k) => (k === 'tags' ? i.tags.join('|') : i[k]) || 0);
     while (l.length > 1 && !l[l.length - 1]) l.pop();
@@ -94,7 +95,7 @@
   const semFuso = (d) => `${d.getFullYear()}${dois(d.getMonth() + 1)}${dois(d.getDate())}T${dois(d.getHours())}${dois(d.getMinutes())}00`;
   function evento(item, def, inicio, minutos) {
     const com = /^com /i.test(def.sub || '') ? ' ' + def.sub[0].toLowerCase() + def.sub.slice(1) : '';
-    const nome = { filmes: 'Filme', series: 'Série', jogos: 'Jogo', livre: def.nome }[def.subtipo || def.tipo];
+    const nome = { filmes: 'Filme', series: 'Série', jogos: 'Jogo', tabuleiro: 'Tabuleiro', livre: def.nome }[def.subtipo || def.tipo];
     return { titulo: `${nome}${com} — ${item.titulo}`, inicio, fim: new Date(inicio.getTime() + minutos * 60000) };
   }
   function linkAgenda(e, fuso) {

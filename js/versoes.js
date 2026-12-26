@@ -3,6 +3,15 @@
    as de formato antigo abrem com uma cópia separada. O trecho entre colchetes precisa ser JSON válido. */
 globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
   {
+    "versao": "2.2.3", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "Novo tipo de roleta: Tabuleiro, com jogadores, duração, categoria e complexidade",
+      "Quantos vão jogar? A roleta mostra só os jogos que servem para vocês",
+      "Registrar partida guarda data, quem jogou e quem venceu, sem tirar o jogo da roleta",
+      "Quem começa? sorteia o primeiro jogador num dado"
+    ]
+  },
+  {
     "versao": "2.2.2", "data": "2026-12-26", "formato": 2,
     "mudancas": [
       "O nome sorteado continua na roleta até você marcar como assistido ou jogado",

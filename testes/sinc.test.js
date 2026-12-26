@@ -99,6 +99,21 @@ test('mesmo item mudado nos dois: vale o mais recente e o outro fica guardado', 
   assert.equal(cel.achar('Alien').obs, 'do PC');
 });
 
+test('tabuleiro: partidas registradas sem internet nos dois aparelhos se juntam', async () => {
+  const { pc, cel, passar } = await dupla();
+  const { id } = c.adicionarRoleta(pc.estado, { nome: 'Prateleira', tipo: 'tabuleiro' });
+  pc.por('Azul', { jogMin: 2, jogMax: 4 }, id);
+  await assentar(pc, cel);
+  const partida = (em, quem) => ({ id: 'p-' + quem, em, quem: [quem], venceu: [quem], fim: '', nota: 0 });
+  assert.equal(cel.estado.definicoes.find((d) => d.id === id).subtipo, 'tabuleiro');
+  passar(); pc.achar('Azul', id).partidas = [partida('2026-12-26T18:00:00.000Z', 'Ana')];
+  passar(); cel.achar('Azul', id).partidas = [partida('2026-12-26T19:00:00.000Z', 'Beto')];
+  await assentar(pc, cel);
+  assert.deepEqual(pc.achar('Azul', id).partidas.map((p) => p.quem[0]), ['Beto', 'Ana']);
+  assert.deepEqual(essencia(cel.estado), essencia(pc.estado));
+  assert.equal(pc.x.pendentes() + cel.x.pendentes(), 0);
+});
+
 test('relógio errado de um aparelho não decide o conflito', async () => {
   const m = mundo();
   const pc = m.aparelho('PC', { atraso: 5 * 3600000 }); // cinco horas adiantado

@@ -15,11 +15,29 @@
     { id: 'surpresa', nome: 'Me surpreenda', cor: 'ambar', tipo: '', filtros: { surpresa: true } }
   ].map((p) => limparPreset(p));
   // Em jogos a duração do app é a da campanha: até 4 h é o que dá para começar e terminar em uma ou duas noites.
-  const RAPIDO = { filmes: 90, series: 30, jogos: 4, livre: 60 };
+  const MESA = [
+    { id: 'mesa-dois', nome: 'Só nós dois', cor: 'rosa', filtros: { jogadores: 2 } },
+    { id: 'mesa-cheia', nome: 'Grupo cheio', cor: 'ambar', filtros: { jogadores: 5 } },
+    { id: 'mesa-rapida', nome: 'Partida rápida', cor: 'ciano', filtros: { duracaoMax: 30 } },
+    { id: 'mesa-coop', nome: 'Todo mundo junto', cor: 'verde', filtros: { tags: ['cooperativo'] } },
+    { id: 'mesa-rir', nome: 'Pra rir', cor: 'coral', filtros: { tags: ['party', 'familia'], complexidade: ['leve'] } },
+    { id: 'mesa-pensar', nome: 'Quebra-cabeça', cor: 'azul', filtros: { tags: ['estrategia', 'abstrato'], complexidade: ['medio', 'pesado'] } }
+  ].map((p) => limparPreset({ ...p, tipo: 'tabuleiro' }));
+  const SO_TELAS = ['terror', 'rapida', 'backlog']; // climas gerais que não dizem nada numa prateleira de jogos
+  const ehMesa = (def) => !!def && def.subtipo === 'tabuleiro';
+  const RAPIDO = { filmes: 90, series: 30, jogos: 4, livre: 60, tabuleiro: 30 };
 
-  const presets = (estado) => estado.presets || PRONTOS;
+  const presets = (estado) => [...(estado.presets || PRONTOS), ...(estado.presetsMesa || MESA)];
+  /** Separa os de tabuleiro, que são guardados à parte, dos demais. */
+  function guardarPresets(estado, lista) {
+    const daMesa = (p) => p.tipo === 'tabuleiro' || !!p.filtros.jogadores || p.filtros.complexidade.length > 0 || p.filtros.incluirFora || ehMesa(estado.definicoes.find((d) => d.id === p.roleta));
+    // Só vira cópia da pessoa o lado em que ela mexeu; o outro segue recebendo os originais.
+    for (const [k, l, padrao] of [['presets', lista.filter((p) => !daMesa(p)), PRONTOS], ['presetsMesa', lista.filter(daMesa), MESA]]) {
+      if (estado[k] || JSON.stringify(l) !== JSON.stringify(padrao)) estado[k] = l;
+    }
+  }
   /** Os que servem para a roleta aberta: os dela, os do tipo dela e os que valem para tudo. */
-  const presetsDe = (estado, def) => presets(estado).filter((p) => (p.roleta ? p.roleta === def.id : !p.tipo || p.tipo === def.tipo));
+  const presetsDe = (estado, def) => presets(estado).filter((p) => (p.roleta ? p.roleta === def.id : ehMesa(def) ? p.tipo === 'tabuleiro' || (!p.tipo && !SO_TELAS.includes(p.id)) : !p.tipo || p.tipo === def.tipo));
   const filtrosDoPreset = (p, def) => limparFiltros({ ...p.filtros, ...(p.id === 'rapida' && !p.filtros.duracaoMax ? { duracaoMax: RAPIDO[def.subtipo || def.tipo] } : {}) });
 
   /* ---------- "Não sei o que quero" ---------- */
@@ -35,6 +53,9 @@
     jogos: [['pouco', 'Algo curto', 6], ['medio', 'Uma semana', 15], ['livre', 'Sem pressa', null]]
   };
   TEMPOS.livre = TEMPOS.filmes;
+  TEMPOS.tabuleiro = [['pouco', 'Meia hora', 30], ['medio', 'Uma hora', 60], ['livre', 'A noite toda', null]];
+  const NA_MESA = { leve: ['Família', 'Cartas', 'Dados', 'Party'], tenso: ['Dedução', 'Guerra', 'Estratégia'], emocionante: ['Aventura', 'Cooperativo', 'Estratégia', 'Guerra'], engracado: ['Party', 'Cartas', 'Família'] };
+  const QUANTOS = { sozinho: 1, dois: 2, turma: 5 };
   const COMPANHIA = { sozinho: 'Sozinho(a)', dois: 'A dois', turma: 'Com a turma' };
   // O que não combina com cada companhia; o resto continua valendo.
   const FORA = { sozinho: [], dois: ['Guerra', 'Documentário'], turma: ['Drama', 'Romance', 'Documentário', 'RPG'] };
@@ -42,13 +63,16 @@
   /** Do filtro mais fiel às respostas ao mais solto; vale o primeiro que deixar opções na roleta. */
   function filtrosDasRespostas({ tempo, humor, quem }, def) {
     const t = (TEMPOS[def.subtipo || def.tipo].find((x) => x[0] === tempo) || [])[2] || null;
-    const generos = (HUMOR[humor] || HUMOR.leve)[def.tipo === 'jogos' ? 'jogos' : 'filmes'];
-    const tags = generos.filter((g) => !FORA[quem].includes(g)).map(normalizar);
+    const mesa = ehMesa(def);
+    const generos = mesa ? NA_MESA[humor] || NA_MESA.leve : (HUMOR[humor] || HUMOR.leve)[def.tipo === 'jogos' ? 'jogos' : 'filmes'];
+    const tags = generos.filter((g) => mesa || !FORA[quem].includes(g)).map(normalizar);
     const todas = generos.map(normalizar);
     const etapas = [[{ tags, duracaoMax: t }, ''], [{ tags, duracaoMax: t, semDuracao: true }, 'Incluí o que está sem duração informada'],
       [{ tags }, 'Não achei nada nesse tempo, então deixei a duração livre'], [{ tags: todas }, 'Abri para mais gêneros desse clima'],
       [{ duracaoMax: t, semDuracao: true }, 'Nada nesse clima por aqui: vale tudo que cabe no tempo'], [{}, 'Nada combinou, então vale a lista toda']];
-    return etapas.map(([f, aviso]) => ({ filtros: limparFiltros(f), aviso }));
+    // Na mesa, quantas pessoas vão jogar não é gosto: só a última saída abre mão disso.
+    if (mesa) etapas.splice(-1, 0, [{}, 'Nada combinou, então vale tudo que serve para vocês']);
+    return etapas.map(([f, aviso], n) => ({ filtros: limparFiltros(mesa && n < etapas.length - 1 ? { ...f, jogadores: QUANTOS[quem] } : f), aviso }));
   }
   function responder(respostas, def, roleta, vetos) {
     const etapas = filtrosDasRespostas(respostas, def);
@@ -82,22 +106,24 @@
     const dias = item.criadoEm ? Math.floor((agora - new Date(item.criadoEm)) / DIA) : 0;
     return dias < 45 ? `${dias} dias` : dias < 365 ? `${Math.round(dias / 30)} meses` : 'mais de um ano';
   }
-  function chances(estado, roleta, { esquecidos, inteligente, surpresa, agora = new Date() }) {
+  function chances(estado, roleta, { esquecidos, inteligente, surpresa, estreia, agora = new Date() }) {
     const vetos = new Map();
     for (const h of roleta.historico) if (h.acao === 'vetado' && agora - new Date(h.em) < 90 * DIA) vetos.set(h.itemId, (vetos.get(h.itemId) || 0) + 1);
     const sairam = new Set(surpresa ? roleta.historico.map((h) => h.itemId) : []);
     const def = estado.definicoes.find((d) => estado.roletas[d.id] === roleta);
-    const g = inteligente && def ? GA.ideias.gosto(estado, def.tipo).generos : new Map();
+    const g = inteligente && def ? GA.ideias.gosto(estado, def.subtipo || def.tipo).generos : new Map();
     const guardado = new Map();
     return (item) => {
       if (guardado.has(item)) return guardado.get(item);
       let peso = roleta.config.usarPesos ? item.peso : 1;
       const motivos = [];
-      const dias = item.criadoEm ? (agora - new Date(item.criadoEm)) / DIA : 0;
+      const jogado = item.partidas && item.partidas[0].em;
+      const dias = jogado || item.criadoEm ? (agora - new Date(jogado || item.criadoEm)) / DIA : 0;
+      if (estreia && !jogado) { peso *= 2; motivos.push('chance maior: ainda não estreou'); }
       if (surpresa && !sairam.has(item.id)) { peso *= 2; motivos.push('chance maior: ainda não saiu nenhuma vez'); }
       if (dias > 30 && (esquecidos || inteligente)) {
         peso *= 1 + Math.min(1, (dias - 30) / 150) * (esquecidos ? 3 : 1);
-        motivos.push(`chance maior: na fila há ${tempoDeFila(item, agora)}`);
+        motivos.push(`chance maior: ${jogado ? 'sem ir à mesa' : 'na fila'} há ${tempoDeFila(jogado ? { criadoEm: jogado } : item, agora)}`);
       }
       if (inteligente) {
         const v = item.tags.length && g.get(chave(item.tags[0]));
@@ -113,5 +139,5 @@
     };
   }
 
-  GA.decisao = { PRONTOS, presets, presetsDe, filtrosDoPreset, HUMOR, TEMPOS, COMPANHIA, responder, diaDaNoite, fichas, usarFicha, chances, tempoDeFila };
+  GA.decisao = { PRONTOS, MESA, ehMesa, guardarPresets, presets, presetsDe, filtrosDoPreset, HUMOR, TEMPOS, COMPANHIA, responder, diaDaNoite, fichas, usarFicha, chances, tempoDeFila };
 })();

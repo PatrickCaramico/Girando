@@ -1,4 +1,4 @@
-# Vem Girar! — Roleta de Filmes e Jogos
+# Vem Girar! — Roleta de Filmes, Jogos e Tabuleiro
 
 [![Testes](https://github.com/PatrickCaramico/Girando/actions/workflows/testes.yml/badge.svg)](https://github.com/PatrickCaramico/Girando/actions/workflows/testes.yml)
 [![Versão](https://img.shields.io/github/v/release/PatrickCaramico/Girando?label=vers%C3%A3o)](https://github.com/PatrickCaramico/Girando/releases/latest)
@@ -12,6 +12,8 @@ HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave 
 ![Roleta com fatias coloridas por gênero, no tema neon](docs/desktop.png)
 
 ![A mesma roleta no tema pastel](docs/pastel.png)
+
+![Roleta de tabuleiro para 2 jogadores, com o contador explicando quem ficou de fora](docs/tabuleiro.png)
 
 <img src="docs/celular-neon.png" alt="Tema neon no celular" width="280"> <img src="docs/celular.png" alt="Tema pastel no celular" width="280"> <img src="docs/ideias.png" alt="Ideias pra vocês, com o motivo de cada sugestão" width="280"> <img src="docs/climas.png" alt="Três perguntas para decidir" width="280">
 
@@ -68,8 +70,8 @@ Bom saber:
 ## Criar as suas roletas
 
 1. Toque em *+ Nova roleta*, ao lado das abas (no celular, só o *+*).
-2. Dê um nome e escolha o tipo: *Filmes*, *Séries* (duração por episódio), *Jogos* ou
-   *Livre* (restaurantes, passeios, tarefas). Subtítulo e ícone são opcionais.
+2. Dê um nome e escolha o tipo: *Filmes*, *Séries* (duração por episódio), *Jogos*,
+   *Tabuleiro* ou *Livre* (restaurantes, passeios, tarefas). Subtítulo e ícone são opcionais.
 
 Cada roleta tem lista, histórico, notas, filtros e estatísticas próprios, e todas entram no backup. O limite é 12.
 Para renomear, trocar a cor, duplicar ou excluir, abra a roleta e toque em *Roleta*, no topo da lista.
@@ -78,9 +80,21 @@ Juntos, Só Eu e Jogos podem ser renomeadas, mas não excluídas.
 Em *Comece de um modelo* há roletas prontas ("Só Terror", "Jogos Coop", "Restaurantes"…), com tudo editável antes de criar.
 *Sugerir nome* combina o tipo com um clima, e pode ser tocado até agradar.
 
+## Jogos de tabuleiro
+
+O tipo *Tabuleiro* guarda, em cada jogo, o número de jogadores, a duração da partida (pode ser faixa: 30–60), a categoria, a complexidade, a idade e as expansões.
+O modelo *Noite de tabuleiro* começa vazio ou com oito clássicos de exemplo, que se apagam de uma vez.
+
+- **Quantos vão jogar?** Toque em + e − e a roda fica só com os jogos que servem. O contador diz quantos ficaram de fora e por quê. Jogo sem número de jogadores fica de fora enquanto houver um número escolhido.
+- **Situação:** *Emprestado* e *Quero comprar* ficam na lista e fora da roda. Em *Mais filtros* dá para incluí-los.
+- **Registrar partida** guarda data, quem jogou, quem venceu (também *Todo mundo* ou *Ninguém ou empate*) e a diversão. **O jogo continua na roleta.** Para apagar uma partida, abra *Registrar partida* do mesmo jogo.
+- **Quem começa?** rola um dado e escolhe o primeiro jogador entre os nomes marcados. O jogo sorteado não muda.
+- **Estreia:** quem nunca foi à mesa ganha um selo. Em *Configurações*, *Dar vez às estreias* dobra a chance deles.
+- **Estatísticas:** partidas, tempo de mesa, mais jogados, vitórias por pessoa e o esquecido há mais tempo.
+
 ## Ideias e catálogo
 
-*Ideias pra vocês* sugere o que ver ou jogar a partir de um catálogo de cerca de 290 títulos que vem dentro do app.
+*Ideias pra vocês* sugere o que ver ou jogar a partir de um catálogo de cerca de 350 títulos que vem dentro do app.
 
 - Cada cartão diz por que apareceu. *Adicionar*, *Já vi*, *Depois* (volta em uns dias) e *Não quero* (não volta) ensinam o gosto de vocês.
 - Ele nunca sugere o que já está em alguma roleta, foi visto ou recusado. O aprendizado fica no aparelho.
@@ -95,7 +109,7 @@ Com títulos parecidos o app pergunta. O que ele não conhece entra normalmente,
 
 O nome sorteado **continua na roda** e pode sair de novo. Ele só sai quando você:
 
-- marca como assistido ou jogado (*Já assisti*, no resultado, na lista ou em *Já saíram*);
+- marca como assistido ou jogado (*Já assisti*, no resultado, na lista ou em *Já saíram*). Em roletas de tabuleiro, registrar a partida não tira o jogo;
 - desativa ou exclui o item;
 - veta na sessão, usa um filtro, está numa disputa ou a saga espera a parte anterior.
 
@@ -189,6 +203,7 @@ Com ela ligada, o brilho acompanha o gênero no fim do giro e o resultado comemo
 | Animação, Fantasia | Bolhas, brilhos e sininhos |
 | Corrida / Tiro / Puzzle / Plataforma | Motor / mira / peças / moedas |
 | Aventura, RPG, Roguelike, Metroidvania | Fanfarra |
+| Roletas de tabuleiro, qualquer categoria | Dados rolando e peões pulando |
 
 Os outros gêneros usam a comemoração padrão. Ligue ou desligue no botão *Roleta Viva*. O som respeita o volume geral;
 com o confete desligado ou com movimento reduzido no sistema, não há partículas.
@@ -256,6 +271,10 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Configurações**: giro, descanso e fatias são de cada roleta; som e confete valem para todas.
 - **O tipo da roleta não muda depois de criada**, porque trocaria o sentido das durações (minutos ou horas).
 - **Séries usam as plataformas e os gêneros dos filmes.** Quem abre a versão 2.1.0 vê essas roletas como de filmes; ao voltar, são de séries.
+- **Tabuleiro é gravado como um tipo de jogos.** Quem abre uma versão anterior vê a roleta como de jogos, com minutos lidos como horas; ao voltar, está tudo como antes, partidas incluídas.
+- **Tempo de mesa** é uma estimativa: usa a duração informada de cada jogo, e uma faixa conta pelo meio.
+- **Vitória de *Todo mundo*** conta para cada pessoa que jogou, o que combina com jogos cooperativos.
+- **O catálogo de tabuleiro** segue as edições mais comuns. Se a sua caixa disser outra coisa, vale a caixa: edite o item.
 - **Duplicar** devolve todos os itens para a fila, sem notas nem histórico.
 - **Restaurar um backup substitui tudo**, como antes. Se houver roletas suas que não estão nele, o aviso diz quais.
 - **Roleta Viva nas disputas:** na eliminação e no melhor de 3, só o vencedor final ganha o efeito do gênero.
@@ -279,6 +298,7 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - `js/wheel.js`: desenho e giro
 - `js/fx.js` e `js/viva.js`: som, confete e Roleta Viva
 - `js/app.js`: interface principal
+- `js/tabuleiro.js`: partidas, vitórias e números dos jogos de tabuleiro (sem tela)
 - `js/catalogo.js`: catálogo de títulos; `js/ideias.js`, `js/decisao.js` e `js/listas.js`: regras de sugestão, climas e listas (sem tela)
 - `js/partilha.js` e `js/qr.js`: links, agenda e QR Code
 - `js/sinc.js`, `js/config.js` e `nuvem/supabase.sql`: sincronização opcional

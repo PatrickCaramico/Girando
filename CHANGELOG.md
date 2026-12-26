@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 2.2.3 — 26/12/2026
+
+- **Novo tipo de roleta: Tabuleiro.** Cada jogo tem número de jogadores, duração da partida, categoria com cor própria, complexidade, idade e expansões.
+- **Quantos vão jogar?** Escolha o número e a roleta mostra só os jogos que servem. O contador explica quem ficou de fora.
+- **Registrar partida** guarda quando foi, quem jogou, quem venceu e se foi divertido. O jogo continua na roleta; quem ainda não foi à mesa ganha o selo *estreia*.
+- **Quem começa?** sorteia o primeiro jogador num dado, sem mexer no resultado.
+- **Emprestado** e **Quero comprar** ficam na lista e fora da roda, com um filtro para incluir.
+- **Climas da mesa:** *Só nós dois*, *Grupo cheio*, *Partida rápida*, *Todo mundo junto*, *Pra rir* e *Quebra-cabeça*.
+- **Clássicos no catálogo:** Catan, Azul, Pandemic, War, Detetive e outros se preenchem num toque. O modelo *Noite de tabuleiro* pode começar com alguns de exemplo.
+- **Números da mesa:** partidas, tempo jogado, vitórias por pessoa e o jogo esquecido há mais tempo.
+
 ## 2.2.2 — 26/12/2026
 
 - **O nome sorteado continua na roleta.** Ele só sai quando você marca como assistido ou jogado, desativa, exclui, veta ou filtra. Descansar os últimos sorteados virou opcional e vem desligado, também para quem já usava o app.

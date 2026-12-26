@@ -15,7 +15,7 @@ test('catálogo: tudo bem formado, sem repetidos e só com gêneros e plataforma
   assert.equal(catalogo.porId.size, catalogo.lista.length);
   const onde = [...GA.PLATAFORMAS.filmes, ...GA.PLATAFORMAS.jogos];
   for (const x of catalogo.lista) {
-    assert.ok(x.titulo && x.porque && ['filmes', 'series', 'jogos'].includes(x.tipo), x.id);
+    assert.ok(x.titulo && x.porque && ['filmes', 'series', 'jogos', 'tabuleiro'].includes(x.tipo), x.id);
     assert.ok((x.ano === null || (x.ano > 1900 && x.ano <= 2026)) && (x.duracao === null || x.duracao > 0), x.id);
     assert.ok(x.tags.length && Object.hasOwn(generos.GENEROS, x.tags[0]), `${x.titulo}: ${x.tags[0]} sem cor própria`);
     assert.ok(x.plataformas.every((p) => p && onde.includes(p)), x.titulo);
@@ -162,8 +162,8 @@ test('modelos e nomes: dentro dos limites do app e sem repetir nome já visto', 
     assert.ok(m.itens.length >= 4);
     c.adicionarRoleta(e, m);
   }
-  assert.equal(e.definicoes.length, 11);
-  assert.ok(c.adicionarRoleta(e, d.MODELOS[0]));
+  assert.equal(e.definicoes.length, 3 + d.MODELOS.length);
+  while (e.definicoes.length < 12) assert.ok(c.adicionarRoleta(e, d.MODELOS[0]));
   assert.equal(c.adicionarRoleta(e, d.MODELOS[0]), null, 'continua valendo o limite de 12');
   const vistos = [];
   for (let i = 0; i < 12; i++) { const n = d.sugerirNome('filmes', 'terror', vistos); assert.ok(n.length <= 40 && !vistos.includes(n)); vistos.push(n); }

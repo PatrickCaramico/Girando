@@ -6,11 +6,12 @@
   const est = () => app.estado;
   const tiposAqui = () => ideias.tiposDe(definicao());
   const curadoria = catalogo.CURADORIA.split('-').reverse().join('/');
-  const NOME_TIPO = { filmes: 'filme', series: 'série', jogos: 'jogo' };
+  const NOME_TIPO = { filmes: 'filme', series: 'série', jogos: 'jogo', tabuleiro: 'jogo de tabuleiro' };
+  const { tabuleiro } = globalThis.GA;
 
   /** Cartão de um título do catálogo. `botoes` é HTML pronto. */
   function cartao(x, botoes, extra = '') {
-    return `<li class="cartao"><div><b>${esc(x.titulo)}</b> <small>${[x.ano, NOME_TIPO[x.tipo], x.duracao && core.formatarDuracao(x.duracao, x.tipo) + (x.tipo === 'series' ? ' por episódio' : '')].filter(Boolean).join(' · ')}</small>
+    return `<li class="cartao"><div><b>${esc(x.titulo)}</b> <small>${[x.ano, NOME_TIPO[x.tipo], ...(x.tipo === 'tabuleiro' ? tabuleiro.ficha(x) : []), x.tipo !== 'tabuleiro' && x.duracao && core.formatarDuracao(x.duracao, x.tipo) + (x.tipo === 'series' ? ' por episódio' : '')].filter(Boolean).join(' · ')}</small>
       <p class="cartao-etiquetas">${app.etiqueta(x.tags[0])}${x.tags.slice(1).map((t) => ` <span class="mini-chip">${esc(t)}</span>`).join('')}${x.plataformas.map((p) => ` <span class="mini-chip provavel" title="Provável em ${curadoria}, conferir na plataforma">${esc(p)}?</span>`).join('')}</p>${extra}</div><div class="cartao-botoes">${botoes}</div></li>`;
   }
 
@@ -18,6 +19,7 @@
   const ondeAssistir = (titulo) => {
     const q = encodeURIComponent(titulo);
     const jogo = info().tipo === 'jogos';
+    if (app.ehMesa()) return `<a class="btn mini" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${q}%20jogo%20de%20tabuleiro">${icone('busca')}Pesquisar o jogo</a>`;
     return `<a class="btn mini" target="_blank" rel="noopener noreferrer" href="${jogo ? `https://www.google.com/search?q=${q}%20jogo%20onde%20jogar` : `https://www.justwatch.com/br/busca?q=${q}`}">${icone('busca')}${jogo ? 'Pesquisar onde jogar' : 'Pesquisar onde assistir'}</a>`;
   };
   function sugestoes(caixa, titulo, { acao, ignorar }) {
@@ -30,7 +32,7 @@
     caixa.hidden = !l.length && limpo.length < 4;
     if (caixa.hidden) { caixa.innerHTML = ''; return; }
     trocarHtml(caixa, l.length
-      ? `<p>${certo ? 'É este?' : 'Será um destes?'} <small>Plataforma provável em ${curadoria}, conferir.</small></p><ul>${l.map((x) => cartao(x, `<button class="btn mini cheio" type="button" data-${acao}="${x.id}" data-chave="u:${x.id}">Usar</button>`)).join('')}</ul>`
+      ? `<p>${certo ? 'É este?' : 'Será um destes?'}${app.ehMesa() ? '' : ` <small>Plataforma provável em ${curadoria}, conferir.</small>`}</p><ul>${l.map((x) => cartao(x, `<button class="btn mini cheio" type="button" data-${acao}="${x.id}" data-chave="u:${x.id}">Usar</button>`)).join('')}</ul>`
       : `<p>Não conheço este título. Dá para salvar assim mesmo e completar depois.</p><div class="linha-botoes">${ondeAssistir(lido.titulo)}<button class="btn mini" type="button" data-preencher-mao>Preencher na mão</button></div>`);
   }
   const rapido = $('campo-rapido');
@@ -63,8 +65,8 @@
 
   /* No formulário, "Usar" só completa os campos vazios. */
   let emEdicao = null;
-  ganchos.abriuItem.push((item) => { emEdicao = item; $('achados-item').hidden = true; if (item && listas.temFalta(item, info().tipo)) olharForm(); });
-  const olharForm = () => sugestoes($('achados-item'), fItem.elements.titulo.value, { acao: 'completar', ignorar: emEdicao && emEdicao.catalogo && !listas.temFalta(emEdicao, info().tipo) ? emEdicao.catalogo : '' });
+  ganchos.abriuItem.push((item) => { emEdicao = item; $('achados-item').hidden = true; if (item && listas.temFalta(item, info().especie)) olharForm(); });
+  const olharForm = () => sugestoes($('achados-item'), fItem.elements.titulo.value, { acao: 'completar', ignorar: emEdicao && emEdicao.catalogo && !listas.temFalta(emEdicao, info().especie) ? emEdicao.catalogo : '' });
   fItem.elements.titulo.addEventListener('input', atrasar(olharForm, 90));
   $('achados-item').addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
@@ -73,12 +75,13 @@
     if ('preencherMao' in b.dataset) { $('achados-item').hidden = true; return c.genero.focus(); }
     const x = catalogo.porId.get(b.dataset.completar);
     if (!x) return;
-    const atual = { tags: core.lerTags(`${c.genero.value},${c.outros.value}`), duracao: c.duracao.value, plataforma: c.plataforma.value, ano: c.ano.value, audio: c.audio.value, saga: c.saga.value };
+    const atual = { ...(app.ehMesa() ? tabuleiro.lerForm(c) : {}), tags: core.lerTags(`${c.genero.value},${c.outros.value}`), duracao: app.ehMesa() ? core.lerFaixa(c.faixa.value).duracao : c.duracao.value, plataforma: c.plataforma.value, ano: c.ano.value, audio: c.audio.value, saga: c.saga.value };
     const n = ideias.completar(atual, x, plataformas(), est().config.tenho);
     if (n.tags) { c.genero.value = n.tags[0]; c.outros.value = n.tags.slice(1).join(', '); c.genero.dispatchEvent(new Event('input', { bubbles: true })); }
     for (const k of ['duracao', 'plataforma', 'ano', 'audio', 'saga', 'ordem']) if (n[k]) c[k].value = n[k];
+    if (app.ehMesa()) tabuleiro.preencherForm(c, { ...atual, ...n });
     c.titulo.value = x.titulo;
-    const partes = [n.tags && 'gênero', n.duracao && 'duração', n.plataforma && 'plataforma provável', n.ano && 'ano', n.saga && 'saga'].filter(Boolean);
+    const partes = [n.tags && (app.ehMesa() ? 'categoria' : 'gênero'), n.jogMin && 'jogadores', n.complexidade && 'complexidade', n.duracao && 'duração', n.plataforma && 'plataforma provável', n.ano && 'ano', n.saga && 'saga'].filter(Boolean);
     $('achados-item').innerHTML = `<p role="status">${partes.length ? `Preenchi ${partes.join(', ')}. Confira antes de salvar.` : 'Tudo já estava preenchido; não mudei nada.'}</p>`;
   });
 
@@ -101,7 +104,7 @@
     trocarHtml($('massa-previa'), linhas.slice(0, 300).map((l, i) => {
       const { extra } = l;
       const tags = (l.tags && l.tags.length ? l.tags : extra.tags) || [];
-      const dados = [tags[0], (l.duracao || extra.duracao) && core.formatarDuracao(l.duracao || extra.duracao, info().tipo), l.plataforma || extra.plataforma, l.nota && `nota ${l.nota}`, l.feitoEm && info().feito].filter(Boolean).map(esc).join(' · ');
+      const dados = [tags[0], (l.duracao || extra.duracao) && (app.ehMesa() ? core.textoDuracao({ ...extra, ...(l.duracao ? l : {}) }, 'tabuleiro') : core.formatarDuracao(l.duracao || extra.duracao, info().tipo)), core.textoJogadores(extra), l.plataforma || extra.plataforma, l.nota && `nota ${l.nota}`, l.feitoEm && info().feito].filter(Boolean).map(esc).join(' · ');
       const fora = l.repetido && !$('massa-forcar').checked;
       return `<li class="${fora ? 'repetido' : ''}"><input type="checkbox" class="marca" data-linha="${i}" data-chave="l${i}" aria-label="Incluir ${esc(l.titulo)}"${entra(l) ? ' checked' : ''}${fora ? ' disabled' : ''}>
         <span><input type="text" data-titulo="${i}" data-chave="t${i}" maxlength="200" value="${esc(l.titulo)}" aria-label="Título da linha ${i + 1}">
@@ -163,6 +166,7 @@
   function abrirImportar(texto = '') {
     $('massa-texto').value = texto;
     $('massa-forcar').checked = false;
+    $('massa-ajuda').textContent = app.ehMesa() ? 'Um jogo por linha. Os conhecidos já entram com jogadores, duração, categoria e complexidade.' : 'Um título por linha, com a plataforma entre parênteses se quiser. Também aceita links e planilhas CSV, como a do Letterboxd.';
     lerImportacao();
     abrir('dlg-massa');
     $('massa-texto').focus();
@@ -179,12 +183,13 @@
   janela('dlg-ferramentas', 'Cuidar da lista', '<div class="menu" id="ferramentas"></div><section class="bloco" id="saude"></section>');
   const opcao = (acao, ic, nome, sub, n) => `<button type="button" ${acao}>${icone(ic)}<span><b>${nome}</b><small>${sub}</small></span>${n ? `<em>${n}</em>` : ''}</button>`;
   function desenharFerramentas() {
-    const s = listas.saude(rol(), info().tipo);
+    const s = listas.saude(rol(), info().especie);
+    const mesa = app.ehMesa();
     const entrada = (est().entrada || []).length;
-    trocarHtml($('ferramentas'), opcao('data-acao="completar"', 'editar', 'Completar informações', s.incompletos.length ? 'Gênero, duração e plataforma, um cartão por vez' : 'Nada faltando nesta roleta', s.incompletos.length) +
+    trocarHtml($('ferramentas'), opcao('data-acao="completar"', 'editar', 'Completar informações', s.incompletos.length ? (mesa ? 'Categoria, jogadores e duração, um cartão por vez' : 'Gênero, duração e plataforma, um cartão por vez') : 'Nada faltando nesta roleta', s.incompletos.length) +
       opcao('data-abre="entrada"', 'caixa', 'Caixa de entrada', 'O que veio de outros aplicativos espera aqui', entrada) +
-      opcao('data-acao="organizar"', 'lista', 'Organizar e selecionar vários', 'Arrastar para ordenar, mudar gênero, plataforma ou status de uma vez') +
-      opcao('data-acao="massa"', 'colar', 'Importar', 'Texto, links ou CSV do Letterboxd'));
+      opcao('data-acao="organizar"', 'lista', 'Organizar e selecionar vários', mesa ? 'Arrastar para ordenar, mudar categoria ou situação de uma vez' : 'Arrastar para ordenar, mudar gênero, plataforma ou status de uma vez') +
+      opcao('data-acao="massa"', 'colar', 'Importar', mesa ? 'Uma lista de nomes, um por linha' : 'Texto, links ou CSV do Letterboxd'));
     const nomes = (l) => l.slice(0, 4).map((i) => esc(i.titulo)).join(', ') + (l.length > 4 ? ` e mais ${l.length - 4}` : '');
     const linha = (quando, texto, botao) => (quando ? `<li><span>${texto}</span>${botao}</li>` : '');
     const bt = (acao, nome) => `<button class="btn mini" type="button" data-saude="${acao}" data-chave="s:${acao}">${nome}</button>`;
@@ -192,7 +197,7 @@
       linha(s.vetados.length, `<b>Sempre vetados:</b> ${nomes(s.vetados)}`, bt('vetados', 'Desativar')) +
       linha(s.esquecidos.length, `<b>Esperando há mais de três meses, sem sair:</b> ${nomes(s.esquecidos)}`, bt('esquecidos', 'Dar chance')) +
       s.foraDeOrdem.slice(0, 5).map(({ item, antes }) => linha(true, `<b>Continuação:</b> ${esc(item.titulo)} espera ${esc(antes.titulo)}`, '')).join('') +
-      linha(s.semGenero.length, `<b>Sem gênero, sem cor na roda:</b> ${nomes(s.semGenero)}`, '<button class="btn mini" type="button" data-acao="completar" data-chave="s:completar">Completar</button>');
+      linha(s.semGenero.length, `<b>Sem ${mesa ? 'categoria' : 'gênero'}, sem cor na roda:</b> ${nomes(s.semGenero)}`, '<button class="btn mini" type="button" data-acao="completar" data-chave="s:completar">Completar</button>');
     $('saude').innerHTML = `<h3>Saúde da lista</h3>${html ? `<ul class="saude">${html}</ul>` : '<p>Tudo em ordem por aqui.</p>'}`;
     $('saude').dados = s;
   }
@@ -207,8 +212,9 @@
       const fica = z.feitoEm && !a.feitoEm ? z : a;
       const sai = fica === a ? z : a;
       const antes = { ...fica };
-      for (const k of ['plataforma', 'duracao', 'obs', 'ano', 'saga', 'ordem', 'audio', 'catalogo', 'nota', 'comentario']) if (!fica[k] && sai[k]) fica[k] = sai[k];
+      for (const k of ['plataforma', 'duracao', 'obs', 'ano', 'saga', 'ordem', 'audio', 'catalogo', 'nota', 'comentario', 'jogMin', 'jogMax', 'melhorCom', 'durMin', 'durMax', 'complexidade', 'idade', 'expansoes']) if (!fica[k] && sai[k]) fica[k] = sai[k];
       if (!fica.tags.length) fica.tags = sai.tags;
+      if (sai.partidas) fica.partidas = core.limparPartidas([...(fica.partidas || []), ...sai.partidas]);
       const r = rol();
       const pos = r.itens.indexOf(sai);
       r.itens.splice(pos, 1);
@@ -233,7 +239,7 @@
   let feitos = 0;
   let total = 0;
   ACOES.completar = () => {
-    fila = rol().itens.filter((i) => listas.temFalta(i, info().tipo)).map((i) => i.id);
+    fila = rol().itens.filter((i) => listas.temFalta(i, info().especie)).map((i) => i.id);
     total = fila.length;
     feitos = 0;
     if (!total) return toast('Nada para completar nesta roleta');
@@ -261,15 +267,17 @@
     const p = proposta(i, escolhido);
     const andou = total - fila.length;
     const ops = plataformas();
-    const sugeridos = generos.POR_TIPO[info().tipo] || [];
+    const sugeridos = generos.POR_TIPO[info().especie] || generos.POR_TIPO[info().tipo] || [];
     $('completar').innerHTML = `<div class="progresso" role="progressbar" aria-label="Progresso da revisão" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${andou}"><i style="width:${(andou / total) * 100}%"></i></div>
       <p>${andou + 1} de ${total}</p><h3 class="completar-titulo">${esc(i.titulo)}</h3>
       ${!escolhido && opcoes.length ? `<div class="chips" role="group" aria-label="Parecidos no catálogo">${opcoes.slice(0, 3).map((x) => `<button class="chip" type="button" data-parecido="${x.id}">${esc(x.titulo)} <small>${x.ano || ''}</small></button>`).join('')}</div>` : ''}
-      ${escolhido ? `<p>${esc(escolhido.titulo)}${escolhido.ano ? `, ${escolhido.ano}` : ''}, do catálogo. Confira a plataforma: ela é de ${curadoria}.</p>` : opcoes.length ? '<p>É um destes? Se não for, preencha ou pule.</p>' : `<p>Não está no catálogo. Preencha o que souber, ou pule.</p><div class="linha-botoes">${ondeAssistir(i.titulo)}</div>`}
-      <label class="campo"><span>${info().tipo === 'livre' ? 'Categoria' : 'Gênero principal'}</span><input name="genero" type="text" maxlength="40" list="lista-completar" value="${esc(p.tags[0] || '')}"></label>
+      ${escolhido ? `<p>${esc(escolhido.titulo)}${escolhido.ano ? `, ${escolhido.ano}` : ''}, do catálogo. ${app.ehMesa() ? 'Confira com a caixa: as edições variam.' : `Confira a plataforma: ela é de ${curadoria}.`}</p>` : opcoes.length ? '<p>É um destes? Se não for, preencha ou pule.</p>' : `<p>Não está no catálogo. Preencha o que souber, ou pule.</p><div class="linha-botoes">${ondeAssistir(i.titulo)}</div>`}
+      <label class="campo"><span>${info().tipo === 'livre' || app.ehMesa() ? 'Categoria' : 'Gênero principal'}</span><input name="genero" type="text" maxlength="40" list="lista-completar" value="${esc(p.tags[0] || '')}"></label>
       <datalist id="lista-completar">${sugeridos.map((g) => `<option value="${esc(g)}"></option>`).join('')}</datalist>
-      <div class="dupla"><label class="campo"><span>${info().onde}</span><select name="plataforma"><option value="">${info().semOnde}</option>${[...new Set([...ops, p.plataforma].filter(Boolean))].map((o) => `<option${o === p.plataforma ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
-      <label class="campo"><span>${info().tipo === 'jogos' ? 'Horas' : 'Minutos'}</span><input name="duracao" type="number" min="0" step="any" inputmode="decimal" value="${p.duracao || ''}"></label></div>`;
+      ${app.ehMesa() ? `<div class="tripla"><label class="campo"><span>Mínimo</span><input name="jogMin" type="number" min="1" max="99" inputmode="numeric" aria-label="Mínimo de jogadores" value="${p.jogMin || ''}"></label><label class="campo"><span>Máximo</span><input name="jogMax" type="number" min="1" max="99" inputmode="numeric" aria-label="Máximo de jogadores" value="${p.jogMax || ''}"></label>
+      <label class="campo"><span>Minutos</span><input name="faixa" type="text" maxlength="20" placeholder="45 ou 30–60" value="${tabuleiro.textoFaixa(p)}"></label></div>
+      <label class="campo"><span>Complexidade</span><select name="complexidade"><option value="">Não sei</option>${Object.entries(core.COMPLEXIDADES).map(([k, n]) => `<option value="${k}"${p.complexidade === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : `<div class="dupla"><label class="campo"><span>${info().onde}</span><select name="plataforma"><option value="">${info().semOnde}</option>${[...new Set([...ops, p.plataforma].filter(Boolean))].map((o) => `<option${o === p.plataforma ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>
+      <label class="campo"><span>${info().tipo === 'jogos' ? 'Horas' : 'Minutos'}</span><input name="duracao" type="number" min="0" step="any" inputmode="decimal" value="${p.duracao || ''}"></label></div>`}`;
   }
   $('completar').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-parecido]');
@@ -283,7 +291,8 @@
     const g = c.genero.value.trim();
     const tags = g ? [g, ...p.tags.filter((t) => core.normalizar(t) !== core.normalizar(g))] : [];
     const antes = JSON.stringify(i);
-    Object.assign(i, core.criarItem({ ...p, tags, plataforma: c.plataforma.value, duracao: c.duracao.value }));
+    const n = (k) => Number(c[k].value) || null;
+    Object.assign(i, core.criarItem({ ...p, tags, ...(app.ehMesa() ? { ...core.lerFaixa(c.faixa.value), jogMin: n('jogMin') || (n('jogMax') ? 1 : null), jogMax: n('jogMax'), complexidade: c.complexidade.value || null } : { plataforma: c.plataforma.value, duracao: c.duracao.value }) }));
     if (JSON.stringify(i) !== antes) feitos++;
     fila.shift();
     mudou();
@@ -377,8 +386,10 @@
     $('varios-texto').textContent = `Vale para ${plural(app.organizando.size, 'item', 'itens')}. O que ficar em “Não mudar” continua como está.`;
     $('varios-onde').textContent = info().onde;
     c.genero.value = '';
+    $('varios-genero-rotulo').textContent = app.ehMesa() ? 'Categoria principal' : 'Gênero principal';
+    c.plataforma.closest('label').hidden = app.ehMesa();
     c.plataforma.innerHTML = `<option value="*">Não mudar</option><option value="">${info().semOnde}</option>${plataformas().map((p) => `<option>${esc(p)}</option>`).join('')}`;
-    c.status.innerHTML = `<option value="">Não mudar</option><option value="ativo">Na roleta</option><option value="pausado">Desativado</option><option value="feito">${esc(info().feito[0].toUpperCase() + info().feito.slice(1))}</option>`;
+    c.status.innerHTML = app.ehMesa() ? '<option value="">Não mudar</option><option value="ativo">Na roleta (temos em casa)</option><option value="emprestado">Emprestado</option><option value="comprar">Quero comprar</option><option value="pausado">Desativado</option>' : `<option value="">Não mudar</option><option value="ativo">Na roleta</option><option value="pausado">Desativado</option><option value="feito">${esc(info().feito[0].toUpperCase() + info().feito.slice(1))}</option>`;
     abrir('dlg-varios');
   };
   $('form-varios').addEventListener('submit', (ev) => {
@@ -390,7 +401,10 @@
     for (const i of itens) {
       if (g) i.tags = core.lerTags([g, ...i.tags]);
       if (c.plataforma.value !== '*') i.plataforma = c.plataforma.value;
-      if (c.status.value === 'feito') { if (!i.feitoEm) i.feitoEm = new Date().toISOString(); } else if (c.status.value) { i.feitoEm = null; i.ativo = c.status.value === 'ativo'; }
+      if (app.ehMesa() && c.status.value) {
+        if (c.status.value === 'pausado') i.ativo = false;
+        else { i.ativo = true; delete i.situacao; if (c.status.value !== 'ativo') i.situacao = c.status.value; }
+      } else if (c.status.value === 'feito') { if (!i.feitoEm) i.feitoEm = new Date().toISOString(); } else if (c.status.value) { i.feitoEm = null; i.ativo = c.status.value === 'ativo'; }
     }
     $('dlg-varios').close();
     app.organizando.clear();
@@ -522,7 +536,7 @@
       if (alvo.split(' ').every((p) => tudo.includes(p))) achados.push({ d, i, ordem: titulo.startsWith(alvo) ? 0 : titulo.includes(alvo) ? 1 : 2 });
     }
     achados.sort((a, b) => a.ordem - b.ordem || app.alfabetica(a.i.titulo, b.i.titulo));
-    $('achados-gerais').innerHTML = achados.length ? achados.slice(0, 60).map(({ d, i }) => `<li><button type="button" data-ir="${d.id}" data-id="${i.id}"><span><b>${esc(i.titulo)}</b><small>${[i.tags[0], i.plataforma].filter(Boolean).map(esc).join(' · ')}</small></span><span>${esc(d.nome)}${i.feitoEm ? `, ${core.descrever(d).feito}` : i.ativo ? '' : ', desativado'}</span></button></li>`).join('') + (achados.length > 60 ? `<li>e mais ${achados.length - 60}</li>` : '')
+    $('achados-gerais').innerHTML = achados.length ? achados.slice(0, 60).map(({ d, i }) => `<li><button type="button" data-ir="${d.id}" data-id="${i.id}"><span><b>${esc(i.titulo)}</b><small>${[i.tags[0], i.plataforma].filter(Boolean).map(esc).join(' · ')}</small></span><span>${esc(d.nome)}${i.feitoEm ? `, ${core.descrever(d).feito}` : i.situacao ? `, ${core.SITUACOES[i.situacao].toLowerCase()}` : i.ativo ? '' : ', desativado'}</span></button></li>`).join('') + (achados.length > 60 ? `<li>e mais ${achados.length - 60}</li>` : '')
       : `<li>${alvo ? 'Nada encontrado em nenhuma roleta.' : 'Comece a escrever.'}</li>`;
   }
   JANELAS['busca-geral'] = () => { $('busca-geral').value = ''; buscarEmTudo(); abrir('dlg-busca'); $('busca-geral').focus(); };
@@ -558,7 +572,7 @@
   });
 
   ganchos.desenhar.push(() => {
-    const n = listas.saude(rol(), info().tipo).incompletos.length + (est().entrada || []).length;
+    const n = listas.saude(rol(), info().especie).incompletos.length + (est().entrada || []).length;
     $('conta-lista').hidden = !n;
     $('conta-lista').textContent = n;
     if ($('dlg-ferramentas').open) desenharFerramentas();

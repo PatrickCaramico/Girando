@@ -42,7 +42,7 @@
     const m = new Map();
     m.set('config', sem(estado.config, ...SO_DAQUI));
     m.set('plataformas', estado.plataformas);
-    for (const k of ['ideias', 'presets', 'noite']) if (estado[k]) m.set(k, k === 'presets' ? { l: estado[k] } : estado[k]);
+    for (const k of ['ideias', 'presets', 'presetsMesa', 'noite']) if (estado[k]) m.set(k, k.startsWith('presets') ? { l: estado[k] } : estado[k]);
     for (const x of estado.entrada || []) m.set('entrada:' + x.id, x);
     m.set('ordem', estado.definicoes.map((d) => d.id));
     for (const d of estado.definicoes) {
@@ -84,6 +84,11 @@
     if (compartilhada) { novo.nota = velho.nota; novo.comentario = velho.comentario; if (velho.notas) novo.notas = velho.notas; }
     trocar(velho, novo);
   }
+  /** Um aparelho com versão antiga marca "jogado" do jeito antigo; aqui isso vira partida. */
+  function acertarTabuleiro(estado, rid) {
+    const def = estado.definicoes.find((d) => d.id === rid);
+    if (def && def.subtipo === 'tabuleiro' && estado.roletas[rid]) estado.roletas[rid].itens.forEach(core.acertarMesa);
+  }
   function aplicarHist(r, id, dados) {
     const pos = r.historico.findIndex((h) => h.id === id);
     if (!dados) { if (pos >= 0) r.historico.splice(pos, 1); return; }
@@ -122,12 +127,12 @@
     const [tipo, rid, id] = chave.split(':');
     const r = estado.roletas[rid];
     switch (tipo) {
-      case 'config': case 'plataformas': case 'ideias': case 'presets': case 'noite': {
+      case 'config': case 'plataformas': case 'ideias': case 'presets': case 'presetsMesa': case 'noite': {
         if (!dados && (tipo === 'config' || tipo === 'plataformas')) return;
         if (!dados) { delete estado[tipo]; return; }
         const daqui = Object.fromEntries(SO_DAQUI.map((k) => [k, estado.config[k]]));
-        const limpo = core.limparEstado({ [tipo]: tipo === 'presets' ? dados.l : tipo === 'config' ? { ...dados, ...daqui } : dados });
-        if (tipo === 'presets' || tipo === 'noite') { if (limpo[tipo]) estado[tipo] = limpo[tipo]; } else if (estado[tipo]) trocar(estado[tipo], limpo[tipo]); else estado[tipo] = limpo[tipo];
+        const limpo = core.limparEstado({ [tipo]: tipo.startsWith('presets') ? dados.l : tipo === 'config' ? { ...dados, ...daqui } : dados });
+        if (tipo.startsWith('presets') || tipo === 'noite') { if (limpo[tipo]) estado[tipo] = limpo[tipo]; } else if (estado[tipo]) trocar(estado[tipo], limpo[tipo]); else estado[tipo] = limpo[tipo];
         return;
       }
       case 'entrada': {
@@ -140,7 +145,7 @@
       case 'def': return aplicarDef(estado, rid, dados);
       case 'rol': if (r && dados) trocar(r.config, limparRol({ ...VAZIO, config: dados.config }).config); return;
       case 'fila': if (r && dados) ordenar(r.itens, dados); return;
-      case 'item': if (r) aplicarItem(r, id, dados); return;
+      case 'item': if (r) { aplicarItem(r, id, dados); acertarTabuleiro(estado, rid); } return;
       case 'hist': if (r) aplicarHist(r, id, dados); return;
       default:
     }
@@ -153,7 +158,7 @@
       case 'def': if (dados) aplicarDef(estado, rid, dados); return;
       case 'rol': if (dados) trocar(r.config, limparRol({ ...VAZIO, config: dados.config }).config); return;
       case 'fila': if (dados) ordenar(r.itens, dados); return;
-      case 'item': return aplicarItem(r, id, dados, true);
+      case 'item': aplicarItem(r, id, dados, true); return acertarTabuleiro(estado, rid);
       case 'hist': return aplicarHist(r, id, dados);
       case 'nota': {
         const i = r.itens.find((x) => x.id === id);
@@ -182,6 +187,9 @@
     if (tipo === 'fila' || tipo === 'ordem') {
       const [a, b] = venceDaqui ? [daqui, deLa] : [deLa, daqui];
       return Array.isArray(a) && Array.isArray(b) ? [...b.filter((x) => !a.includes(x)), ...a] : null;
+    }
+    if (tipo === 'item' && (daqui.partidas || deLa.partidas)) { // partidas registradas em dois aparelhos: valem as duas
+      return { ...(venceDaqui ? daqui : deLa), partidas: core.limparPartidas([...(daqui.partidas || []), ...(deLa.partidas || [])]) };
     }
     if (tipo === 'ideias') return { recusados: { ...deLa.recusados, ...daqui.recusados }, depois: { ...deLa.depois, ...daqui.depois } };
     if (tipo === 'noite' && daqui.dia === deLa.dia) {
@@ -254,6 +262,7 @@
       const estado = lerEstado();
       const local = notar(e);
       const aplicar = [];
+      const fundidos = new Set(); // juntados aqui: diferem da nuvem de propósito e ainda precisam subir
       const primeira = !e.desde && !e.pronto;
       for (const r of registros.slice().sort((a, b) => a.versao - b.versao)) {
         const k = r.chave;
@@ -281,7 +290,12 @@
         const venceDaqui = quando > Date.parse(r.mudou);
         const junto = fundir(k, local.get(k), r.dados, venceDaqui);
         e.base[k] = [r.versao, h];
-        if (junto) { aplicar.push([k, junto]); continue; }
+        if (junto) {
+          if (k.startsWith('item:') && digital(sem(local.get(k), 'partidas')) !== digital(sem(r.dados, 'partidas'))) anotarConflito(e, k, venceDaqui ? r.dados : local.get(k), junto);
+          aplicar.push([k, junto]);
+          fundidos.add(k);
+          continue;
+        }
         if (venceDaqui) anotarConflito(e, k, r.dados, local.get(k));
         else { anotarConflito(e, k, local.get(k), r.dados); delete e.pend[k]; aplicar.push([k, r.dados]); }
       }
@@ -314,7 +328,7 @@
       // O que entrou pode ter sido ajustado pela limpeza: a base passa a ser o que ficou de fato aqui, senão o app "corrigiria" a nuvem sem fim.
       const depois = achatar(e);
       for (const [k, d] of aplicar) {
-        if (!e.base[k] || !d || /^(fila|ordem|ideias|noite)(:|$)/.test(k)) continue;
+        if (!e.base[k] || !d || fundidos.has(k)) continue;
         e.base[k][1] = depois.has(k) ? digital(depois.get(k)) : minha(e, k) ? NAO_VAI : e.base[k][1];
       }
       notar(e);

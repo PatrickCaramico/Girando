@@ -46,7 +46,7 @@
     if (!fAgenda.reportValidity()) return null;
     const inicio = new Date(`${fAgenda.elements.dia.value}T${fAgenda.elements.hora.value}`);
     const t = info().tipo;
-    const min = t === 'jogos' || !agendado.duracao ? 120 : agendado.duracao;
+    const min = app.ehMesa() ? agendado.durMax || agendado.duracao || 120 : t === 'jogos' || !agendado.duracao ? 120 : agendado.duracao;
     return partilha.evento(agendado, definicao(), inicio, Math.min(min, 1440));
   }
   fAgenda.addEventListener('submit', (ev) => {
@@ -117,7 +117,7 @@
     g.fillStyle = suave;
     let y = escrever(g, `${def.nome} ${def.tipo === 'livre' ? 'decidiu' : 'escolheu'}`, { x: 540, y: 480, largura: 900, maximo: 44, linhas: 1, peso: 600, fonte: CORPO, cor: suave });
     y = escrever(g, item.titulo, { x: 540, y: y + 30, largura: 920, maximo: 104, minimo: 48, cor: texto });
-    const meta = [item.tags[0], item.plataforma, item.duracao && core.formatarDuracao(item.duracao, info().tipo)].filter(Boolean).join('  ·  ');
+    const meta = [item.tags[0], item.plataforma, core.textoJogadores(item), core.textoDuracao(item, info().especie)].filter(Boolean).join('  ·  ');
     if (meta) escrever(g, meta, { x: 540, y: y + 30, largura: 920, maximo: 44, linhas: 2, peso: 600, fonte: CORPO, cor: suave });
     escrever(g, new Date(em || Date.now()).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), { x: 540, y: 1160, largura: 900, maximo: 38, peso: 500, fonte: CORPO, cor: suave });
     escrever(g, 'Vem Girar!', { x: 540, y: 1230, largura: 900, maximo: 42, cor: texto });
@@ -190,7 +190,7 @@
     $('dlg-recebido-cabeca').textContent = unico ? 'A roleta decidiu' : `Você recebeu ${r.def.nome}`;
     $('recebido-texto').textContent = unico ? `${r.def.nome} escolheu ${r.itens[0].titulo}${r.em ? `, em ${app.dataCurta(r.em)}` : ''}. Quer pôr na sua roleta?` : `${plural(r.itens.length, 'título', 'títulos')}. É uma cópia: nada do que é seu muda até você confirmar.`;
     $('recebido-itens').innerHTML = r.itens.slice(0, 200).map((i) => `<li><span>${esc(i.titulo)}</span><span>${[i.tags[0], i.plataforma].filter(Boolean).map(esc).join(' · ')}</span></li>`).join('');
-    const servem = est().definicoes.filter((d) => d.tipo === r.def.tipo);
+    const servem = est().definicoes.filter((d) => d.tipo === r.def.tipo && (d.subtipo === 'tabuleiro') === (r.def.subtipo === 'tabuleiro'));
     const cabe = est().definicoes.length < core.LIMITE_ROLETAS;
     $('form-recebido').elements.onde.innerHTML = (unico || !cabe ? '' : `<option value="">Uma roleta nova: ${esc(r.def.nome)}</option>`) + (servem.length ? servem : est().definicoes).map((d) => `<option value="${d.id}">${esc(d.nome)}</option>`).join('');
     abrir('dlg-recebido');
@@ -211,6 +211,8 @@
       return toast(`Roleta ${nova.nome} criada com ${plural(itens.length, 'título', 'títulos')}`, () => { core.excluirRoleta(est(), nova.id); est().aba = est().roletas[antes] ? antes : 'juntos'; });
     }
     const r = est().roletas[onde];
+    const para = est().definicoes.find((d) => d.id === onde);
+    itens.forEach((i) => core.adaptarItem(i, def.subtipo || def.tipo, para.subtipo || para.tipo));
     const novos = itens.filter((i) => !core.acharDuplicado(r.itens, i.titulo));
     if (!novos.length) return toast('Tudo isso já estava na sua roleta');
     r.itens = [...novos, ...r.itens];
@@ -283,10 +285,11 @@
   }
   const num = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   function numeros(r) {
+    const mesa = r.minutosMesa ? core.formatarDuracao(r.minutosMesa, 'filmes') : '';
     return [
-      [r.total, r.total === 1 ? 'título' : 'títulos', [r.filmes && plural(r.filmes, 'filme', 'filmes'), r.series && plural(r.series, 'série', 'séries'), r.jogos && plural(r.jogos, 'jogo', 'jogos'), r.outros && plural(r.outros, 'outro', 'outros')].filter(Boolean).join(', ')],
+      [r.total, r.partidas === r.total && r.total ? (r.total === 1 ? 'partida' : 'partidas') : r.total === 1 ? 'título' : 'títulos', [r.filmes && plural(r.filmes, 'filme', 'filmes'), r.series && plural(r.series, 'série', 'séries'), r.jogos && plural(r.jogos, 'jogo', 'jogos'), r.partidas && plural(r.partidas, 'partida na mesa', 'partidas na mesa'), r.outros && plural(r.outros, 'outro', 'outros')].filter(Boolean).join(', ')],
       [r.media ? num(r.media) : '–', 'nota média', r.media ? 'de 5' : ''],
-      r.minutos || !r.horas ? [r.minutos ? core.formatarDuracao(r.minutos, 'filmes') : '–', 'assistindo', r.horas ? `e ${num(r.horas)} h jogando` : ''] : [`${num(r.horas)} h`, 'jogando', '']
+      mesa && !r.minutos && !r.horas ? [mesa, 'na mesa', ''] : r.minutos || !r.horas ? [r.minutos ? core.formatarDuracao(r.minutos, 'filmes') : '–', 'assistindo', [r.horas && `${num(r.horas)} h jogando`, mesa && `${mesa} na mesa`].filter(Boolean).map((x) => 'e ' + x).join(' ')] : [`${num(r.horas)} h`, 'jogando', mesa && `e ${mesa} na mesa`]
     ];
   }
   const noiteDe = (r) => (r.noite ? { dia: new Date(r.noite.dia + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }), quanto: core.formatarDuracao(r.noite.min, 'filmes') } : null);

@@ -124,9 +124,63 @@
     g.fill();
   }
 
+  /** Dado visto de frente, girado; `n` é a face. */
+  function dado(g, x, y, l, giro, n, cor) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(giro);
+    g.fillStyle = cor;
+    g.beginPath(); g.roundRect(-l / 2, -l / 2, l, l, l * 0.2); g.fill();
+    g.strokeStyle = 'rgba(0, 0, 0, .28)'; g.lineWidth = l * 0.05; g.stroke();
+    g.fillStyle = '#1b1530';
+    const k = l * 0.26;
+    const p = [[0, 0], [-k, -k], [k, k], [k, -k], [-k, k], [-k, 0], [k, 0]];
+    for (const i of [[], [0], [1, 2], [0, 1, 2], [1, 2, 3, 4], [0, 1, 2, 3, 4], [1, 2, 3, 4, 5, 6]][n]) disco(g, p[i][0], p[i][1], l * 0.085);
+    g.restore();
+  }
+  function peao(g, x, y, r, cor) { // y é o chão
+    g.fillStyle = cor;
+    g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x - r * 0.25, y - r * 0.9, x - r * 0.3, y - r * 1.7);
+    g.lineTo(x + r * 0.3, y - r * 1.7); g.quadraticCurveTo(x + r * 0.25, y - r * 0.9, x + r, y); g.fill();
+    disco(g, x, y - r * 2, r * 0.62);
+  }
+  /** Batidas secas na mesa, cada vez mais fracas: dado de plástico em madeira. */
+  function somDeDados(m, batidas) {
+    batidas.forEach((t, i) => {
+      const v = 0.5 * 0.86 ** i;
+      m.ruido(t, 0.05, v, 'bandpass', acaso(2200, 3400), 900, 0.002);
+      m.nota(t, acaso(300, 420), 0.07, v * 0.6, 'triangle', 170, 0.002);
+    });
+  }
+
   /* ================= Efeitos =================
      som(mesa) toca; cena(l, a) devolve a função que desenha o instante t (0 a 1). */
   const EFEITOS = {
+    // Do tipo Tabuleiro, qualquer que seja a categoria: dados rolando e peões que pulam.
+    mesa: {
+      nome: 'Tabuleiro', selo: '🎲', dur: 2100,
+      som: (m) => { somDeDados(m, [0, 0.11, 0.2, 0.31, 0.44, 0.53, 0.68]); [523.25, 659.25, 783.99].forEach((f, i) => m.nota(0.95 + i * 0.1, f, 0.28, 0.2, 'triangle')); },
+      cena(l, a) {
+        const L = Math.max(34, Math.min(l, a) * 0.1);
+        const d = peca(3, (i) => ({ de: i % 2 ? l + L : -L, para: l * (0.24 + i * 0.26), chao: a * (0.8 + i * 0.045), alto: a * acaso(0.24, 0.36), voltas: (i % 2 ? -1 : 1) * TAU * 1.75, face: 1 + Math.floor(acaso(0, 6)), cor: ['#ffffff', '#ffe27a', '#ffd0e6'][i] }));
+        const R = L * 0.36;
+        const CORES_PEAO = ['#e5484d', '#2f9e6e', '#3b82f6', '#f5b301'];
+        return (g, t) => {
+          g.globalAlpha = Math.min(1, (1 - t) * 4);
+          CORES_PEAO.forEach((c, i) => {
+            const e = Math.max(0, (t - 0.42 - i * 0.05) * 2.2);
+            const pulo = e > 0 && e < 1 ? Math.abs(Math.sin(e * Math.PI * 2)) * (1 - e * 0.5) * a * 0.09 : 0;
+            peao(g, l * (0.14 + i * 0.24), a * 0.985 - pulo, R, c);
+          });
+          for (const q of d) {
+            const e = Math.min(1, t / 0.5);
+            const s = 1 - (1 - e) ** 2;
+            const y = q.chao - Math.abs(Math.cos(s * Math.PI * 2.5)) * q.alto * (1 - s);
+            dado(g, q.de + (q.para - q.de) * s, y, L, q.voltas * (1 - s) + 0.12, e < 1 ? 1 + (Math.floor(t * 34) + q.face) % 6 : q.face, q.cor);
+          }
+        };
+      }
+    },
     terror: {
       nome: 'Terror', selo: '🦇', dur: 2400,
       som(m) {
@@ -453,5 +507,10 @@
     return true;
   }
 
-  GA.viva = { EFEITOS, tocar, parar: pararSom };
+  /** Só o barulhinho de rolar um dado, para o "Quem começa?". */
+  function rolar({ ctx, volume }) {
+    if (ctx && ctx.state === 'running' && volume) somDeDados(mesa(ctx, volume), [0, 0.12, 0.23, 0.36, 0.5, 0.66]);
+  }
+
+  GA.viva = { EFEITOS, tocar, rolar, dado, parar: pararSom };
 })();

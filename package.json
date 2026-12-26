@@ -1,7 +1,7 @@
 {
   "name": "girando",
-  "version": "2.2.2",
-  "description": "Vem Girar! — roleta de filmes e jogos em HTML, CSS e JavaScript puro",
+  "version": "2.2.3",
+  "description": "Vem Girar! — roleta de filmes, jogos e jogos de tabuleiro em HTML, CSS e JavaScript puro",
   "private": true,
   "license": "MIT",
   "repository": "github:PatrickCaramico/Girando",

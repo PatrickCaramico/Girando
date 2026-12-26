@@ -98,7 +98,7 @@
         const quando = campo(l, 'quando');
         const d = /^\d{4}-\d\d-\d\d/.test(quando) ? new Date(quando.slice(0, 10) + 'T12:00:00') : null;
         const n = nota(l);
-        return { titulo: campo(l, 'titulo'), ano: Number(campo(l, 'ano')) || null, nota: n, plataforma: campo(l, 'plataforma') && GA.core.reconhecerPlataforma(campo(l, 'plataforma'), plataformas),
+        return { titulo: campo(l, 'titulo'), ano: Number(campo(l, 'ano')) || null, nota: n, plataforma: plataformas !== GA.core.SEM_ONDE && campo(l, 'plataforma') && GA.core.reconhecerPlataforma(campo(l, 'plataforma'), plataformas),
           tags: campo(l, 'genero') ? campo(l, 'genero').split(/[,;|/]/) : [], feitoEm: d && !isNaN(d) ? d.toISOString() : n ? new Date().toISOString() : null };
       }).filter((x) => x.titulo);
     } else brutos = t.split(/\r?\n/).map((l) => lerCompartilhado(l, plataformas)).filter(Boolean);
@@ -117,7 +117,7 @@
   }
 
   /* ---------- Saúde ---------- */
-  const temFalta = (i, tipo) => !i.feitoEm && (!i.tags.length || (tipo !== 'livre' && (!i.duracao || !i.plataforma)));
+  const temFalta = (i, tipo) => !i.feitoEm && (!i.tags.length || (tipo === 'tabuleiro' ? !i.duracao || !(i.jogMin || i.jogMax) : false) || (tipo !== 'livre' && tipo !== 'tabuleiro' && (!i.duracao || !i.plataforma)));
   /** Títulos quase iguais: mesmo item do catálogo ou só um erro de digitação de diferença. */
   function parecidos(itens) {
     const pares = [];
@@ -148,7 +148,7 @@
     return {
       parecidos: parecidos(roleta.itens),
       semGenero: fila.filter((i) => !i.tags.length),
-      esquecidos: fila.filter((i) => i.ativo && i.criadoEm && agora - new Date(i.criadoEm) > 90 * DIA && !conta.has(i.id)),
+      esquecidos: fila.filter((i) => i.ativo && !i.situacao && !i.partidas && i.criadoEm && agora - new Date(i.criadoEm) > 90 * DIA && !conta.has(i.id)),
       vetados: fila.filter((i) => i.ativo && (conta.get(i.id) || {}).vetos >= 3 && !conta.get(i.id).outros),
       foraDeOrdem: fila.filter((i) => espera.has(i.id)).map((i) => ({ item: i, antes: espera.get(i.id) })),
       incompletos: fila.filter((i) => temFalta(i, tipo))
@@ -169,6 +169,7 @@
       for (const i of estado.roletas[d.id].itens) {
         const q = i.feitoEm && new Date(i.feitoEm);
         if (q && q >= inicio && q < fim) feitos.push({ ...i, tipo: d.subtipo || d.tipo });
+        if (d.subtipo === 'tabuleiro') for (const p of i.partidas || []) if (new Date(p.em) >= inicio && new Date(p.em) < fim) feitos.push({ ...i, tipo: 'tabuleiro', feitoEm: p.em, nota: p.nota });
       }
     }
     const de = (t) => feitos.filter((i) => t.includes(i.tipo));
@@ -182,7 +183,7 @@
     const dias = [...noites.values()];
     const maior = dias.slice().sort((a, b) => b.min - a.min || b.n - a.n)[0];
     return {
-      total: feitos.length, filmes: de(['filmes']).length, series: de(['series']).length, jogos: de(['jogos']).length, outros: de(['livre']).length,
+      total: feitos.length, filmes: de(['filmes']).length, series: de(['series']).length, jogos: de(['jogos']).length, outros: de(['livre']).length, partidas: de(['tabuleiro']).length, minutosMesa: de(['tabuleiro']).reduce((s, i) => s + (i.duracao || 0), 0),
       media: notas.length ? notas.reduce((s, i) => s + i.nota, 0) / notas.length : null,
       minutos: de(['filmes', 'series']).reduce((s, i) => s + (i.duracao || 0), 0), horas: de(['jogos']).reduce((s, i) => s + (i.duracao || 0), 0),
       generos: [...generos.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 3),

@@ -19,7 +19,7 @@
     'Animação': [166, 78, 60, 'magia', ['anime', 'desenho', 'infantil']],
     'Crime': [356, 58, 25, 'suspense', ['policial'], [38, 76]],
     'Mistério': [196, 85, 22, 'suspense', ['investigação'], [40, 72]],
-    'Guerra': [72, 48, 26, 'acao', []],
+    'Guerra': [72, 48, 26, 'acao', ['confronto', 'guerra confronto']],
     'Musical': [312, 88, 62, '', ['música', 'ritmo']],
     'Documentário': [34, 30, 66, '', []],
     'Faroeste': [28, 58, 30, '', ['western']],
@@ -32,11 +32,20 @@
     'Metroidvania': [226, 88, 72, 'aventura', []],
     'Esporte': [150, 75, 24, '', ['esportes', 'futebol']],
     'Estratégia': [206, 45, 62, '', []],
-    'Simulação': [84, 45, 70, '', ['simulador']]
+    'Simulação': [84, 45, 70, '', ['simulador']],
+    // Jogos de tabuleiro. Estratégia, Aventura e Guerra já estão acima.
+    'Família': [44, 82, 38, '', ['familiar']],
+    'Party': [322, 84, 62, 'comedia', ['festa', 'party festa', 'party game', 'festivo']],
+    'Cooperativo': [158, 72, 48, '', ['coop', 'cooperação']],
+    'Cartas': [4, 74, 46, '', ['baralho', 'carteado']],
+    'Dados': [192, 70, 34, '', []],
+    'Dedução': [262, 58, 46, 'suspense', ['dedução social', 'blefe']],
+    'Abstrato': [228, 40, 78, '', ['abstratos']]
   };
   const POR_TIPO = {
     filmes: ['Ação', 'Animação', 'Aventura', 'Comédia', 'Crime', 'Documentário', 'Drama', 'Fantasia', 'Faroeste', 'Ficção científica', 'Guerra', 'Mistério', 'Musical', 'Romance', 'Suspense', 'Terror'],
     jogos: ['Ação', 'Aventura', 'Corrida', 'Esporte', 'Estratégia', 'Metroidvania', 'Musical', 'Plataforma', 'Puzzle', 'Roguelike', 'RPG', 'Simulação', 'Terror', 'Tiro'],
+    tabuleiro: ['Abstrato', 'Aventura', 'Cartas', 'Cooperativo', 'Dados', 'Dedução', 'Estratégia', 'Família', 'Guerra', 'Party'],
     livre: []
   };
   const CONHECIDOS = new Map();
@@ -46,6 +55,9 @@
   const principal = (item) => item.tags[0] || '';
   /** Mesma chave = mesma cor: "FPS" e "Tiro" contam como o mesmo gênero na roleta. */
   const chave = (tag) => normalizar(CONHECIDOS.get(normalizar(tag)) || tag);
+
+  /** Nome oficial de um gênero conhecido; o resto fica como a pessoa escreveu. */
+  const nomeOficial = (tag) => CONHECIDOS.get(normalizar(tag)) || tag;
 
   function base(tag, tema) {
     const g = GENEROS[CONHECIDOS.get(normalizar(tag))];
@@ -105,5 +117,5 @@
   /** Efeito da Roleta Viva para o item, ou '' quando vale a comemoração padrão. */
   const efeito = (item) => (GENEROS[CONHECIDOS.get(normalizar(principal(item)))] || [])[3] || '';
 
-  GA.generos = { GENEROS, POR_TIPO, principal, chave, cor, coresDasFatias, letrasDasFatias, resumo, efeito };
+  GA.generos = { GENEROS, POR_TIPO, nomeOficial, principal, chave, cor, coresDasFatias, letrasDasFatias, resumo, efeito };
 })();

@@ -668,3 +668,24 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); background: var(--veu); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Jogos de tabuleiro ---------- */
+.quantos { display: flex; align-items: center; justify-content: center; gap: .35rem; margin: 0 auto .5rem; width: fit-content; max-width: 100%; padding: .1rem .3rem .1rem 1rem; border: 1px solid var(--linha-forte); border-radius: 99px; background: var(--superficie); font-weight: 600; }
+.quantos .icone { flex: none; width: 44px; height: 44px; font-size: 1.5rem; line-height: 1; }
+.quantos .icone:disabled { opacity: .4; }
+.quantos output { min-width: 5.2rem; text-align: center; font: 700 1.05rem var(--titulo); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.contador:has(.porque) { flex-basis: 100%; text-align: center; }
+.status:has(.porque) { flex-wrap: wrap; }
+.estreia { padding: .05rem .5rem; border: 1px solid var(--destaque-texto); border-radius: 99px; color: var(--texto); font-size: .82em; font-weight: 700; }
+#bloco-complexidade { margin-top: 1rem; }
+.campos-mesa { display: grid; gap: 1rem; } .campo .chips + .rapido { margin-top: .6rem; }
+#item-complexidade, #item-situacao, #roleta-tipo { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); } #item-situacao span { text-align: center; line-height: 1.2; } #roleta-tipo span { grid-auto-flow: column; justify-content: center; gap: .4rem; }
+.dado-comeca { display: block; width: 100%; height: 130px; }
+.comeca-nome { min-height: 2.6rem; font: 700 1.5rem/1.3 var(--titulo); text-align: center; color: var(--texto) !important; }
+@media (min-width: 1181px) { .palco:has(.quantos:not([hidden])) { --roda: min(880px, max(320px, calc(100dvh - 408px))); } }
+.foco .quantos { display: none; }
+.lista-filtros:has(select[hidden]) { grid-template-columns: 1fr; }
+.campos-mesa .tripla { grid-template-columns: repeat(3, minmax(0, 1fr)); } .campos-mesa .tripla .campo > span { white-space: nowrap; }
+a.btn { color: inherit; text-decoration: none; }
+@media (max-width: 480px) { .quantos { gap: .15rem; padding-left: .8rem; font-size: .92rem; } .quantos output { min-width: 4.6rem; font-size: .88rem; } #quantos-rotulo { white-space: nowrap; } }
+.inteiro { white-space: nowrap; }

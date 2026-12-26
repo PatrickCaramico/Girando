@@ -3,30 +3,39 @@
    abrindo o index.html direto do disco (módulos ES não funcionam em file://). */
 var GA = globalThis.GA || (globalThis.GA = {});
 
-GA.VERSAO_APP = '2.2.2'; // igual em package.json e sw.js (há teste)
+GA.VERSAO_APP = '2.2.3'; // igual em package.json e sw.js (há teste)
 
 // Textos que acompanham o tipo da roleta.
 GA.TIPOS = {
   filmes: {
-    nomeTipo: 'Filmes', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistido', vamos: 'Vamos assistir', ja: 'Já assisti',
+    nomeTipo: 'Filmes', figura: 'filme', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistido', vamos: 'Vamos assistir', ja: 'Já assisti',
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'de filme', generos: 'Gêneros mais vistos',
     vazio: 'Coloque aqui o que você quer ver.'
   },
   // Séries são gravadas como filmes + subtipo: usam as mesmas plataformas e gêneros, e a 2.1.0, que não as conhece, não estraga nada.
   series: {
     comoTipo: 'filmes',
-    nomeTipo: 'Séries', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistida', vamos: 'Vamos assistir', ja: 'Já assisti',
+    nomeTipo: 'Séries', figura: 'tv', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistida', vamos: 'Vamos assistir', ja: 'Já assisti',
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'em um episódio de cada', generos: 'Gêneros mais vistos',
     pergunta: 'Que série vamos ver hoje?', convite: 'A roleta decidiu! Hoje a série é:',
     vazio: 'Coloque aqui as séries que você quer ver.'
   },
   jogos: {
-    nomeTipo: 'Jogos', feito: 'jogado', feitos: 'Jogados', marcar: 'Marcar como jogado', vamos: 'Vamos jogar', ja: 'Já joguei',
+    nomeTipo: 'Jogos', figura: 'jogo', feito: 'jogado', feitos: 'Jogados', marcar: 'Marcar como jogado', vamos: 'Vamos jogar', ja: 'Já joguei',
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'jogando', generos: 'Gêneros mais jogados',
     vazio: 'Junte aqui o backlog e deixe a roleta escolher.'
   },
+  // Tabuleiro usa o mesmo truque, com 'jogos'. As 2.2.x apagam subtipo que não conhecem, então a definição leva também
+  // `modo`, um campo a mais que todas elas guardam (ver criarDefinicao).
+  tabuleiro: {
+    comoTipo: 'jogos',
+    nomeTipo: 'Tabuleiro', figura: 'dado', feito: 'jogado', feitos: 'Jogados', marcar: 'Registrar partida', vamos: 'Vamos jogar', ja: 'Registrar partida',
+    onde: 'Onde', semOnde: 'Sem lugar', tempo: 'de mesa', generos: 'Categorias mais jogadas',
+    pergunta: 'O que vamos jogar na mesa hoje?', convite: 'A roleta decidiu! Hoje o jogo é:',
+    vazio: 'Coloque aqui os jogos da sua prateleira.'
+  },
   livre: {
-    nomeTipo: 'Livre', feito: 'concluído', feitos: 'Concluídos', marcar: 'Marcar como concluído', vamos: 'Vamos nessa', ja: 'Já fizemos',
+    nomeTipo: 'Livre', figura: 'estrela', feito: 'concluído', feitos: 'Concluídos', marcar: 'Marcar como concluído', vamos: 'Vamos nessa', ja: 'Já fizemos',
     onde: 'Local', semOnde: 'Sem local', tempo: 'no total', generos: 'Categorias mais escolhidas',
     vazio: 'Restaurantes, passeios, tarefas: o que você quiser sortear.'
   }
@@ -55,7 +64,8 @@ GA.ROLETAS = {
 };
 
 // Ícones que uma roleta pode usar (símbolos do index.html).
-GA.ICONES = { filme: 'Claquete', jogo: 'Controle', coracao: 'Coração', estrela: 'Estrela', lua: 'Lua', garfo: 'Garfo e faca', tv: 'TV', eliminar: 'Troféu' };
+GA.ICONES = { filme: 'Claquete', jogo: 'Controle', coracao: 'Coração', estrela: 'Estrela', lua: 'Lua', garfo: 'Garfo e faca', tv: 'TV', eliminar: 'Troféu', dado: 'Dado', peao: 'Peão' };
+GA.ICONES_NOVOS = ['dado', 'peao']; // de 2.2.3 em diante: as versões antigas trocam por "sem ícone", e a definição guarda uma cópia em `desenho`
 
 GA.PLATAFORMAS = {
   filmes: ['Netflix', 'Prime Video', 'HBO Max', 'Disney+', 'Cinema', 'Outro'],
@@ -108,6 +118,8 @@ Boulevard (Netflix)
 
 // Exemplos opcionais ("Carregar exemplos"). Duração: minutos em filmes, horas em jogos.
 GA.EXEMPLOS = {
+  // Só os nomes: jogadores, duração, categoria e complexidade vêm do catálogo.
+  tabuleiro: ['Catan', 'Ticket to Ride', 'Azul', 'Dixit', 'Uno', 'Pandemic', 'Codenames', 'War'].map((titulo) => ({ titulo })),
   livre: [
     { titulo: 'Pizza', plataforma: 'Entrega', tags: ['Italiano'], duracao: 60 },
     { titulo: 'Sushi', plataforma: 'Na rua', tags: ['Japonês'], duracao: 90 },

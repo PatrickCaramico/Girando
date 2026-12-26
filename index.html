@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-versao="2.2.2">
+<html lang="pt-BR" data-versao="2.2.3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -68,6 +68,7 @@
     <symbol id="i-lista" viewBox="0 0 24 24"><path d="m4 6 1.500 1.500L8 5M4 13l1.500 1.500L8 12M4 19.500 5.500 21 8 18.500M11.500 7H20M11.500 14H20M11.500 20H20"/></symbol>
     <symbol id="i-nuvem" viewBox="0 0 24 24"><path d="M7 18.500a4.500 4.500 0 0 1-.6-9A6 6 0 0 1 18 10.500a4 4 0 0 1-.5 8z"/></symbol>
     <symbol id="i-dado" viewBox="0 0 24 24"><rect x="4.500" y="4.500" width="15" height="15" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/></symbol>
+    <symbol id="i-peao" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.500"/><path d="M9.500 9.500c0 4-1.500 6-3 8h11c-1.500-2-3-4-3-8M5.500 20.500h13v-3h-13z"/></symbol>
     <symbol id="i-girar" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 18 17M20.5 5v6.5H14"/></symbol>
   </defs>
 </svg>
@@ -104,9 +105,15 @@
     <div class="climas" id="climas" role="group" aria-label="Decidir rápido"></div>
     <section class="aovivo" id="aovivo" aria-label="Sessão ao vivo" hidden></section>
     <div class="filtros" id="filtros">
+      <div class="quantos" id="quantos" role="group" aria-labelledby="quantos-rotulo" hidden>
+        <span id="quantos-rotulo">Quantos vão jogar?</span>
+        <button class="icone" type="button" data-quantos="-1" aria-label="Menos um jogador">−</button>
+        <output id="quantos-valor" aria-live="polite"></output>
+        <button class="icone" type="button" data-quantos="1" aria-label="Mais um jogador">+</button>
+      </div>
       <div class="filtros-linha">
         <button class="chip" id="btn-filtros" type="button" aria-expanded="false" aria-controls="filtros-extra"><svg class="i"><use href="#i-filtro"/></svg>Mais filtros</button>
-        <button class="chip" id="btn-generos" type="button" aria-expanded="false" aria-controls="generos-extra"><svg class="i"><use href="#i-genero"/></svg>Gêneros</button>
+        <button class="chip" id="btn-generos" type="button" aria-expanded="false" aria-controls="generos-extra"><svg class="i"><use href="#i-genero"/></svg><span id="rotulo-generos">Gêneros</span></button>
         <div class="chips" id="chips-ativos" role="group" aria-label="Filtros ligados"></div>
       </div>
       <div class="suspenso" id="generos-extra" role="group" aria-label="Gêneros na roleta" hidden><div class="legenda" id="legenda"></div></div>
@@ -116,14 +123,16 @@
           <div class="chips" id="chips-plataforma" role="group" aria-labelledby="rotulo-plataformas"></div>
         </div>
         <div>
-          <h2>Gênero</h2>
-          <div class="chips" id="chips-tag" role="group" aria-label="Filtrar por gênero"></div>
+          <h2 id="rotulo-genero-filtro">Gênero</h2>
+          <div class="chips" id="chips-tag" role="group" aria-labelledby="rotulo-genero-filtro"></div>
+          <div id="bloco-complexidade" hidden><h2 id="rotulo-complexidade">Complexidade</h2><div class="chips" id="chips-complexidade" role="group" aria-labelledby="rotulo-complexidade"></div></div>
         </div>
         <div class="filtros-campos">
           <label class="campo"><span id="rotulo-duracao">Duração máxima</span><select id="filtro-duracao"></select></label>
           <label class="marca-op"><input type="checkbox" id="filtro-sem-duracao"><span>Incluir itens sem duração informada</span></label>
           <label class="marca-op" id="linha-dublado"><input type="checkbox" id="filtro-dublado"><span>Só dublado</span></label>
-          <label class="marca-op"><input type="checkbox" id="filtro-feitos"><span id="rotulo-feitos"></span></label>
+          <label class="marca-op" id="linha-fora" hidden><input type="checkbox" id="filtro-fora"><span>Incluir emprestados e os que queremos comprar</span></label>
+          <label class="marca-op" id="linha-feitos"><input type="checkbox" id="filtro-feitos"><span id="rotulo-feitos"></span></label>
         </div>
       </div>
     </div>
@@ -221,7 +230,7 @@
       <label class="campo"><span>Título</span><input name="titulo" type="text" maxlength="200" required aria-describedby="item-erro"></label>
       <p class="erro" id="item-erro" role="alert" hidden></p>
       <div class="achados" id="achados-item" hidden></div>
-      <div class="dupla">
+      <div class="dupla" id="linha-onde">
         <label class="campo"><span id="item-rotulo-onde"></span><select name="plataforma"></select></label>
         <label class="campo"><span id="item-rotulo-duracao"></span><input name="duracao" type="number" min="0" step="any" inputmode="decimal"></label>
       </div>
@@ -231,6 +240,21 @@
         <label class="campo"><span id="item-rotulo-outros"></span><input name="outros" type="text" maxlength="300"><small>Separados por vírgula</small></label>
       </div>
       <datalist id="lista-generos"></datalist>
+      <div class="campos-mesa" id="campos-mesa" hidden>
+        <div class="tripla">
+          <label class="campo"><span>Mínimo</span><input name="jogMin" type="number" min="1" max="99" inputmode="numeric" aria-label="Mínimo de jogadores"><small>jogadores</small></label>
+          <label class="campo"><span>Máximo</span><input name="jogMax" type="number" min="1" max="99" inputmode="numeric" aria-label="Máximo de jogadores"><small>ou vazio</small></label>
+          <label class="campo"><span>Melhor com</span><input name="melhorCom" type="number" min="1" max="99" inputmode="numeric" aria-label="Melhor com quantos jogadores"><small>opcional</small></label>
+        </div>
+        <label class="marca-op"><input type="checkbox" name="solo"><span>Dá para jogar solo</span></label>
+        <div class="dupla">
+          <label class="campo"><span>Duração da partida</span><input name="faixa" type="text" maxlength="20" placeholder="45 ou 30–60"><small>Em minutos; pode ser uma faixa</small></label>
+          <label class="campo"><span>Idade mínima</span><input name="idade" type="number" min="1" max="99" inputmode="numeric"><small>Opcional</small></label>
+        </div>
+        <fieldset class="campo"><legend>Complexidade</legend><div class="opcoes" id="item-complexidade"></div></fieldset>
+        <fieldset class="campo"><legend>Situação</legend><div class="opcoes" id="item-situacao"></div><small>Emprestado e Quero comprar ficam fora da roleta</small></fieldset>
+        <label class="campo"><span>Expansões (opcional)</span><input name="expansoes" type="text" maxlength="300" placeholder="As que vocês têm"></label>
+      </div>
       <fieldset class="campo" id="item-letra" hidden><legend>Cor da letra <span id="item-amostra"></span></legend>
         <div class="opcoes">
           <label><input type="radio" name="letra" value="" checked><span>Automática</span></label>
@@ -272,7 +296,7 @@
   <form id="form-massa">
     <header><h2 id="massa-cabeca">Colar vários títulos</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
     <div class="janela-corpo">
-      <label class="campo"><span>Um título por linha, com a plataforma entre parênteses se quiser. Também aceita links e planilhas CSV, como a do Letterboxd.</span><textarea id="massa-texto" rows="6" spellcheck="false"></textarea></label>
+      <label class="campo"><span id="massa-ajuda">Um título por linha, com a plataforma entre parênteses se quiser. Também aceita links e planilhas CSV, como a do Letterboxd.</span><textarea id="massa-texto" rows="6" spellcheck="false"></textarea></label>
       <div class="linha-botoes"><button class="btn mini" type="button" data-acao="massa-arquivo">Abrir CSV ou texto</button><button class="btn mini" type="button" data-acao="massa-colar">Colar da área de transferência</button></div>
       <input type="file" id="massa-arquivo" accept=".csv,.txt,text/csv,text/plain" hidden>
       <p id="massa-resumo" role="status"></p>
@@ -312,7 +336,7 @@
       <input type="file" id="arquivo" accept=".json,application/json" hidden>
     </section>
     <section class="bloco"><h3 id="texto-cabeca"></h3><p>Um título por linha, só o que ainda está na fila.</p>
-      <label class="marca-op"><input type="checkbox" id="texto-plataforma"><span>Incluir a plataforma entre parênteses</span></label>
+      <label class="marca-op" id="linha-texto-plataforma"><input type="checkbox" id="texto-plataforma"><span>Incluir a plataforma entre parênteses</span></label>
       <div class="linha-botoes"><button class="btn" type="button" data-acao="exportar-texto">Baixar texto</button><button class="btn" type="button" data-acao="copiar-texto" id="btn-copiar">Copiar</button></div>
     </section>
   </div>
@@ -333,6 +357,7 @@
       <label class="campo em-linha"><span>Descansar os últimos sorteados (opcional)<small>Quantos ficam fora da roda por um tempo. 0 deixa todos sempre nela.</small></span><input type="number" id="cfg-repetir" min="0" max="50" inputmode="numeric"></label>
       <label class="interruptor"><span>Fatias maiores para prioridades</span><input type="checkbox" id="cfg-pesos"></label>
       <label class="interruptor"><span>Chance inteligente<small>Quem espera há meses e os gêneros que agradam ganham fatia maior; o que é sempre vetado encolhe. Desligada, o sorteio é puro.</small></span><input type="checkbox" id="cfg-inteligente"></label>
+      <label class="interruptor" id="linha-estreia" hidden><span>Dar vez às estreias<small>Jogo que nunca foi à mesa ganha o dobro da chance.</small></span><input type="checkbox" id="cfg-estreia"></label>
     </section>
     <section class="bloco"><h3>Aparência</h3>
       <fieldset class="campo"><legend>Tema</legend>
@@ -364,7 +389,7 @@
     </section>
     <section class="bloco" id="bloco-sinc"></section>
     <section class="bloco"><h3>Usar como aplicativo</h3><p id="texto-instalar"></p><div class="linha-botoes"><button class="btn cheio" type="button" data-acao="instalar" id="btn-instalar">Instalar</button></div></section>
-    <section class="bloco"><h3 id="plataformas-cabeca"></h3>
+    <section class="bloco" id="bloco-cfg-plataformas"><h3 id="plataformas-cabeca"></h3>
       <div class="chips" id="cfg-plataformas"></div>
       <p id="ajuda-tenho">Toque na estrela das que vocês têm: as ideias dão prioridade a elas.</p>
       <form class="rapido" id="form-plataforma" autocomplete="off"><input type="text" id="cfg-nova-plataforma" maxlength="60" placeholder="Nova plataforma" aria-label="Nova plataforma"><button class="btn" type="submit">Adicionar</button></form>
@@ -413,6 +438,7 @@
       <fieldset class="campo" id="roleta-tipos"><legend>Tipo</legend><div class="opcoes" id="roleta-tipo"></div></fieldset>
       <fieldset class="campo"><legend>Cor de destaque</legend><div class="amostras" id="roleta-cor"></div></fieldset>
       <fieldset class="campo"><legend>Ícone (opcional)</legend><div class="amostras" id="roleta-icone"></div></fieldset>
+      <label class="marca-op" id="linha-classicos" hidden><input type="checkbox" name="classicos"><span>Começar com alguns clássicos de exemplo, que dá para apagar de uma vez depois</span></label>
       <label class="campo" id="roleta-itens"><span>Para começar, um por linha (opcional)</span><textarea name="itens" rows="4" spellcheck="false"></textarea></label>
       <div class="linha-botoes" id="roleta-ordem"><button class="btn mini" type="button" data-acao="roleta-antes">Mover para a esquerda</button><button class="btn mini" type="button" data-acao="roleta-depois">Mover para a direita</button></div>
       <div class="linha-botoes" id="roleta-mais"><button class="btn mini" type="button" data-acao="compartilhar-roleta">Mandar uma cópia</button><button class="btn mini" type="button" data-acao="usar-juntos" id="btn-usar-juntos" hidden>Usar com outra pessoa</button><button class="btn mini" type="button" data-acao="duplicar-roleta">Duplicar</button><button class="btn mini perigo" type="button" data-acao="excluir-roleta" id="btn-excluir-roleta">Excluir roleta</button></div>
@@ -467,6 +493,7 @@
 <script src="js/catalogo.js"></script>
 <script src="js/ideias.js"></script>
 <script src="js/decisao.js"></script>
+<script src="js/tabuleiro.js"></script>
 <script src="js/listas.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/partilha.js"></script>
@@ -478,6 +505,7 @@
 <script src="js/app.js"></script>
 <script src="js/telas-listas.js"></script>
 <script src="js/telas-ideias.js"></script>
+<script src="js/telas-tabuleiro.js"></script>
 <script src="js/telas-partilha.js"></script>
 <script src="js/telas-sinc.js"></script>
 </body>

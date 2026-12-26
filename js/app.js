@@ -8,13 +8,13 @@
     if (document.documentElement.dataset.versao === GA.VERSAO_APP) sessionStorage.removeItem(M);
     else if (!sessionStorage.getItem(M)) { sessionStorage.setItem(M, '1'); location.reload(); return; }
   } catch (_) { /* sem sessão guardada: segue como está */ }
-  const { core, fx, cores, generos, viva, ideias, decisao, listas } = GA;
+  const { core, fx, cores, generos, viva, ideias, decisao, listas, tabuleiro } = GA;
   const $ = (id) => document.getElementById(id);
   const MS_GIRO = { rapido: 2600, normal: 5200, lento: 8500 };
   const VOLTAS = { rapido: 4, normal: 7, lento: 10 };
   const ROTULO_ACAO = {
     pendente: () => 'Sem decisão', aceito: () => 'Aceito', vetado: () => 'Vetado', regirado: () => 'Girado de novo',
-    feito: (r) => 'Marcado como ' + r.feito, removido: () => 'Removido'
+    feito: (r) => (r.subtipo === 'tabuleiro' ? 'Partida registrada' : 'Marcado como ' + r.feito), removido: () => 'Removido'
   };
 
   /* ================= Estado ================= */
@@ -55,7 +55,10 @@
   const ponto = (tag) => `<i class="ponto" style="--g:${generos.cor(tag, tema())}"></i>`;
   const rol = () => estado.roletas[estado.aba];
   const ses = () => sessao[estado.aba] || (sessao[estado.aba] = { vetos: [], filtros: core.filtrosVazios() });
-  const plataformas = () => estado.plataformas[info().tipo];
+  /** Jogos de tabuleiro: jogar não tira da roleta, e não há plataforma. */
+  const ehMesa = () => decisao.ehMesa(definicao());
+  const plataformas = () => (ehMesa() ? core.SEM_ONDE : estado.plataformas[info().tipo]);
+  const efeitoDe = (item) => (ehMesa() ? 'mesa' : generos.efeito(item));
   const achar = (id) => rol().itens.find((i) => i.id === id);
   /** Eliminação e melhor de 3 nunca acontecem juntas. */
   const disputa = () => rol().eliminacao || rol().duelo;
@@ -73,7 +76,8 @@
     const r = rol();
     const { esquecidos, surpresa } = ses().filtros;
     const inteligente = r.config.pesoInteligente === true;
-    return r.duelo || (!esquecidos && !inteligente && !surpresa) ? null : decisao.chances(estado, r, { esquecidos, inteligente, surpresa });
+    const estreia = ehMesa() && r.config.pesoEstreia === true;
+    return r.duelo || (!esquecidos && !inteligente && !surpresa && !estreia) ? null : decisao.chances(estado, r, { esquecidos, inteligente, surpresa, estreia });
   }
   function pesos() {
     if (naMesa() && mesa.ids) return (i) => mesa.pesos.get(i.id) || 1;
@@ -81,7 +85,7 @@
     return c ? (i) => c(i).peso : core.usaPesos(rol());
   }
   /** Pontos em que as outras telas (telas-*.js) acrescentam a parte delas. */
-  const ganchos = { desenhar: [], resultado: [], fechouResultado: [], feito: [], salvar: [], abriuItem: [], decidiu: [], ampliou: [], parou: [], trocouEstado: [] };
+  const ganchos = { desenhar: [], resultado: [], fechouResultado: [], feito: [], partida: [], comeca: [], salvar: [], abriuItem: [], decidiu: [], ampliou: [], parou: [], trocouEstado: [] };
   const avisar = (nome, ...a) => ganchos[nome].forEach((f) => f(...a));
 
   function lerSessao() {
@@ -296,7 +300,8 @@
     const f = ses().filtros;
     const jogos = info().tipo === 'jogos';
     const series = info().subtipo === 'series';
-    const base = rol().itens.filter((i) => i.ativo && (f.incluirFeitos || !i.feitoEm));
+    const mesaPosta = ehMesa();
+    const base = rol().itens.filter((i) => i.ativo && (f.incluirFeitos || !i.feitoEm) && (f.incluirFora || !i.situacao));
     const contar = new Map();
     const tags = new Map();
     for (const i of base) {
@@ -314,16 +319,23 @@
 
     const chip = (tipo, valor, nome, n, on) =>
       `<button class="chip" type="button" data-${tipo}="${esc(valor)}" data-chave="${tipo}:${esc(valor)}" aria-pressed="${on}">${esc(nome)} <small>${n}</small></button>`;
-    $('bloco-plataformas').hidden = contar.size < 2 && !f.plataformas.length;
+    $('bloco-plataformas').hidden = mesaPosta || contar.size < 2 && !f.plataformas.length;
     trocarHtml($('chips-plataforma'), [...contar]
       .sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || alfabetica(a[0], b[0]))
       .map(([p, n]) => chip('plataforma', p, p || info().semOnde, n, f.plataformas.includes(p))).join(''));
     trocarHtml($('chips-tag'), tags.size ? [...tags]
       .sort((a, b) => alfabetica(a[1].nome, b[1].nome))
       .map(([k, v]) => chip('tag', k, v.nome, v.n, f.tags.includes(k))).join('')
-      : '<p>Edite os itens e informe os gêneros para filtrar por aqui.</p>');
+      : `<p>Edite os itens e informe ${mesaPosta ? 'as categorias' : 'os gêneros'} para filtrar por aqui.</p>`);
+    $('rotulo-generos').textContent = mesaPosta ? 'Categorias' : 'Gêneros';
+    $('rotulo-genero-filtro').textContent = mesaPosta ? 'Categoria' : 'Gênero';
+    for (const id of ['bloco-complexidade', 'linha-fora']) $(id).hidden = !mesaPosta;
+    $('linha-feitos').hidden = mesaPosta;
+    trocarHtml($('chips-complexidade'), Object.entries(core.COMPLEXIDADES).map(([k, n]) => chip('complexidade', k, n, base.filter((i) => i.complexidade === k).length, f.complexidade.includes(k))).join(''));
+    $('filtro-fora').checked = f.incluirFora;
 
-    const opcoes = jogos ? [[5, 'Até 5 h'], [10, 'Até 10 h'], [20, 'Até 20 h'], [40, 'Até 40 h']]
+    const opcoes = mesaPosta ? [[15, 'Até 15 min'], [30, 'Até 30 min'], [45, 'Até 45 min'], [60, 'Até 1h'], [90, 'Até 1h30'], [120, 'Até 2h'], [180, 'Até 3h']]
+      : jogos ? [[5, 'Até 5 h'], [10, 'Até 10 h'], [20, 'Até 20 h'], [40, 'Até 40 h']]
       : series ? [[25, 'Até 25 min'], [45, 'Até 45 min'], [60, 'Até 1h'], [90, 'Até 1h30']]
       : [[90, 'Até 1h30'], [120, 'Até 2h'], [150, 'Até 2h30'], [180, 'Até 3h']];
     $('filtro-duracao').innerHTML = '<option value="">Qualquer duração</option>' +
@@ -340,7 +352,9 @@
     const ligados = travado ? [] : [
       ...f.plataformas.map((p) => ['plataforma:' + p, p || info().semOnde]),
       ...f.tags.map((t) => ['tag:' + t, (tags.get(t) || {}).nome || nomeTag(t) || t]),
-      f.duracaoMax && ['duracaoMax', `Até ${core.formatarDuracao(f.duracaoMax, info().tipo)}`],
+      f.duracaoMax && ['duracaoMax', `Até ${core.formatarDuracao(f.duracaoMax, info().especie)}`],
+      ...f.complexidade.map((c) => ['complexidade:' + c, core.COMPLEXIDADES[c]]),
+      f.incluirFora && ['incluirFora', 'Com emprestados e por comprar'],
       f.dublado && ['dublado', 'Só dublado'],
       f.andamento && ['andamento', f.andamento === 'sim' ? 'Em andamento' : 'Só novidades'],
       f.esquecidos && ['esquecidos', 'Esquecidos com mais chance'],
@@ -352,6 +366,10 @@
       (ligados.length > 1 ? '<button class="chip" type="button" data-acao="limpar-filtros" data-chave="f:limpar">Limpar</button>' : ''));
     $('btn-filtros').hidden = travado;
     if (travado) fecharSuspensos();
+    $('quantos').hidden = !mesaPosta || travado;
+    $('quantos-valor').textContent = !f.jogadores ? 'Tanto faz' : f.jogadores >= 10 ? '10+' : f.jogadores;
+    $('quantos').querySelector('[data-quantos="-1"]').disabled = !f.jogadores;
+    $('quantos').querySelector('[data-quantos="1"]').disabled = f.jogadores >= 10;
     $('filtros').hidden = !rol().itens.length;
   }
   const nomeTag = (t) => Object.keys(generos.GENEROS).find((g) => core.normalizar(g) === t);
@@ -388,10 +406,13 @@
     v.hidden = !vazia;
     if (vazia) {
       const semItens = !r.itens.length;
-      const pendentes = r.itens.some((i) => !i.feitoEm && i.ativo);
+      const pendentes = r.itens.some((i) => !i.feitoEm && i.ativo && !i.situacao);
+      const { jogadores } = ses().filtros;
       if (e) v.innerHTML = '<strong>A disputa ficou sem opções</strong><button class="btn cheio" type="button" data-acao="disputa-encerrar">Encerrar disputa</button>';
       else if (semItens) v.innerHTML = `<strong>Esta roleta está esperando a estreia</strong><p>${esc(info().vazio)}</p><button class="btn cheio" type="button" data-acao="novo">Adicionar o primeiro</button>`;
+      else if (ehMesa() && jogadores && p.foraDaMesa + p.semJogadores === p.base.length && p.base.length) v.innerHTML = `<strong>Nenhum jogo daqui serve para ${tabuleiro.gente(jogadores)}</strong><p>Mude o número ali em cima ou procure um nas ideias.</p><button class="btn cheio" type="button" data-acao="limpar-tudo">Mostrar todos</button>`;
       else if (pendentes || core.temFiltro(ses().filtros)) v.innerHTML = '<strong>Nada passa nesses filtros</strong><p>Afrouxe a escolha e a roleta volta na hora.</p><button class="btn cheio" type="button" data-acao="limpar-tudo">Limpar filtros</button>';
+      else if (ehMesa()) v.innerHTML = '<strong>Prateleira vazia por hoje</strong><p>Tudo está desativado, emprestado ou por comprar.</p>';
       else v.innerHTML = `<strong>Ninguém na fila</strong><p>Tudo está desativado ou já foi ${info().feito}. Reative algo na lista ou adicione novidades.</p>`;
     }
 
@@ -401,13 +422,14 @@
       if (p.semDuracao) partes.push(`<span>${plural(p.semDuracao, 'sem duração informada', 'sem duração informada')} de fora</span>`);
       if (p.esperando) partes.push(`<span>${plural(p.esperando, 'continuação esperando', 'continuações esperando')} a parte anterior</span><button type="button" data-acao="ignorar-ordem">Sortear mesmo assim</button>`);
       else if (r.config.sagas === false && core.esperandoSaga(r.itens).size) partes.push('<button type="button" data-acao="respeitar-ordem">Respeitar a ordem das sagas</button>');
+      if (p.foraDeCasa && ehMesa()) partes.push(`<span>${plural(p.foraDeCasa, 'emprestado ou por comprar', 'emprestados ou por comprar')} de fora</span><button type="button" data-acao="incluir-fora">Incluir</button>`);
       if (chances()) partes.push(`<span>${icone('viva')} chances ajustadas</span><button type="button" data-abre="chances">Ver por quê</button>`);
       if (p.vetados) partes.push(`<button type="button" data-acao="limpar-vetos">Devolver ${plural(p.vetados, 'vetado', 'vetados')}</button>`);
       if (p.recentes) partes.push(`<span>${plural(p.recentes, 'sorteado há pouco descansando', 'sorteados há pouco descansando')}</span>`);
     }
     $('participando').innerHTML = partes.join('');
     $('participando').hidden = !partes.length;
-    $('contador').innerHTML = e || !r.itens.length ? '' : `<strong>${p.lista.length}</strong> de ${p.base.length} na roleta`;
+    $('contador').innerHTML = e || !r.itens.length ? '' : `<strong>${p.lista.length}</strong> de ${p.base.length} na roleta${tabuleiro.porque(p, ses().filtros.jogadores)}`;
     $('contador').hidden = !$('contador').innerHTML;
     $('btn-sairam').querySelector('span').textContent = `Já saíram${r.historico.length ? ` · ${r.historico.length}` : ''}`;
 
@@ -444,16 +466,19 @@
   /** `semGenero`: o gênero principal já aparece em outro lugar. */
   function metaDoItem(i, semGenero) {
     const partes = [];
+    const mesaPosta = ehMesa();
     const [genero, ...outros] = i.tags;
     if (genero && !semGenero) partes.push(`<span class="genero">${ponto(genero)}${esc(genero)}</span>`);
     if (i.plataforma) partes.push(esc(i.plataforma));
-    if (i.duracao) partes.push(core.formatarDuracao(i.duracao, info().tipo));
+    if (mesaPosta) partes.push(...tabuleiro.ficha(i, !semGenero).map((x) => `<span class="inteiro">${esc(x)}</span>`));
+    else if (i.duracao) partes.push(core.formatarDuracao(i.duracao, info().especie));
     if (i.andamento) partes.push(`<span class="andamento">${esc(textoAndamento(i))}</span>`);
     if (i.notas && Object.keys(i.notas).length > 1) partes.push(Object.entries(i.notas).map(([n, v]) => `${esc(n)} ${v}`).join(', '));
     if (i.saga) partes.push(`${esc(i.saga)}${i.ordem ? `, parte ${String(i.ordem).replace('.', ',')}` : ''}`);
     if (i.quem && i.quem !== eu()) partes.push(`de ${esc(i.quem)}`);
     if (i.audio) partes.push(i.audio === 'dub' ? 'Dublado' : 'Legendado');
-    if (outros.length) partes.push(outros.map(esc).join(', '));
+    if (outros.length && !(mesaPosta && !semGenero)) partes.push(outros.map(esc).join(', '));
+    if (mesaPosta) partes.push(...tabuleiro.vivencia(i).map(esc));
     return partes;
   }
 
@@ -490,10 +515,15 @@
     };
     const fila = juntarSagas(r.itens.filter((i) => !i.feitoEm));
     grupos.todos = [...fila.itens, ...grupos.feitos];
-    grupos.ativos = fila.itens.filter((i) => i.ativo);
+    grupos.ativos = fila.itens.filter((i) => i.ativo && !i.situacao);
+    const mesaPosta = ehMesa();
+    if (mesaPosta) {
+      grupos.pausados = fila.itens.filter((i) => !i.ativo || i.situacao);
+      grupos.feitos = r.itens.filter((i) => i.partidas).sort((a, b) => b.partidas[0].em.localeCompare(a.partidas[0].em));
+    }
     $('painel-titulo').textContent = `Lista: ${info().nome}`;
-    $('campo-rapido').placeholder = `Título (${info().onde})`;
-    const nomes = { todos: 'Total', ativos: 'Na roleta', pausados: 'Desativados', feitos: info().feitos };
+    $('campo-rapido').placeholder = mesaPosta ? 'Nome do jogo' : `Título (${info().onde})`;
+    const nomes = { todos: 'Total', ativos: 'Na roleta', pausados: mesaPosta ? 'Fora' : 'Desativados', feitos: info().feitos };
     trocarHtml($('segmentos'), Object.keys(grupos).map((k) =>
       `<button type="button" data-status="${k}" data-chave="${k}" aria-pressed="${v.status === k}"><b>${grupos[k].length}</b>${nomes[k]}</button>`).join(''));
 
@@ -502,12 +532,13 @@
     $('lista-plataforma').innerHTML = `<option value="*">${info().tipo === 'livre' ? 'Locais' : 'Plataformas'}</option>` +
       usadas.map((p) => `<option value="${esc(p)}">${esc(p || info().semOnde)}</option>`).join('');
     $('lista-plataforma').value = v.plataforma;
+    $('lista-plataforma').hidden = mesaPosta;
     if ($('busca').value !== v.busca) $('busca').value = v.busca;
 
     const alvo = core.normalizar(v.busca);
     const itens = grupos[v.status].filter((i) =>
       (v.plataforma === '*' || i.plataforma === v.plataforma) &&
-      (!alvo || core.normalizar([i.titulo, ...i.tags, i.obs, i.saga || ''].join(' ')).includes(alvo)));
+      (!alvo || core.normalizar([i.titulo, ...i.tags, i.obs, i.saga || '', i.expansoes || ''].join(' ')).includes(alvo)));
 
     $('aviso-exemplos').hidden = !r.itens.some((i) => i.exemplo);
     $('lista').hidden = !itens.length;
@@ -517,12 +548,14 @@
     vazio.hidden = !!itens.length;
     if (!itens.length) {
       if (!r.itens.length) {
-        const desenho = { jogos: 'jogo', filmes: 'filme', series: 'tv', livre: 'estrela' }[info().subtipo || info().tipo];
+        const desenho = info().figura;
         vazio.innerHTML = `<svg aria-hidden="true"><use href="#i-${desenho}"/></svg><strong>Lista vazia, por enquanto</strong><p>Escreva um título ali em cima, cole vários de uma vez ou veja como fica com alguns exemplos.</p><button class="btn" type="button" data-acao="exemplos">${estado.aba === 'juntos' ? 'Carregar lista inicial' : 'Carregar exemplos'}</button>`;
       } else if (v.busca || v.plataforma !== '*') {
         vazio.innerHTML = '<strong>Nada encontrado</strong><p>Tente outro nome ou plataforma.</p><button class="btn mini" type="button" data-acao="limpar-busca">Limpar busca</button>';
       } else {
-        vazio.innerHTML = { ativos: '<strong>Nada na roleta</strong><p>Reative ou adicione itens.</p>', pausados: '<strong>Nada desativado</strong><p>Desligue a chave de um item para deixá-lo fora do sorteio sem apagar.</p>', feitos: `<strong>Nada ${info().feito} ainda</strong><p>Marque um item e dê sua nota.</p>` }[v.status];
+        vazio.innerHTML = mesaPosta && v.status === 'pausados' ? '<strong>Nenhum fora da prateleira</strong><p>Emprestados, por comprar e desativados aparecem aqui.</p>'
+          : mesaPosta && v.status === 'feitos' ? '<strong>Nenhuma partida ainda</strong><p>Registre a primeira: o jogo continua na roleta.</p>'
+          : { ativos: '<strong>Nada na roleta</strong><p>Reative ou adicione itens.</p>', pausados: '<strong>Nada desativado</strong><p>Desligue a chave de um item para deixá-lo fora do sorteio sem apagar.</p>', feitos: `<strong>Nada ${info().feito} ainda</strong><p>Marque um item e dê sua nota.</p>` }[v.status];
       }
     }
   }
@@ -543,14 +576,16 @@
       acoes = bt('avaliar', 'estrela', 'Avaliar') + bt('devolver', 'voltar', 'Devolver para a fila') + bt('excluir', 'lixo', 'Excluir');
     } else {
       if (i.obs) meta.push(esc(i.obs));
-      inicio = `<label class="chave" title="${i.ativo ? 'Na roleta' : 'Desativado'}"><input type="checkbox" role="switch" data-item="ativo" data-chave="ativo:${i.id}" aria-label="Na roleta: ${t}"${i.ativo ? ' checked' : ''}></label>`;
-      acoes = bt('editar', 'editar', 'Editar') + bt('feito', 'ok', info().marcar) + bt('excluir', 'lixo', 'Excluir');
+      if (ehMesa() && !i.partidas && i.situacao !== 'comprar') meta.unshift('<span class="estreia">estreia</span>');
+      const dentro = i.ativo && !i.situacao;
+      inicio = `<label class="chave" title="${dentro ? 'Na roleta' : i.situacao ? core.SITUACOES[i.situacao] : 'Desativado'}"><input type="checkbox" role="switch" data-item="ativo" data-chave="ativo:${i.id}" aria-label="Na roleta: ${t}"${dentro ? ' checked' : ''}></label>`;
+      acoes = bt('editar', 'editar', 'Editar') + bt('feito', ehMesa() ? 'dado' : 'ok', info().marcar) + bt('excluir', 'lixo', 'Excluir');
     }
     if (organizando) {
       inicio = `<input type="checkbox" class="marca" data-marcar data-chave="marcar:${i.id}" aria-label="Selecionar ${t}"${organizando.has(i.id) ? ' checked' : ''}>`;
       acoes = i.feitoEm ? '' : `<button class="icone alca" type="button" data-alca data-chave="alca:${i.id}" aria-label="Mover ${t}. Use as setas para cima e para baixo" title="Arraste para mudar a ordem">${icone('alca')}</button>`;
     }
-    return `<li class="item${i.ativo || i.feitoEm ? '' : ' pausado'}${naSaga ? ' na-saga' : ''}" data-id="${i.id}">${inicio}<div class="item-corpo"><button class="item-titulo" type="button" data-item="editar" data-chave="titulo:${i.id}" title="Editar">${t}</button><p class="item-meta">${meta.join(' · ')}</p></div><div class="item-acoes">${acoes}</div></li>`;
+    return `<li class="item${(i.ativo && !i.situacao) || i.feitoEm ? '' : ' pausado'}${naSaga ? ' na-saga' : ''}" data-id="${i.id}">${inicio}<div class="item-corpo"><button class="item-titulo" type="button" data-item="editar" data-chave="titulo:${i.id}" title="Editar">${t}</button><p class="item-meta">${meta.join(' · ')}</p></div><div class="item-acoes">${acoes}</div></li>`;
   }
 
   /* ================= Giro ================= */
@@ -587,7 +622,7 @@
     avisar('parou', item);
     if (estado.config.viva) acenderGenero(item, true);
     // Com efeito próprio, quem comemora é ele, junto do cartão. Nas disputas ele fica para o vencedor final.
-    const tematico = !disputa() && estado.config.viva && generos.efeito(item);
+    const tematico = !disputa() && estado.config.viva && efeitoDe(item);
     if (estado.config.som && !tematico) fx.vitoria(estado.config.volume);
     document.body.classList.add('festa');
     await new Promise((ok) => setTimeout(ok, 650)); // um respiro para ver a fatia vencedora
@@ -616,7 +651,7 @@
     const saiu = modo === 'saiu';
     const parcial = saiu || modo === 'rodada'; // a disputa continua
     const final = modo === 'final';
-    $('res-olho').textContent = olho || (info().tipo === 'jogos' ? 'Hoje a gente joga' : info().subtipo === 'series' ? 'Hoje tem episódio de' : 'Hoje tem sessão de');
+    $('res-olho').textContent = olho || (ehMesa() ? info().convite.replace(/:$/, '') : info().tipo === 'jogos' ? 'Hoje a gente joga' : info().subtipo === 'series' ? 'Hoje tem episódio de' : 'Hoje tem sessão de');
     $('res-titulo').textContent = item.titulo;
     $('res-titulo').classList.toggle('longo', item.titulo.length > 60);
     const genero = generos.principal(item);
@@ -635,10 +670,10 @@
         (final ? bt('recomecar', 'Recomeçar a disputa', 'girar') : !fichas ? bt('denovo', 'Girar de novo', 'girar') + bt('vetar', 'Vetar desta vez', 'vetar')
           : restam.length ? restam.map((f) => bt('vetar', `Veto de ${esc(f.nome)} <small>(resta${f.restam > 1 ? 'm' : ''} ${f.restam})</small>`, 'vetar', restam.length === 1 ? 'larga' : '').replace('data-res', `data-quem="${esc(f.nome)}" data-res`)).join('')
             : '<p class="sem-fichas">Sem fichas de veto: hoje a roleta manda.</p>') +
-        bt('feito', info().ja, 'estrela') + bt('remover', 'Remover da lista', 'lixo', 'perigo') +
+        (ehMesa() ? bt('comeca', 'Quem começa?', 'dado') : '') + bt('feito', info().ja, 'estrela') + bt('remover', 'Remover da lista', 'lixo', 'perigo') +
         (final ? '' : bt('agendar', 'Marcar horário', 'tempo')) + bt('whatsapp', 'WhatsApp', 'enviar') + bt('imagem', 'Imagem', 'imagem', final ? '' : 'larga');
     $('anuncio').textContent = `${saiu ? 'Saiu da disputa' : parcial ? 'Ponto para' : 'Sorteado'}: ${item.titulo}${item.plataforma ? ', ' + item.plataforma : ''}`;
-    const efeito = !parcial && estado.config.viva ? generos.efeito(item) : '';
+    const efeito = !parcial && estado.config.viva ? efeitoDe(item) : '';
     $('res-selo').textContent = efeito ? viva.EFEITOS[efeito].selo : '';
     $('dlg-resultado').dataset.efeito = efeito;
     abrir('dlg-resultado');
@@ -675,7 +710,7 @@
         encerrar();
         avisar('decidiu', item, 'aceito');
         fecharResultado();
-        toast(`Combinado: ${item.titulo}`);
+        toast(`Combinado: ${item.titulo}`, null, ehMesa() ? { rotulo: 'Quem começa?', fazer: () => avisar('comeca') } : null);
         break;
       case 'denovo':
         anotar(historicoId, 'regirado');
@@ -685,6 +720,8 @@
       case 'agendar':
       case 'imagem':
         return ACOES[b.dataset.res](item);
+      case 'comeca': // sorteia só a pessoa: o resultado fica como está
+        return avisar('comeca');
       case 'vetar': {
         const quem = b.dataset.quem || '';
         if (quem) decisao.usarFicha(estado, quem);
@@ -699,6 +736,15 @@
         break;
       }
       case 'feito':
+        if (ehMesa()) { // só vira "partida registrada" quando ela é salva
+          const giro = rol().historico.find((x) => x.id === historicoId);
+          anotar(historicoId, 'aceito');
+          encerrar();
+          avisar('decidiu', item, 'aceito');
+          fecharResultado();
+          mudou();
+          return marcarFeito(item.id, giro);
+        }
         anotar(historicoId, 'feito');
         encerrar();
         fecharResultado();
@@ -813,7 +859,7 @@
   /* ================= Itens ================= */
   function adicionar(novos) {
     const agora = new Date().toISOString();
-    novos.forEach((i) => { if (!i.criadoEm) i.criadoEm = agora; });
+    novos.forEach((i) => { if (!i.criadoEm) i.criadoEm = agora; if (ehMesa()) core.acertarMesa(i); });
     rol().itens.unshift(...novos);
     const v = vis();
     // Garante que o que acabou de entrar apareça na lista.
@@ -841,6 +887,7 @@
     const aba = estado.aba;
     const item = achar(id);
     if (!item) return;
+    if (ehMesa()) return avisar('partida', item, giro);
     const antes = { feitoEm: item.feitoEm, andamento: item.andamento || null };
     const acaoAntes = giro && giro.acao;
     if (giro) giro.acao = 'feito';
@@ -890,7 +937,12 @@
     }
     if (ev.target.dataset.item !== 'ativo') return;
     const item = achar(ev.target.closest('.item').dataset.id);
+    const antes = { ativo: item.ativo, situacao: item.situacao };
     item.ativo = ev.target.checked;
+    if (item.ativo && item.situacao) { // ligar um emprestado ou por comprar diz que ele está em casa
+      delete item.situacao;
+      toast(`${item.titulo} está em casa e voltou para a roleta`, () => Object.assign(item, antes));
+    }
     mudou();
   });
 
@@ -931,7 +983,7 @@
     if (!l.some((x) => core.normalizar(x) === core.normalizar(titulo))) l.unshift(titulo);
     l.length = Math.min(l.length, 200);
   }
-  const resumoDo = (i) => [i.tags[0], i.duracao && core.formatarDuracao(i.duracao, info().tipo), i.plataforma].filter(Boolean).join(', ');
+  const resumoDo = (i) => [i.tags[0], ...(ehMesa() ? [core.textoJogadores(i), core.textoDuracao(i, 'tabuleiro')] : [i.duracao && core.formatarDuracao(i.duracao, info().especie)]), i.plataforma].filter(Boolean).join(', ');
 
   /* ----- Formulário completo ----- */
   let editando = null;
@@ -956,13 +1008,13 @@
     c.titulo.value = item ? item.titulo : '';
     c.duracao.value = item && item.duracao ? item.duracao : '';
     const livre = info().tipo === 'livre';
-    $('item-rotulo-genero').textContent = livre ? 'Categoria principal' : 'Gênero principal';
-    $('item-rotulo-outros').textContent = livre ? 'Outras categorias' : 'Outros gêneros';
+    $('item-rotulo-genero').textContent = livre || ehMesa() ? 'Categoria principal' : 'Gênero principal';
+    $('item-rotulo-outros').textContent = livre || ehMesa() ? 'Outras categorias' : 'Outros gêneros';
     c.genero.value = item ? generos.principal(item) : '';
     c.outros.value = item ? item.tags.slice(1).join(', ') : '';
     // Sugestões: as conhecidas do tipo e as que a pessoa já usou em roletas parecidas.
-    const usados = estado.definicoes.filter((d) => d.tipo === info().tipo).flatMap((d) => estado.roletas[d.id].itens.flatMap((x) => x.tags));
-    const vistos = new Map([...generos.POR_TIPO[info().tipo], ...usados].map((g) => [core.normalizar(g), g]).reverse());
+    const usados = estado.definicoes.filter((d) => d.tipo === info().tipo && decisao.ehMesa(d) === ehMesa()).flatMap((d) => estado.roletas[d.id].itens.flatMap((x) => x.tags));
+    const vistos = new Map([...(generos.POR_TIPO[info().especie] || generos.POR_TIPO[info().tipo]), ...usados].map((g) => [core.normalizar(g), g]).reverse());
     $('lista-generos').innerHTML = [...vistos.values()].sort(alfabetica).map((g) => `<option value="${esc(g)}"></option>`).join('');
     generoVisto = null;
     mostrarCorDoItem();
@@ -982,7 +1034,11 @@
     $('linha-comecou').hidden = livre || !!(item && item.feitoEm);
     $('campos-andamento').hidden = $('linha-comecou').hidden || !c.comecou.checked;
     $('item-mais').open = !!(item && (item.andamento || item.saga || item.audio));
-    $('item-mais').hidden = livre;
+    $('item-mais').hidden = livre || ehMesa();
+    $('linha-comecou').hidden = $('linha-comecou').hidden || ehMesa();
+    $('campos-mesa').hidden = !ehMesa();
+    $('linha-onde').hidden = ehMesa();
+    if (ehMesa()) tabuleiro.preencherForm(c, item || {});
     $('lista-sagas').innerHTML = [...new Set(rol().itens.map((x) => x.saga).filter(Boolean))].sort(alfabetica).map((s) => `<option value="${esc(s)}"></option>`).join('');
     erroItem('');
     abrir('dlg-item');
@@ -1035,6 +1091,7 @@
       ano: c.ano.value || null, audio: c.audio.value || null, saga: c.saga.value || null, ordem: String(c.ordem.value).replace(',', '.') || null,
       andamento: !$('linha-comecou').hidden && c.comecou.checked ? { temporada: c.temporada.value, episodio: c.episodio.value, horas: String(c.horas.value).replace(',', '.'), progresso: c.progresso.value, desde: editando && editando.andamento && editando.andamento.desde } : null
     };
+    if (ehMesa()) Object.assign(dados, tabuleiro.lerForm(c), { tags: [generos.nomeOficial(generoDoForm()), c.outros.value].join(',') });
     const generoDaLetra = generoDoForm();
     if (generoDaLetra) {
       const k = generos.chave(generoDaLetra);
@@ -1060,8 +1117,9 @@
   });
 
   const tocados = new Set();
-  const CAMPO = { genero: 'tags', outros: 'tags', plataforma: 'plataforma', novaPlataforma: 'plataforma', duracao: 'duracao', ano: 'ano', audio: 'audio', saga: 'saga', ordem: 'ordem' };
-  for (const tipo of ['input', 'change']) fItem.addEventListener(tipo, (ev) => { if (ev.isTrusted && CAMPO[ev.target.name]) tocados.add(CAMPO[ev.target.name]); });
+  const CAMPO = { genero: 'tags', outros: 'tags', plataforma: 'plataforma', novaPlataforma: 'plataforma', duracao: 'duracao', ano: 'ano', audio: 'audio', saga: 'saga', ordem: 'ordem',
+    jogMin: 'jogMin jogMax', jogMax: 'jogMin jogMax', solo: 'jogMin jogMax', melhorCom: 'melhorCom', faixa: 'duracao durMin durMax', idade: 'idade', complexidade: 'complexidade' };
+  for (const tipo of ['input', 'change']) fItem.addEventListener(tipo, (ev) => { if (ev.isTrusted && CAMPO[ev.target.name]) CAMPO[ev.target.name].split(' ').forEach((k) => tocados.add(k)); });
   ganchos.abriuItem.push(() => tocados.clear());
 
   function incluirPlataforma(nome) {
@@ -1143,7 +1201,7 @@
     $('roleta-cabeca').textContent = def ? `Editar ${def.nome}` : 'Nova roleta';
     $('roleta-salvar').textContent = def ? 'Salvar' : 'Criar roleta';
     const opcao = (nome, valor, miolo, rotulo, estilo) => `<label title="${rotulo}"><input type="radio" name="${nome}" value="${valor}" aria-label="${rotulo}"><span${estilo ? ` style="${estilo}"` : ''}>${miolo}</span></label>`;
-    $('roleta-tipo').innerHTML = Object.entries(GA.TIPOS).map(([k, t]) => opcao('tipo', k, t.nomeTipo, t.nomeTipo)).join('');
+    $('roleta-tipo').innerHTML = Object.entries(GA.TIPOS).map(([k, t]) => opcao('tipo', k, `${icone(t.figura)}${t.nomeTipo}`, t.nomeTipo)).join('');
     $('roleta-cor').innerHTML = Object.entries(cores.CORES).map(([k, n]) => opcao('cor', k, '', n, `--amostra:${tinta(k).destaque}`)).join('');
     $('roleta-icone').innerHTML = opcao('icone', '', '–', 'Sem ícone') + Object.entries(GA.ICONES).map(([k, n]) => opcao('icone', k, icone(k), n)).join('');
     fRoleta.elements.nome.value = def ? def.nome : '';
@@ -1172,7 +1230,7 @@
     const nome = c.nome.value.trim();
     $('roleta-erro').hidden = !!nome;
     if (!nome) return c.nome.focus();
-    const dados = { nome, sub: c.sub.value.trim(), cor: c.cor.value, icone: c.icone.value };
+    const dados = { nome, sub: c.sub.value.trim(), cor: c.cor.value, icone: c.icone.value, desenho: '' };
     if (roletaEditada) Object.assign(roletaEditada, core.criarDefinicao({ ...roletaEditada, ...dados }));
     else irPara(core.adicionarRoleta(estado, { ...dados, tipo: c.tipo.value }).id);
     $('dlg-roleta').close();
@@ -1194,7 +1252,8 @@
     const def = roletaEditada;
     const r = estado.roletas[def.id];
     const feitos = r.itens.filter((i) => i.feitoEm).length;
-    const perde = [plural(r.itens.length, 'item', 'itens'), feitos ? `${plural(feitos, 'avaliação ou registro', 'avaliações e registros')} de ${core.descrever(def).feitos.toLowerCase()}` : '', r.historico.length ? plural(r.historico.length, 'sorteio do histórico', 'sorteios do histórico') : ''].filter(Boolean).join(', ');
+    const partidas = r.itens.reduce((n, i) => n + (i.partidas || []).length, 0);
+    const perde = [plural(r.itens.length, 'item', 'itens'), partidas ? plural(partidas, 'partida registrada', 'partidas registradas') : '', feitos ? `${plural(feitos, 'avaliação ou registro', 'avaliações e registros')} de ${core.descrever(def).feitos.toLowerCase()}` : '', r.historico.length ? plural(r.historico.length, 'sorteio do histórico', 'sorteios do histórico') : ''].filter(Boolean).join(', ');
     if (!await confirmar(`Excluir a roleta ${def.nome}?`, `Serão apagados: ${perde}. As outras roletas não mudam.`, 'Excluir roleta')) return;
     $('dlg-roleta').close();
     limparAvisos();
@@ -1211,11 +1270,11 @@
     $('historico-cabeca').textContent = `Já saíram: ${info().nome}`;
     $('btn-limpar-historico').hidden = !h.length;
     $('historico-texto').hidden = !h.length;
-    $('historico-texto').textContent = `São os giros desta roleta. Quem saiu continua na roda até você marcar como ${feito}. Os já marcados ficam na lista, em ${feitos}.`;
+    $('historico-texto').textContent = ehMesa() ? 'São os giros desta roleta. Registrar uma partida não tira o jogo da roda.' : `São os giros desta roleta. Quem saiu continua na roda até você marcar como ${feito}. Os já marcados ficam na lista, em ${feitos}.`;
     trocarHtml($('historico'), h.length ? h.map((x) => {
       const i = achar(x.itemId);
       const meta = [i && i.tags[0] && `<span class="genero">${ponto(i.tags[0])}${esc(i.tags[0])}</span>`, esc((i && i.plataforma) || x.plataforma), dataHora(x.em)].filter(Boolean).join(' · ');
-      const lado = !i ? '<small>Não está mais na lista</small>' : i.feitoEm ? `<span class="ja-feito">${icone('ok')}${feito[0].toUpperCase() + feito.slice(1)}</span>`
+      const lado = !i ? '<small>Não está mais na lista</small>' : ehMesa() && x.acao === 'feito' ? `<span class="ja-feito">${icone('ok')}Jogado</span>` : i.feitoEm ? `<span class="ja-feito">${icone('ok')}${feito[0].toUpperCase() + feito.slice(1)}</span>`
         : `<button class="btn mini" type="button" data-giro="${esc(x.id)}" data-chave="g:${esc(x.id)}" aria-label="${ja}: ${esc(x.titulo)}">${ja}</button>`;
       return `<li><div><b>${esc(x.titulo)}</b><small>${meta}</small><small class="acao ${x.acao}">${ROTULO_ACAO[x.acao](info())}${x.quem ? ` por ${esc(core.texto(x.quem, 30))}` : ''}</small></div>${lado}</li>`;
     }).join('') : `<li class="historico-vazio">${icone('girar')}<b>Nenhum nome saiu ainda. Gira aí!</b></li>`);
@@ -1381,6 +1440,9 @@
     $('cfg-repetir').value = r.config.naoRepetir;
     $('cfg-pesos').checked = r.config.usarPesos;
     $('cfg-inteligente').checked = r.config.pesoInteligente === true;
+    $('linha-estreia').hidden = !ehMesa();
+    $('cfg-estreia').checked = r.config.pesoEstreia === true;
+    $('bloco-cfg-plataformas').hidden = ehMesa();
     const dois = estado.config.dois || { ligado: false, nomes: ['Eu', 'Lara'], vetos: 1 };
     $('cfg-dois').checked = dois.ligado;
     $('cfg-dois-campos').hidden = !dois.ligado;
@@ -1409,6 +1471,7 @@
     else if (a.id === 'cfg-repetir') { c.naoRepetir = Math.min(50, Math.max(0, Math.round(Number(a.value)) || 0)); a.value = c.naoRepetir; }
     else if (a.id === 'cfg-pesos') c.usarPesos = a.checked;
     else if (a.id === 'cfg-inteligente') c.pesoInteligente = a.checked;
+    else if (a.id === 'cfg-estreia') c.pesoEstreia = a.checked;
     else if (/^cfg-(dois|nome-\d|vetos)$/.test(a.id)) {
       estado.config.dois = { ligado: $('cfg-dois').checked, nomes: [$('cfg-nome-0').value, $('cfg-nome-1').value], vetos: Number($('cfg-vetos').value) };
       estado.config.dois = core.limparEstado({ config: { dois: estado.config.dois } }).config.dois;
@@ -1450,6 +1513,7 @@
   function abrirBackup() {
     $('texto-cabeca').textContent = `Lista ${info().nome} em texto`;
     $('btn-copiar').textContent = 'Copiar';
+    $('linha-texto-plataforma').hidden = ehMesa();
     abrir('dlg-backup');
   }
   function listaEmTexto() {
@@ -1568,7 +1632,8 @@
     'limpar-busca': () => { Object.assign(vis(), { busca: '', plataforma: '*' }); desenharLista(); },
     exemplos: () => adicionar(estado.aba === 'juntos'
       ? listaInicial()
-      : GA.EXEMPLOS[info().subtipo || info().tipo].map((x) => core.criarItem({ ...x, exemplo: true }))),
+      : GA.EXEMPLOS[info().especie].map((x) => core.criarItem({ ...(ehMesa() ? preencher(x).preenchido : x), exemplo: true }))),
+    'incluir-fora': () => { ses().filtros.incluirFora = true; mudou(); },
     'apagar-exemplos': () => excluir(rol().itens.filter((i) => i.exemplo).map((i) => i.id), 'Exemplos apagados'),
     'limpar-historico': async () => {
       const r = rol();
@@ -1626,6 +1691,18 @@
     const b = ev.target.closest('.chip');
     if (b) { const f = ses().filtros; f.tags = alternar(f.tags, b.dataset.tag); mudou(); }
   });
+  $('chips-complexidade').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.chip');
+    if (b) { const f = ses().filtros; f.complexidade = alternar(f.complexidade, b.dataset.complexidade); mudou(); }
+  });
+  $('quantos').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-quantos]');
+    if (!b) return;
+    const f = ses().filtros;
+    f.jogadores = Math.min(10, Math.max(0, (f.jogadores || 0) + Number(b.dataset.quantos))) || null;
+    mudou();
+  });
+  $('filtro-fora').addEventListener('change', (ev) => { ses().filtros.incluirFora = ev.target.checked; mudou(); });
   $('legenda').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-tags]');
     if (!b) return;
@@ -1652,6 +1729,7 @@
     const valor = resto.join(':');
     if (tipo === 'plataforma') f.plataformas = f.plataformas.filter((x) => x !== valor);
     else if (tipo === 'tag') f.tags = f.tags.filter((x) => x !== valor);
+    else if (tipo === 'complexidade') f.complexidade = f.complexidade.filter((x) => x !== valor);
     else f[tipo] = core.filtrosVazios()[tipo];
     mudou();
     ($('chips-ativos').querySelector('button') || $('btn-filtros')).focus({ preventScroll: true });
@@ -1739,7 +1817,7 @@
   /* O que as outras telas usam. `estado` é lido a cada acesso porque restaurar um backup troca o objeto. */
   GA.app = {
     $, esc, icone, etiqueta, ponto, plural, estrelas, alfabetica, dataHora, dataCurta, diaLocal, reduzido, tema, tinta, toast, abrir, confirmar, janela, baixar, trocarHtml,
-    mudou, salvar, salvarSessao, trocarEstado, rol, ses, info, definicao, achar, plataformas, participantes, chances, pesos, encerrarDisputa, disputa, adicionar, excluir, marcarFeito, abrirNota, abrirItem, abrirRoleta,
+    mudou, salvar, salvarSessao, trocarEstado, rol, ses, info, definicao, achar, ehMesa, plataformas, participantes, chances, pesos, encerrarDisputa, disputa, adicionar, excluir, marcarFeito, abrirNota, abrirItem, abrirRoleta,
     irPara, mostrarLista, trocarAba, girar, travar, registrar, anotar, mostrarResultado, fecharResultado, desenharTudo, desenharRoda, desenharLista, desenharEstrelas, preencher, naoReconhecido, resumoDo, textoAndamento, incluirPlataforma, limparAvisos, ampliar,
     ACOES, JANELAS, ganchos, roleta, armazem, fItem, fRoleta, marcar, MS_GIRO, VOLTAS,
     get estado() { return estado; }, get girando() { return girando; }, get resultado() { return resultado; },

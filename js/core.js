@@ -101,12 +101,59 @@
     quem: (v) => texto(v, 30) || null,
     notas: (v) => { const m = mapa(v, (n) => inteiro(n, 0, 5, 0) || null, 10); return Object.keys(m).length ? m : null; }
   };
+  /* Jogos de tabuleiro (2.2.3). Também opcionais, e a duração típica continua em `duracao`, em minutos. */
+  const pessoas = (v) => (Number(v) >= 1 && Number(v) <= 99 ? Math.round(Number(v)) : null);
+  const minutos = (v) => (Number(v) > 0 && Number(v) < 10000 ? Math.round(Number(v)) : null);
+  const COMPLEXIDADES = { leve: 'Leve', medio: 'Médio', pesado: 'Pesado' };
+  const SITUACOES = { emprestado: 'Emprestado', comprar: 'Quero comprar' }; // sem situação = tenho em casa
+  Object.assign(OPCIONAIS, {
+    jogMin: pessoas, jogMax: pessoas, melhorCom: pessoas, durMin: minutos, durMax: minutos, idade: pessoas,
+    complexidade: (v) => (Object.hasOwn(COMPLEXIDADES, v) ? v : null),
+    situacao: (v) => (Object.hasOwn(SITUACOES, v) ? v : null),
+    expansoes: (v) => texto(v, 300) || null,
+    partidas: (v) => { const l = limparPartidas(v); return l.length ? l : null; }
+  });
+  function limparPartidas(v) {
+    const vistos = new Set();
+    return (Array.isArray(v) ? v : []).map((p) => {
+      const em = p && typeof p === 'object' && dataValida(p.em);
+      if (!em) return null;
+      const id = typeof p.id === 'string' && /^[\w-]{1,64}$/.test(p.id) ? p.id : 'p' + Date.parse(em).toString(36);
+      if (vistos.has(id)) return null;
+      vistos.add(id);
+      const nomes = (l) => lerTags((Array.isArray(l) ? l : []).map((n) => texto(n, 30).replace(/[,;]/g, ' ')));
+      const quem = nomes(p.quem);
+      return comExtras(p, {
+        id, em, quem, venceu: nomes(p.venceu).filter((n) => quem.includes(n)),
+        fim: p.fim === 'todos' || p.fim === 'ninguem' ? p.fim : '', nota: inteiro(p.nota, 0, 5, 0)
+      });
+    }).filter(Boolean).sort((a, b) => b.em.localeCompare(a.em)).slice(0, 500);
+  }
+  /** Em tabuleiro "já jogado" não tira ninguém da fila: a marca que uma versão antiga deixar vira uma partida. */
+  function acertarMesa(item) {
+    if (!item.feitoEm) return item;
+    item.partidas = limparPartidas([...(item.partidas || []), { id: 'f' + Date.parse(item.feitoEm).toString(36), em: item.feitoEm, nota: item.nota }]);
+    item.feitoEm = null;
+    item.nota = 0;
+    return item;
+  }
+
+  /** Copiado para outro tipo de roleta: horas não viram minutos, e o que é só da mesa fica para trás. */
+  function adaptarItem(item, de, para) {
+    if ((de === 'jogos') !== (para === 'jogos')) for (const k of ['duracao', 'durMin', 'durMax']) { if (k === 'duracao') item[k] = null; else delete item[k]; }
+    if (para === 'tabuleiro') { item.plataforma = ''; acertarMesa(item); } else { delete item.situacao; delete item.partidas; }
+    return item;
+  }
+
   function comOpcionais(item) {
     for (const [k, limpar] of Object.entries(OPCIONAIS)) {
       if (!Object.hasOwn(item, k)) continue;
       const v = item[k] == null ? null : limpar(item[k]);
       if (v == null) delete item[k]; else item[k] = v;
     }
+    if (item.jogMin && item.jogMax && item.jogMin > item.jogMax) [item.jogMin, item.jogMax] = [item.jogMax, item.jogMin];
+    // Faixa pela metade, ou que não contém mais a duração (mudaram só ela numa versão antiga), não vale.
+    if ((item.durMin || item.durMax) && !(item.durMin < item.durMax && item.duracao >= item.durMin && item.duracao <= item.durMax)) { delete item.durMin; delete item.durMax; }
     return item;
   }
 
@@ -219,17 +266,21 @@
 
   function criarDefinicao(b) {
     const base = ehOriginal(b.id) ? GA.ROLETAS[b.id] : null;
-    const pedido = [b.subtipo, b.tipo].find((x) => typeof x === 'string' && Object.hasOwn(GA.TIPOS, x)) || 'livre';
+    const pedido = [b.tipo === 'jogos' && b.modo, b.subtipo, b.tipo].find((x) => typeof x === 'string' && Object.hasOwn(GA.TIPOS, x)) || 'livre';
     const como = GA.TIPOS[pedido].comoTipo;
-    return comExtras(b, {
+    const icone = [b.icone, b.desenho].find((x) => typeof x === 'string' && Object.hasOwn(GA.ICONES, x)) || '';
+    const def = comExtras(b, {
       id: base || (typeof b.id === 'string' && /^r-[a-z0-9]{6,40}$/.test(b.id)) ? b.id : novoIdRoleta(),
       nome: texto(b.nome, 40) || (base ? base.nome : 'Roleta sem nome'),
       sub: typeof b.sub === 'string' ? texto(b.sub, 40) : (base ? base.sub : ''),
       tipo: base ? base.tipo : (como || pedido),
       subtipo: !base && como ? pedido : '',
       cor: Object.hasOwn(GA.cores.CORES, b.cor) ? b.cor : (base ? base.cor : 'roxo'),
-      icone: Object.hasOwn(GA.ICONES, b.icone) ? b.icone : ''
+      icone
     });
+    if (def.subtipo === 'tabuleiro') def.modo = 'tabuleiro';
+    if (GA.ICONES_NOVOS.includes(icone)) def.desenho = icone; else delete def.desenho;
+    return def;
   }
 
   /** Textos completos de uma roleta: os do tipo, os próprios das originais e o que a pessoa mudou. */
@@ -240,6 +291,7 @@
       ...GA.TIPOS[def.subtipo || def.tipo],
       ...(ehOriginal(def.id) ? GA.ROLETAS[def.id] : {}),
       ...def,
+      especie: def.subtipo || def.tipo,
       original: ehOriginal(def.id)
     };
   }
@@ -280,7 +332,7 @@
     const r = estado.roletas[id];
     const nova = criarRoleta();
     nova.config = { ...r.config };
-    nova.itens = r.itens.map((i) => criarItem({ ...i, id: novoId(), tags: i.tags.slice(), feitoEm: null, nota: 0, comentario: '', andamento: null, notas: null }));
+    nova.itens = r.itens.map((i) => criarItem({ ...i, id: novoId(), tags: i.tags.slice(), feitoEm: null, nota: 0, comentario: '', andamento: null, notas: null, partidas: null }));
     return adicionarRoleta(estado, { ...def, nome }, nova);
   }
   /** Devolve a função que desfaz, ou null para as originais. */
@@ -331,6 +383,7 @@
     for (const { de, def } of defs) {
       const existe = b.roletas && typeof b.roletas === 'object' && Object.hasOwn(b.roletas, de);
       estado.roletas[def.id] = limparRoleta(existe ? b.roletas[de] : null);
+      if (def.subtipo === 'tabuleiro') estado.roletas[def.id].itens.forEach(acertarMesa);
     }
     return estado;
   }
@@ -342,7 +395,8 @@
     por('ideias', (v) => v && typeof v === 'object' ? { recusados: mapa(v.recusados, dataValida, 2000), depois: mapa(v.depois, dataValida, 500) } : null);
     por('entrada', (v) => vetor(v).map((x) => ({ id: x && typeof x.id === 'string' && /^[\w-]{1,64}$/.test(x.id) ? x.id : novoId(), texto: texto(x && x.texto, 500), em: dataValida(x && x.em) || new Date().toISOString() })).filter((x) => x.texto).slice(0, 100));
     por('naoReconhecidos', (v) => vetor(v).map((x) => texto(x, 200)).filter(Boolean).slice(0, 200));
-    por('presets', (v) => (Array.isArray(v) ? v.map(limparPreset).filter(Boolean).slice(0, 30) : null));
+    // Os climas de tabuleiro moram à parte: as versões antigas cortariam os filtros que não conhecem.
+    for (const k of ['presets', 'presetsMesa']) por(k, (v) => (Array.isArray(v) ? v.map(limparPreset).filter(Boolean).slice(0, 30) : null));
     por('noite', (v) => (v && /^\d{4}-\d\d-\d\d$/.test(v.dia) ? { dia: v.dia, usadas: mapa(v.usadas, (n) => inteiro(n, 0, 99, 0), 10) } : null));
     const c = e.config;
     if (Object.hasOwn(c, 'tenho')) c.tenho = limparPlataformas(c.tenho, []);
@@ -360,7 +414,7 @@
       id: typeof p.id === 'string' && /^[\w-]{1,64}$/.test(p.id) ? p.id : novoId(), nome,
       cor: Object.hasOwn(GA.cores.CORES, p.cor) ? p.cor : 'roxo',
       roleta: typeof p.roleta === 'string' && /^[\w-]{1,64}$/.test(p.roleta) ? p.roleta : '',
-      tipo: ['filmes', 'jogos', 'livre'].includes(p.tipo) ? p.tipo : '',
+      tipo: ['filmes', 'jogos', 'livre', 'tabuleiro'].includes(p.tipo) ? p.tipo : '',
       filtros: limparFiltros(p.filtros)
     };
   }
@@ -483,13 +537,14 @@
     return achar(n) || (Object.hasOwn(APELIDOS, n) && achar(APELIDOS[n])) || texto(nome, 60);
   }
 
+  const SEM_ONDE = Object.freeze([]); // roletas sem plataforma: aí "(…)" faz parte do título
   function lerLinha(linha, plataformas) {
     // Tira marcadores de lista colados junto: "* ", "- ", "• ", "1. "
     const limpa = texto(linha, 300).replace(/^(?:[*•–-]|\d{1,3}[.)])\s+/, '');
     if (!limpa) return null;
     const m = limpa.match(/^(.*\S)\s*\(([^()]+)\)$/);
     // "(2021)" no fim é ano, não plataforma.
-    if (m && m[2].trim() && !/^\d{4}$/.test(m[2].trim())) {
+    if (plataformas !== SEM_ONDE && m && m[2].trim() && !/^\d{4}$/.test(m[2].trim())) {
       return { titulo: texto(m[1], 200), plataforma: reconhecerPlataforma(m[2], plataformas) };
     }
     return { titulo: texto(limpa, 200), plataforma: '' };
@@ -513,12 +568,23 @@
       dublado: !!f.dublado,
       andamento: f.andamento === 'sim' || f.andamento === 'nao' ? f.andamento : '', // só o que já começou, ou só novidades
       esquecidos: !!f.esquecidos, // quem espera há mais tempo ganha chance
+      jogadores: Number(f.jogadores) >= 1 ? Math.min(10, Math.round(Number(f.jogadores))) : null, // 10 vale por "10 ou mais"
+      complexidade: textos(f.complexidade).filter((x) => Object.hasOwn(COMPLEXIDADES, x)),
+      incluirFora: !!f.incluirFora, // emprestados e os que ainda vão comprar
       surpresa: !!f.surpresa || f.semRepetir > 0 // quem nunca saiu ganha chance; até a 2.2.1 tirava os últimos da roda (semRepetir)
     };
   }
 
   const temFiltro = (f) =>
-    !!(f.plataformas.length || f.tags.length || f.duracaoMax || f.incluirFeitos || f.dublado || f.andamento || f.esquecidos || f.surpresa);
+    !!(f.plataformas.length || f.tags.length || f.duracaoMax || f.incluirFeitos || f.dublado || f.andamento || f.esquecidos || f.surpresa || f.jogadores || f.complexidade.length || f.incluirFora);
+
+  /** O jogo aceita esse número de pessoas? null quando ninguém informou. */
+  function serveParaJogadores(i, n) {
+    if (!n) return true;
+    if (!i.jogMin && !i.jogMax) return null;
+    const max = i.jogMax || Infinity;
+    return n >= 10 ? max >= 10 : n >= (i.jogMin || 1) && n <= max;
+  }
 
   /** Continuações cuja parte anterior está na mesma roleta e ainda não foi vista: Map id → parte que falta. */
   function esperandoSaga(itens) {
@@ -540,21 +606,27 @@
     if (roleta.duelo) {
       // Os dois se alternam em seis fatias iguais: 50% para cada, e a roda continua bonita.
       const par = roleta.duelo.ids.map((id) => roleta.itens.find((i) => i.id === id && i.ativo)).filter(Boolean);
-      return { lista: par.length === 2 ? [...par, ...par, ...par] : [], base: par, semDuracao: 0, vetados: 0, recentes: 0, esperando: 0 };
+      return { lista: par.length === 2 ? [...par, ...par, ...par] : [], base: par, semDuracao: 0, vetados: 0, recentes: 0, esperando: 0, foraDaMesa: 0, semJogadores: 0, foraDeCasa: 0 };
     }
     if (roleta.eliminacao) {
       const { ids, fora } = roleta.eliminacao;
       const dentro = new Set(ids);
       const saiu = new Set(fora);
       const grupo = roleta.itens.filter((i) => dentro.has(i.id) && i.ativo);
-      return { lista: grupo.filter((i) => !saiu.has(i.id)), base: grupo, semDuracao: 0, vetados: 0, recentes: 0, esperando: 0 };
+      return { lista: grupo.filter((i) => !saiu.has(i.id)), base: grupo, semDuracao: 0, vetados: 0, recentes: 0, esperando: 0, foraDaMesa: 0, semJogadores: 0, foraDeCasa: 0 };
     }
-    const base = roleta.itens.filter((i) => i.ativo && (filtros.incluirFeitos || !i.feitoEm));
+    const ativos = roleta.itens.filter((i) => i.ativo && (filtros.incluirFeitos || !i.feitoEm));
+    const base = ativos.filter((i) => filtros.incluirFora || !i.situacao);
     const tags = new Set(filtros.tags);
     let semDuracao = 0;
+    let foraDaMesa = 0;
+    let semJogadores = 0;
     const falta = roleta.config.sagas === false ? new Map() : esperandoSaga(roleta.itens);
     const naOrdem = base.filter((i) => !falta.has(i.id));
     const filtrados = naOrdem.filter((i) => {
+      const serve = serveParaJogadores(i, filtros.jogadores);
+      if (!serve) { if (serve === null) semJogadores++; else foraDaMesa++; return false; }
+      if (filtros.complexidade.length && !filtros.complexidade.includes(i.complexidade)) return false;
       if (filtros.dublado && i.audio !== 'dub') return false;
       if (filtros.andamento && (filtros.andamento === 'sim') !== !!i.andamento) return false;
       if (filtros.plataformas.length && !filtros.plataformas.includes(i.plataforma)) return false;
@@ -582,7 +654,8 @@
       base, semDuracao,
       vetados: filtrados.length - livres.length,
       recentes: recentes.size,
-      esperando: base.length - naOrdem.length
+      esperando: base.length - naOrdem.length,
+      foraDaMesa, semJogadores, foraDeCasa: ativos.length - base.length
     };
   }
 
@@ -669,6 +742,24 @@
     return h + 'h' + (m ? String(m).padStart(2, '0') : '');
   }
 
+  /** "30-60", "30 a 60 min", "1h30" ou "45": a faixa e o valor típico, que é o que os filtros usam. */
+  function lerFaixa(entrada) {
+    const n = String(entrada || '').toLowerCase().replace(/(\d+)\s*h(?:oras?)?\s*(\d{1,2})?/g, (_, h, m) => ` ${Number(h) * 60 + Number(m || 0)} `)
+      .match(/\d+/g);
+    const [a, b] = (n || []).map(Number).filter((x) => x > 0 && x < 10000);
+    if (!a) return { duracao: null, durMin: null, durMax: null };
+    if (!b || a === b) return { duracao: a, durMin: null, durMax: null };
+    const [min, max] = a < b ? [a, b] : [b, a];
+    return { duracao: Math.min(max, Math.max(min, Math.round((min + max) / 10) * 5)), durMin: min, durMax: max };
+  }
+  const textoDuracao = (i, tipo) => (i.durMin && i.durMax ? `${i.durMin}–${i.durMax} min` : formatarDuracao(i.duracao, tipo));
+  function textoJogadores(i) {
+    const { jogMin: a, jogMax: b } = i;
+    if (!a && !b) return '';
+    if (a === b) return a === 1 ? 'Solo' : `${a} jogadores`;
+    return `${!a ? `Até ${b}` : !b ? `${a}+` : `${a}–${b}`} jogadores${a === 1 ? ', dá solo' : ''}`;
+  }
+
   /* ---------- Melhor de 3 ---------- */
   function pontuar(duelo, itemId) {
     duelo.placar[duelo.ids.indexOf(itemId)]++;
@@ -681,7 +772,7 @@
 
   /* ---------- Compartilhar ---------- */
   function linkWhatsApp(item, info) {
-    const extra = [item.plataforma, formatarDuracao(item.duracao, info.tipo)].filter(Boolean).join(', ');
+    const extra = [item.plataforma, textoJogadores(item), textoDuracao(item, info.subtipo || info.tipo)].filter(Boolean).join(', ');
     // O asterisco vira negrito no WhatsApp; os do próprio título atrapalhariam.
     const msg = `${info.convite}\n*${item.titulo.replace(/\*/g, '')}*${extra ? ` (${extra})` : ''}`;
     return 'https://wa.me/?text=' + encodeURIComponent(msg);
@@ -740,6 +831,7 @@
     corDaFatia, LIMITE_ROLETAS, descrever, ehOriginal, criarDefinicao,
     prepararVisita, visitaMudou, guardarCopia, lerCopia, compararVersoes, VERSAO,
     adicionarRoleta, duplicarRoleta, excluirRoleta, formatarDuracao,
+    COMPLEXIDADES, SITUACOES, SEM_ONDE, limparPartidas, acertarMesa, adaptarItem, serveParaJogadores, lerFaixa, textoDuracao, textoJogadores,
     usaPesos, pontuar, vencedorDuelo, linkWhatsApp, estatisticas
   };
 })();

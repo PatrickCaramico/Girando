@@ -1,14 +1,14 @@
 /* Vem Girar! — guarda o app para abrir sem internet.
    Com internet busca sempre a versão nova; o que está guardado só entra se a rede falhar ou demorar. */
-const VERSAO = '2.2.2';
+const VERSAO = '2.2.3';
 const APP = 'vemgirar-app-' + VERSAO;
 const FONTES = 'vemgirar-fontes';
 const ANTIGAS = 'vemgirar-versoes'; // versões arquivadas que a pessoa visitou; não some ao atualizar
 const ESPERA = 4000;
 const ARQUIVOS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
-  'js/versoes.js', 'js/viagem.js', 'js/data.js', 'js/cores.js', 'js/core.js', 'js/generos.js', 'js/catalogo.js', 'js/ideias.js', 'js/decisao.js', 'js/listas.js', 'js/qr.js', 'js/partilha.js', 'js/config.js', 'js/sinc.js',
-  'js/wheel.js', 'js/fx.js', 'js/viva.js', 'js/app.js', 'js/telas-listas.js', 'js/telas-ideias.js', 'js/telas-partilha.js', 'js/telas-sinc.js',
+  'js/versoes.js', 'js/viagem.js', 'js/data.js', 'js/cores.js', 'js/core.js', 'js/generos.js', 'js/catalogo.js', 'js/ideias.js', 'js/decisao.js', 'js/tabuleiro.js', 'js/listas.js', 'js/qr.js', 'js/partilha.js', 'js/config.js', 'js/sinc.js',
+  'js/wheel.js', 'js/fx.js', 'js/viva.js', 'js/app.js', 'js/telas-listas.js', 'js/telas-ideias.js', 'js/telas-tabuleiro.js', 'js/telas-partilha.js', 'js/telas-sinc.js',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'
 ];
 

@@ -56,7 +56,7 @@
     return 0.75 * (achou / total) + 0.25 * coberto;
   }
   /** Que tipos do catálogo servem para esta roleta. */
-  const tiposDe = (def) => (def.tipo === 'jogos' ? ['jogos'] : def.subtipo === 'series' ? ['series', 'filmes'] : def.tipo === 'filmes' ? ['filmes', 'series'] : []);
+  const tiposDe = (def) => (def.subtipo === 'tabuleiro' ? ['tabuleiro'] : def.tipo === 'jogos' ? ['jogos'] : def.subtipo === 'series' ? ['series', 'filmes'] : def.tipo === 'filmes' ? ['filmes', 'series'] : []);
 
   function buscar(texto, tipos, max = 6) {
     if (normalizar(texto).length < 2) return [];
@@ -98,6 +98,9 @@
     if (!item.ano && x.ano) novo.ano = x.ano;
     if (!item.audio && x.audio) novo.audio = x.audio;
     if (!item.saga && x.saga) { novo.saga = x.saga; novo.ordem = x.ordem; }
+    if (!item.jogMin && !item.jogMax) for (const k of ['jogMin', 'jogMax', 'melhorCom']) if (x[k]) novo[k] = x[k];
+    if (novo.duracao && x.durMin) { novo.durMin = x.durMin; novo.durMax = x.durMax; }
+    for (const k of ['complexidade', 'idade']) if (!item[k] && x[k]) novo[k] = x[k];
     if (!item.catalogo) novo.catalogo = x.id;
     return novo;
   }
@@ -121,7 +124,7 @@
   const doItem = (item) => porId.get(item.catalogo) || null;
 
   /* ---------- Gosto ---------- */
-  const familia = (tipo) => (tipo === 'jogos' ? 'jogos' : 'telas'); // filmes e séries contam para o mesmo gosto
+  const familia = (tipo) => (tipo === 'jogos' || tipo === 'tabuleiro' ? tipo : 'telas'); // filmes e séries contam para o mesmo gosto
   /** Quanto cada gênero agrada, só com notas, aceites, vetos e recusas daqui. */
   function gosto(estado, tipo) {
     const g = new Map();
@@ -137,10 +140,15 @@
     const espalhar = (tags, n, nota) => (tags || []).slice(0, 3).forEach((t, i) => soma(t, i ? n / 2 : n, i ? 0 : nota));
     const duracoes = [];
     for (const d of estado.definicoes) {
-      if (d.tipo === 'livre' || familia(d.tipo) !== familia(tipo)) continue;
+      if (d.tipo === 'livre' || familia(d.subtipo || d.tipo) !== familia(tipo)) continue;
       const r = estado.roletas[d.id];
       const itens = new Map(r.itens.map((i) => [i.id, i]));
       for (const i of r.itens) {
+        if (i.partidas && d.subtipo === 'tabuleiro') { // a diversão de cada partida; voltar para a mesa também é elogio
+          const n = i.partidas.map((p) => p.nota).filter(Boolean);
+          const media = n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0;
+          espalhar(i.tags, (media ? media - 2.5 : 0.4) + Math.min(1, (i.partidas.length - 1) * 0.2), Math.round(media));
+        }
         if (!i.feitoEm) continue;
         espalhar(i.tags, i.nota ? i.nota - 2.5 : 0.4, i.nota);
         if (i.duracao && (!i.nota || i.nota >= 4) && d.subtipo !== 'series') duracoes.push(i.duracao);
@@ -178,13 +186,14 @@
     return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
   }
   const PLURAL = { terror: 'filmes de terror', romance: 'romances', comedia: 'comédias', drama: 'dramas', acao: 'ação', suspense: 'suspenses', animacao: 'animações', aventura: 'aventuras', musical: 'musicais', documentario: 'documentários' };
-  const emPlural = (tag, tipo) => (tipo !== 'jogos' && PLURAL[chave(tag)]) || tag.toLowerCase();
+  const NA_MESA = { party: 'jogos de festa', cooperativo: 'jogos cooperativos', familia: 'jogos em família', cartas: 'jogos de cartas', dados: 'jogos de dados', deducao: 'jogos de dedução', abstrato: 'jogos abstratos' };
+  const emPlural = (tag, tipo) => (tipo === 'tabuleiro' ? NA_MESA[chave(tag)] || `jogos de ${tag.toLowerCase()}` : (tipo !== 'jogos' && PLURAL[chave(tag)]) || tag.toLowerCase());
 
   /**
    * Ideias em ordem. O resultado só depende dos dados e do dia: sem sorteio escondido.
    * filtros: { tipos, colecao, agora, max }
    */
-  function sugerir(estado, { tipos, colecao, agora = new Date(), max = 12, roleta } = {}) {
+  function sugerir(estado, { tipos, colecao, agora = new Date(), max = 12, roleta, jogadores } = {}) {
     const vistos = conhecidos(estado);
     const tenho = (estado.config.tenho || []).map(normalizar);
     const gostos = {};
@@ -192,6 +201,7 @@
     const saida = [];
     for (const x of lista) {
       if (!tipos.includes(x.tipo) || (colecao && !naColecao(x, colecao)) || !disponivel(x, estado, vistos, agora)) continue;
+      if (x.tipo === 'tabuleiro' && !GA.core.serveParaJogadores(x, jogadores)) continue;
       // Continuação só depois que a parte anterior existir por aqui: ninguém começa pelo capítulo dois.
       if (x.saga && x.ordem > 1) {
         const antes = lista.filter((y) => y.saga === x.saga && y.ordem < x.ordem);
@@ -215,6 +225,12 @@
       if (x.tipo === 'filmes' && x.duracao && x.duracao <= 120) motivos.push([0.2, x.duracao <= 95 ? 'Cabe em uma hora e meia' : 'Dura até 2h']);
       if (x.tipo === 'jogos' && x.colecoes.includes('coop')) motivos.push([0.3, 'Dá para jogar em dois']);
       if (x.tipo === 'jogos' && x.duracao && x.duracao <= 6) motivos.push([0.25, 'Dá para zerar em um fim de semana']);
+      if (x.tipo === 'tabuleiro') {
+        if (jogadores && x.melhorCom === jogadores) { pontos += 0.8; motivos.push([0.8, `Melhor com ${jogadores}, que é o que vocês são hoje`]); } else if (jogadores) motivos.push([0.4, jogadores === 1 ? 'Dá para jogar solo' : `Funciona com ${jogadores} jogadores`]);
+        if (x.duracao && x.duracao <= 30) motivos.push([0.25, 'Partida de até meia hora']);
+        else if (x.duracao >= 90) motivos.push([0.15, 'Para uma noite sem pressa']);
+        else if (x.complexidade === 'leve') motivos.push([0.15, 'Regras que se explicam em minutos']);
+      }
       if (roleta) motivos.push([0.1, `Combina com a roleta ${roleta}`]);
       motivos.sort((a, b) => b[0] - a[0]);
       saida.push({ x, pontos, motivos: motivos.slice(0, 2).map((m) => m[1]) });
@@ -255,6 +271,7 @@
   const doCatalogo = (teste, n) => lista.filter(teste).slice(0, n).map((x) => x.titulo);
   const MODELOS = [
     { nome: 'Séries com a Lara', sub: 'Só mais um episódio', tipo: 'series', cor: 'rosa', icone: 'tv', itens: ['Ninguém Quer', 'Only Murders in the Building', 'O Urso', 'Bridgerton', 'Wandinha', 'Dark'] },
+    { nome: 'Noite de tabuleiro', sub: 'Mesa posta, dados na mão', tipo: 'tabuleiro', cor: 'lima', icone: 'dado', itens: GA.EXEMPLOS.tabuleiro.map((x) => x.titulo) },
     { nome: 'Só Terror', sub: 'Luz acesa é permitida', tipo: 'filmes', cor: 'coral', icone: 'lua', itens: ['Corra!', 'Invocação do Mal', 'Um Lugar Silencioso', 'O Iluminado', 'Hereditário', 'Pânico', 'It: A Coisa'] },
     { nome: 'Animes', sub: 'Do clássico ao da moda', tipo: 'series', cor: 'ciano', icone: 'estrela', itens: ['Fullmetal Alchemist: Brotherhood', 'Death Note', 'Demon Slayer', 'Attack on Titan'] },
     { nome: 'Jogos Coop', sub: 'Dois controles', tipo: 'jogos', cor: 'verde', icone: 'jogo', itens: ['It Takes Two', 'Split Fiction', 'Overcooked! 2', 'A Way Out', 'Unravel Two', 'Portal 2'] },
@@ -269,6 +286,7 @@
     filmes: ['Cinema', 'Sessão', 'Noite', 'Pipoca', 'Matinê'],
     series: ['Maratona', 'Temporada', 'Episódio', 'Noite'],
     jogos: ['Backlog', 'Partida', 'Controle', 'Fase', 'Modo'],
+    tabuleiro: ['Mesa', 'Noite', 'Rodada', 'Tabuleiro'],
     livre: ['Plano', 'Rolê', 'Ideia', 'Dia']
   };
   const CLIMAS = {
@@ -277,7 +295,7 @@
   };
   const PRONTOS = {
     'filmes:romantico': ['Cinema a Dois'], 'filmes:terror': ['Noite de Terror'], 'filmes:leve': ['Sessão Pipoca'], 'filmes:preguica': ['Sessão Cobertor'],
-    'series:leve': ['Só Mais Um'], 'jogos:animado': ['Modo Backlog'], 'jogos:romantico': ['Player Dois'], 'livre:animado': ['Bora!']
+    'series:leve': ['Só Mais Um'], 'jogos:animado': ['Modo Backlog'], 'jogos:romantico': ['Player Dois'], 'tabuleiro:romantico': ['Mesa para Dois'], 'tabuleiro:animado': ['Mesa Cheia'], 'tabuleiro:leve': ['Só Mais Uma Partida'], 'livre:animado': ['Bora!']
   };
   /** Nome novo a cada pedido; `usados` são os que a pessoa já viu ou já tem. */
   function sugerirNome(tipo, clima, usados = [], rnd = GA.core.aleatorio) {

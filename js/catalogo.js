@@ -1,10 +1,13 @@
 /* Vem Girar! — catálogo local de ideias. Curadoria à mão; ano e duração comparados com o Wikidata (CC0) por ferramentas/catalogo.mjs.
    Uma linha por título:  tipo | título | ano | gêneros | duração | onde | por que vale | extras
-     tipo     f filme, s série, j jogo
-     duração  f minutos; s minutos por episódio; j horas da história principal, aproximadas
+     tipo     f filme, s série, j jogo, t jogo de tabuleiro
+     duração  t minutos de uma partida típica; f minutos; s minutos por episódio; j horas da história principal, aproximadas
      onde     f/s N Netflix, P Prime Video, H HBO Max, D Disney+ — só quando a obra é do próprio serviço ou do estúdio dono dele, porque o resto
               muda de casa todo mês. Nos 39 da lista inicial vale a curadoria do Patrick (testes/curadoria-juntos.json, foto de 26/12/2026). j X Xbox, S PC/Steam, Y PlayStation. É sempre "provável, conferir".
      extras   o:nome original ou apelido (repete com +)  g:Saga#ordem  c:coleções  pt (falado em português)
+     só em t  p:mínimo-máximo#melhor com (4- é "4 ou mais")  w:leve, medio ou pesado  i:idade  d:faixa de minutos
+              Jogadores, duração e idade comparados com o Wikidata e com as caixas das edições brasileiras onde há registro (26/12/2026);
+              a complexidade é da curadoria. Sem ano, duração ou idade: não havia dado seguro, então fica vazio em vez de chutado.
    Coleções: natal, halloween, chorar, classicos, curtos, coop. */
 (function () {
   'use strict';
@@ -303,8 +306,71 @@ j|Among Us|2018|Mistério||XSY|Melhor com a sala cheia de suspeitos.|
 j|Death's Door|2021|Ação, Aventura|9|XSY|Um corvo que trabalha buscando almas.|
 j|Tunic|2022|Aventura, Puzzle|12|XSY|Uma raposinha e um manual cheio de segredos.|
 j|Dave the Diver|2023|Aventura, Simulação|22|XSY|Mergulha de dia, serve sushi à noite.|
+t|Catan|1995|Estratégia, Família|90||Trocar madeira por ovelha nunca foi tão pessoal.|o:Colonizadores de Catan+Settlers of Catan+The Settlers of Catan;p:3-4#4;w:medio;i:10;d:60-120
+t|Ticket to Ride|2004|Família, Estratégia|45||Trilhos, bilhetes secretos e alguém fechando a sua rota.|o:Ticket to Ride América;p:2-5#4;w:leve;i:8;d:30-60
+t|Azul|2017|Abstrato, Família|40||Azulejos lindos e umas maldades discretas.|p:2-4#2;w:leve;i:8;d:30-45
+t|Carcassonne|2000|Família, Estratégia|40||Um mapa que nasce peça por peça.|p:2-5#2;w:leve;i:7;d:30-45
+t|Dixit|2008|Party, Família|30||Uma carta estranha, uma dica mais estranha ainda.|p:3-8#6;w:leve;i:8
+t|Coup|2012|Dedução, Cartas|15||Minta sobre duas cartas e torça.|p:2-6#5;w:leve
+t|Uno|1971|Cartas, Família|30||Mais quatro. Sem ressentimentos.|p:2-10;w:leve;i:7
+t|Truco||Cartas|30||Gritar faz parte da regra.|p:2-4#4;w:leve
+t|War|1972|Guerra, Estratégia|120||Conquistar 24 territórios à sua escolha e perder amigos.|p:3-6;w:medio;i:10
+t|Banco Imobiliário|1944|Família|90||O clássico que revela quem não sabe perder.|o:Monopoly;p:2-6;w:leve;i:8;d:60-180
+t|Detetive||Dedução, Família|50||Quem foi, onde e com o quê.|o:Clue+Cluedo;p:3-8;w:leve;i:8;d:40-60
+t|Pandemic|2008|Cooperativo, Estratégia|45||Vocês contra quatro doenças. Todo mundo ganha ou ninguém.|p:2-4#4;w:medio;i:8
+t|Codenames|2015|Party, Dedução|15||Uma palavra, várias pistas e um assassino no meio.|o:Código Secreto;p:4-8#6;w:leve
+t|Exploding Kittens|2015|Cartas, Party|15||Roleta-russa com gatinhos.|p:2-5#4;w:leve;i:7
+t|Dobble|2009|Party, Família|15||Ache o símbolo igual antes dos outros. Vai ter grito.|o:Spot It!+Spot It;p:2-8;w:leve;i:7
+t|A Ilha Proibida|2010|Cooperativo, Família|30||A ilha afunda enquanto vocês discutem o plano.|o:Forbidden Island+Ilha Proibida;p:2-4;w:leve;i:10
+t|Hanabi|2010|Cooperativo, Cartas|25||Todo mundo vê as suas cartas, menos você.|p:2-5#4;w:leve;i:8
+t|The Mind|2018|Cooperativo, Cartas|15||Jogar em ordem sem dizer uma palavra. Funciona, e assusta.|p:2-4#4;w:leve;i:8
+t|The Crew|2019|Cooperativo, Cartas|20||Missões espaciais em forma de baralho.|o:The Crew: The Quest for Planet Nine;p:2-5#4;w:leve;i:10
+t|Just One|2018|Party, Cooperativo|30||Dicas repetidas somem. Seja criativo, mas nem tanto.|p:3-7#6;w:leve;i:8
+t|Mysterium|2015|Cooperativo, Dedução|45||Um fantasma que só sabe falar por sonhos.|p:2-7;w:leve;i:10
+t|7 Wonders|2010|Estratégia, Cartas|30||Uma civilização em meia hora, com todos jogando ao mesmo tempo.|o:Seven Wonders;p:3-7;w:medio;i:10
+t|7 Wonders Duel|2015|Estratégia, Cartas|30||A versão só para dois, e talvez a melhor.|p:2-2#2;w:medio;i:10
+t|Splendor|2014|Estratégia, Família|30||Juntar joias, comprar cartas, juntar mais joias.|p:2-4#3;w:leve;i:10
+t|Kingdomino|2016|Família, Estratégia|15||Dominó que vira reino.|p:2-4;w:leve;i:8
+t|Patchwork|2014|Abstrato, Família|25||Uma colcha de retalhos bem competitiva, só para dois.|p:2-2#2;w:leve;i:8;d:15-30
+t|Hive|2001|Abstrato, Estratégia|20||Xadrez de insetos, sem tabuleiro.|p:2-2#2;w:medio;i:9
+t|Santorini|2016|Abstrato, Estratégia|20||Construir, subir e empurrar o plano do outro.|p:2-4#2;w:leve;i:8
+t|Jaipur|2009|Cartas, Estratégia|30||Dois mercadores, camelos e pressa.|p:2-2#2;w:leve;i:10
+t|King of Tokyo|2011|Dados, Família|30||Monstros gigantes rolando dados gigantes.|p:2-6;w:leve;i:8
+t|Qwixx|2012|Dados, Família|15||Quatro dados coloridos e muita ganância.|p:2-5;w:leve;i:8
+t|Sagrada|2017|Dados, Abstrato|40||Vitrais feitos de dados. Bonito até quando dá errado.|p:1-4;w:leve;i:14;d:30-45
+t|Camel Up|2014|Família, Dados|25||Apostas numa corrida de camelos empilhados.|p:2-8;w:leve;i:8;d:20-30
+t|Jenga|1983|Party, Família|20||Mão firme, respiração presa.|p:1-8;w:leve;i:6
+t|Fantasma Blitz|2010|Party, Família|20||Reflexo, um fantasminha e tapas na mesa.|o:Geistesblitz+Ghost Blitz;p:2-8;w:leve;i:8
+t|Concept|2013|Party, Família|40||Explicar tudo só com ícones.|p:4-12#6;w:leve;i:10
+t|Imagem & Ação||Party, Família|||Quem desenha pior costuma ganhar mais risada.|o:Imagem e Ação+Pictionary;p:4-;w:leve;i:10
+t|Sushi Go!|2013|Cartas, Família|15||Pega uma, passa o resto. E deixa o pudim.|p:2-5#4;w:leve;i:8
+t|Love Letter|2012|Cartas, Dedução|20||Dezesseis cartas e uma princesa difícil.|p:2-4#4;w:leve;i:10
+t|Bang!|2002|Cartas, Dedução|30||Faroeste em que só o xerife mostra quem é.|p:4-7#7;w:leve;i:10;d:20-40
+t|Munchkin|2001|Cartas, Party|90||Mate monstros, roube tesouros, traia amigos.|p:3-6;w:leve;i:10;d:60-120
+t|The Resistance: Avalon|2012|Dedução, Party|30||Merlin sabe quem mente. E precisa disfarçar.|o:Avalon;p:5-10#7;w:leve
+t|Dominion|2008|Estratégia, Cartas|30||O baralho que você monta enquanto joga.|p:2-4;w:medio
+t|Takenoko|2011|Família, Estratégia|45||Um panda faminto e um jardineiro paciente.|p:2-4;w:leve;i:8
+t|Cascadia|2021|Família, Abstrato|40||Ursos, raposas e salmões, cada um no seu canto.|p:1-4;w:leve;i:10;d:30-45
+t|Rummikub|1977|Família|60||Números, cores e a jogada perfeita que você quase viu.|p:2-4;w:leve;i:8
+t|Scrabble|1948|Família|90||Sim, essa palavra existe. Pode conferir.|o:Palavras Cruzadas;p:2-4#2;w:medio;i:10
+t|Dominó||Família|30||Bater na mesa faz parte.|o:Domino;p:2-4#4;w:leve
+t|Damas||Abstrato|30||Regra simples, emboscada certa.|p:2-2#2;w:leve
+t|Xadrez||Abstrato, Estratégia|||Um por um, há mais de mil anos.|p:2-2#2;w:pesado
+t|Gamão||Dados, Abstrato|30||Metade sorte, metade culpa sua.|p:2-2#2;w:medio
+t|Wingspan|2019|Estratégia, Cartas|55||Passarinhos, ovos e um comedouro de dados.|p:1-5#3;w:medio;i:10;d:40-70
+t|Stone Age|2008|Estratégia, Dados|75||Caçar, colher e rolar dados na pré-história.|p:2-4#4;w:medio;i:10;d:60-90
+t|Small World|2009|Guerra, Estratégia|60||Um mundo pequeno demais para tanto povo esquisito.|p:2-5#4;w:medio;i:8;d:40-80
+t|As Ruínas Perdidas de Arnak|2020|Estratégia, Aventura|75||Expedição, cartas e uma ilha cheia de guardiões.|o:Lost Ruins of Arnak+Arnak;p:1-4;w:medio;i:12;d:30-120
+t|Zombicide|2012|Cooperativo, Aventura|60||Todo mundo contra uma horda que não para de chegar.|p:1-6;w:medio
+t|Terraforming Mars|2016|Estratégia|120||Deixar Marte habitável, carta por carta.|p:1-5#3;w:pesado;i:12
+t|Scythe|2016|Estratégia, Guerra|100||Robôs gigantes numa Europa que não existiu.|p:1-5#4;w:pesado;i:14;d:90-115
+t|Root|2018|Guerra, Estratégia|75||Bichinhos fofos em guerra, cada um com as próprias regras.|p:2-4#4;w:pesado;i:10;d:60-90
+t|Spirit Island|2017|Cooperativo, Estratégia|105||Vocês são os espíritos da ilha. Os colonizadores que se cuidem.|p:1-4#2;w:pesado;i:13;d:90-120
+t|Gloomhaven: Mandíbulas do Leão|2020|Aventura, Cooperativo|75||Uma campanha inteira, com tutorial que ensina de verdade.|o:Gloomhaven Jaws of the Lion+Gloomhaven: Jaws of the Lion;p:1-4;w:pesado;i:14;d:30-120
+t|Ark Nova|2021|Estratégia|120||Montar um zoológico responsável. Leva a noite.|p:1-4#2;w:pesado;i:14;d:90-150
+t|Brass: Birmingham|2018|Estratégia|90||Carvão, ferro e cerveja na revolução industrial.|p:2-4;w:pesado;i:14;d:60-120
 `;
-  const TIPOS = { f: 'filmes', s: 'series', j: 'jogos' };
+  const TIPOS = { f: 'filmes', s: 'series', j: 'jogos', t: 'tabuleiro' };
   const ONDE = { N: 'Netflix', P: 'Prime Video', H: 'HBO Max', D: 'Disney+', X: 'Xbox/Game Pass', S: 'PC/Steam', Y: 'PlayStation' };
 
   const lista = LINHAS.trim().split('\n').map((l) => {
@@ -315,6 +381,13 @@ j|Dave the Diver|2023|Aventura, Simulação|22|XSY|Mergulha de dia, serve sushi 
       if (e.startsWith('o:')) x.nomes.push(...v.split('+'));
       else if (e.startsWith('g:')) { const [saga, ordem] = v.split('#'); x.saga = saga; x.ordem = Number(ordem); }
       else if (e.startsWith('c:')) x.colecoes = v.split(',');
+      else if (e.startsWith('p:')) {
+        const [faixa, melhor] = v.split('#');
+        const [min, max] = faixa.split('-').map(Number);
+        Object.assign(x, { jogMin: min, ...(max && { jogMax: max }), ...(melhor && { melhorCom: Number(melhor) }) });
+      } else if (e.startsWith('w:')) x.complexidade = v;
+      else if (e.startsWith('i:')) x.idade = Number(v);
+      else if (e.startsWith('d:')) [x.durMin, x.durMax] = v.split('-').map(Number);
       else if (e === 'pt') x.audio = 'dub';
     }
     // O id nasce do título e do ano: reordenar o arquivo não muda quem a pessoa já recusou.
