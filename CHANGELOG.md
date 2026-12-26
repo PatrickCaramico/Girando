@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 2.0.0 — 26/12/2026
+
+- **Nome novo:** o Gira Aí! agora se chama **Vem Girar!**
+- **Melhor de 3:** dois finalistas, chances iguais, vence quem ganhar dois giros.
+- **WhatsApp:** botão no resultado que abre a conversa com o texto pronto.
+- **Estatísticas** de cada roleta: nota média, tempo, ritmo por mês, gêneros e favoritos.
+- **Instalar como aplicativo** e usar sem internet.
+- As listas e os backups da 1.0 continuam valendo.
+
 ## 1.0.0 — 26/12/2026
 
 Primeira versão.

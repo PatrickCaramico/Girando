@@ -1,4 +1,4 @@
-# Gira Aí! — Roleta de Filmes e Jogos
+# Vem Girar! — Roleta de Filmes e Jogos
 
 [![Testes](https://github.com/PatrickCaramico/Girando/actions/workflows/testes.yml/badge.svg)](https://github.com/PatrickCaramico/Girando/actions/workflows/testes.yml)
 [![Versão](https://img.shields.io/github/v/release/PatrickCaramico/Girando?label=vers%C3%A3o)](https://github.com/PatrickCaramico/Girando/releases/latest)
@@ -13,7 +13,7 @@ HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave 
 
 ## Usar no computador
 
-1. Baixe o `gira-ai-*.zip` do [último lançamento](https://github.com/PatrickCaramico/Girando/releases/latest) e extraia.
+1. Baixe o `vem-girar-*.zip` do [último lançamento](https://github.com/PatrickCaramico/Girando/releases/latest) e extraia.
 2. Dê dois cliques em `index.html`.
 
 ### Com Docker
@@ -32,6 +32,12 @@ Depois abra <http://localhost:8080>.
 
 Para atualizar, arraste a pasta de novo em *Deploys*, no mesmo site. Suas listas não são afetadas.
 Quem tiver o link vê o app com a lista inicial, mas nunca as suas mudanças: elas ficam só no seu navegador.
+
+## Instalar como aplicativo
+
+Abra o app pelo endereço publicado (não pelo arquivo) e vá em *Configurações → Usar como aplicativo*.
+No iPhone, use *Compartilhar → Adicionar à Tela de Início* no Safari. Depois da primeira abertura com internet,
+ele funciona sem conexão.
 
 ## Backup e troca de aparelho
 
@@ -55,6 +61,10 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - Roleta em Canvas com sorteio justo (`crypto`), ponteiro que quica, som, confete e resultado lido da posição final do disco.
 - Aceitar, girar de novo, vetar, marcar como assistido/jogado e remover, com desfazer nas ações destrutivas.
 - Modo eliminação (com todos ou com 8, 5 ou 3 finalistas) e "não repetir os últimos N".
+- Melhor de 3 entre dois finalistas, com placar.
+- Mandar o resultado no WhatsApp: abre a conversa com o texto pronto, e você escolhe para quem enviar.
+- Estatísticas de cada roleta: nota média, tempo, ritmo por mês, gêneros e favoritos.
+- Instalável no celular e no PC, com uso sem internet.
 - Lista com formulário completo, adição rápida, colar vários, busca, status, notas, comentários e histórico.
 - Filtros por plataforma, gênero e duração; backup em JSON e lista em texto.
 - Celular, tablet e desktop; teclado, leitor de tela e movimento reduzido.
@@ -65,6 +75,7 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Veto e filtros valem para agora.** Aceitar ou marcar como assistido libera os vetos; fechar a aba limpa os dois.
 - **Não repetir** começa em 3 e sempre deixa pelo menos 2 opções na roda. O modo eliminação ignora essa regra.
 - **Na eliminação, quem é sorteado sai** e o último que sobra vence. Só o vencedor vai para o histórico.
+- **No melhor de 3** as chances são sempre 50/50, mesmo que um dos filmes tenha prioridade maior.
 - **Fechar o resultado sem escolher** registra "Sem decisão".
 - **Filtro de duração** deixa de fora quem não tem duração informada (há uma opção para incluir). A lista inicial
   veio sem gênero e duração: preencha pelo lápis conforme quiser usar esses filtros.
@@ -80,17 +91,14 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - `js/wheel.js`: desenho e giro
 - `js/fx.js`: som e confete
 - `js/app.js`: interface
+- `sw.js`, `manifest.json` e `icones/`: instalação e uso sem internet
 - `testes/core.test.js`: testes das regras (`npm test`, sem instalar nada)
 - `Dockerfile` e `.github/workflows/`: testes automáticos e publicação do pacote a cada lançamento
 
-## Ideias para a V2
+## Próximas ideias
 
-- Capas e sinopses por API (TMDB, IGDB), que exigem chave
+- Capas, sinopses, gênero e duração automáticos (TMDB, IGDB), que exigem chave
 - Sincronizar celular e PC
-- Modo "melhor de 3"
-- Mandar o resultado no WhatsApp
-- Instalar como aplicativo e usar sem internet (PWA)
-- Estatísticas do casal: notas médias, gêneros favoritos, filmes por mês
 
 ## Licença
 

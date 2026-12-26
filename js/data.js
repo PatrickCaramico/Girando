@@ -1,7 +1,9 @@
-/* Gira Aí! — dados iniciais e textos de cada roleta.
+/* Vem Girar! — dados iniciais e textos de cada roleta.
    Tudo fica pendurado em um único objeto global (GA) para funcionar também
    abrindo o index.html direto do disco (módulos ES não funcionam em file://). */
 var GA = globalThis.GA || (globalThis.GA = {});
+
+GA.VERSAO_APP = '2.0.0'; // igual em package.json e sw.js (há teste)
 
 GA.ROLETAS = {
   juntos: {
@@ -12,6 +14,7 @@ GA.ROLETAS = {
     feitos: 'Assistidos',
     marcar: 'Marcar como assistido',
     pergunta: 'O que vamos assistir hoje?',
+    convite: 'A roleta decidiu! Hoje vamos assistir:',
     // Paletas: alternam tons escuros e claros para vizinhas nunca se confundirem.
     paleta: ['#4C1D95', '#FF9BD2', '#2B2F8F', '#C77DFF', '#7B2FD6', '#B9C4FF'],
     vazio: 'Coloquem aqui os filmes que vocês querem ver juntos.'
@@ -24,6 +27,7 @@ GA.ROLETAS = {
     feitos: 'Assistidos',
     marcar: 'Marcar como assistido',
     pergunta: 'O que eu vou assistir hoje?',
+    convite: 'A roleta decidiu! Hoje vou assistir:',
     paleta: ['#0B4F6C', '#5CE1E6', '#1B2F7A', '#8AB6FF', '#5B2BB0', '#A5F3FC'],
     vazio: 'Aquele filme que só você quer ver mora aqui.'
   },
@@ -35,6 +39,7 @@ GA.ROLETAS = {
     feitos: 'Jogados',
     marcar: 'Marcar como jogado',
     pergunta: 'O que eu vou jogar hoje?',
+    convite: 'A roleta decidiu! Hoje vou jogar:',
     paleta: ['#0B5D4B', '#5EF2B0', '#12456B', '#4FD8E0', '#1D6B45', '#B7F7C9'],
     vazio: 'Junte aqui o backlog e deixe a roleta escolher.'
   }

@@ -1,4 +1,4 @@
-/* Gira Aí! — desenho e giro da roleta.
+/* Vem Girar! — desenho e giro da roleta.
    O disco é desenhado uma vez no Canvas e girado por CSS transform (barato até com 300 itens). */
 (function () {
   'use strict';

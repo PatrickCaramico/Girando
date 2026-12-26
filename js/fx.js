@@ -1,4 +1,4 @@
-/* Gira Aí! — som (Web Audio) e confete (Canvas), sem bibliotecas. */
+/* Vem Girar! — som (Web Audio) e confete (Canvas), sem bibliotecas. */
 (function () {
   'use strict';
   const GA = globalThis.GA;

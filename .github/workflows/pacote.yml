@@ -28,8 +28,8 @@ jobs:
       - name: Conferir se o app responde
         run: |
           docker run -d --name app -p 8080:80 "$IMAGEM:latest"
-          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/ | grep -q 'Gira Aí!'
-          for f in css/style.css js/data.js js/core.js js/wheel.js js/fx.js js/app.js; do
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/ | grep -q 'Vem Girar!'
+          for f in css/style.css js/data.js js/core.js js/wheel.js js/fx.js js/app.js sw.js manifest.json; do
             curl -fsS -o /dev/null "http://localhost:8080/$f"
           done
       - name: Publicar

@@ -149,6 +149,69 @@ test('curva do giro é contínua, crescente e termina em 1', () => {
   assert.ok(1 - c.curva(0.9999) < 1e-6);
 });
 
+test('melhor de 3: chances iguais, placar e vencedor', () => {
+  const r = roleta(5, (i) => ({ peso: i === 0 ? 3 : 1 }));
+  const [a, b] = r.itens;
+  r.duelo = { ids: [a.id, b.id], placar: [0, 0], historicoId: null };
+  const { lista } = ver(r);
+  assert.equal(lista.length, 6);
+  assert.equal(c.usaPesos(r), false);
+  let n = 0;
+  for (let i = 0; i < 40000; i++) if (lista[c.sortear(lista, c.usaPesos(r))] === a) n++;
+  assert.ok(Math.abs(n / 40000 - 0.5) < 0.015);
+  assert.equal(c.pontuar(r.duelo, a.id), null);
+  assert.equal(c.pontuar(r.duelo, b.id), null);
+  assert.equal(c.pontuar(r.duelo, b.id), b.id);
+  b.ativo = false;
+  assert.equal(ver(r).lista.length, 0);
+});
+
+test('dados da 1.0 abrem na 2.0 e duelo inválido é descartado', () => {
+  const e = JSON.parse(JSON.stringify(c.estadoInicial()));
+  delete e.roletas.juntos.duelo;
+  const limpo = c.limparEstado(e);
+  assert.equal(limpo.roletas.juntos.duelo, null);
+  assert.equal(limpo.roletas.juntos.itens.length, 39);
+  const id = e.roletas.juntos.itens[0].id;
+  for (const d of [{ ids: [id, id], placar: [0, 0] }, { ids: [id, 'x'], placar: [0, 0] }, { ids: 3 }]) {
+    e.roletas.juntos.duelo = d;
+    assert.equal(c.limparEstado(e).roletas.juntos.duelo, null);
+  }
+});
+
+test('mensagem do WhatsApp', () => {
+  const m = (i) => decodeURIComponent(c.linkWhatsApp(c.criarItem(i), GA.ROLETAS.juntos).split('text=')[1]);
+  assert.equal(m({ titulo: 'Você + Eu & *Nós*', plataforma: 'Netflix', duracao: 95 }), 'A roleta decidiu! Hoje vamos assistir:\n*Você + Eu & Nós* (Netflix, 1h35)');
+  assert.equal(m({ titulo: 'Só' }), 'A roleta decidiu! Hoje vamos assistir:\n*Só*');
+});
+
+test('estatísticas', () => {
+  const r = roleta(5, (i) => [
+    { nota: 5, duracao: 100, tags: ['Drama'], feitoEm: '2026-12-10T12:00:00Z' },
+    { nota: 2, duracao: 80, tags: ['drama', 'Ação'], feitoEm: '2026-11-10T12:00:00Z' },
+    { tags: ['Ação'], feitoEm: '2025-12-10T12:00:00Z' }, {}, {}][i]);
+  r.historico = [r.itens[3], r.itens[3], r.itens[0]].map(hist);
+  const e = c.estatisticas(r, new Date(2026, 11, 26));
+  assert.deepEqual([e.feitos, e.fila, e.media, e.tempo, e.semTempo, e.sorteios], [3, 2, 3.5, 180, 1, 3]);
+  assert.deepEqual(e.meses.map((m) => m.n), [0, 0, 0, 0, 1, 1]);
+  assert.deepEqual(e.generos.map((g) => [g.nome, g.n, g.media]), [['Drama', 2, 3.5], ['Ação', 2, 2]]);
+  assert.deepEqual(e.favoritos.map((f) => f.titulo), ['Item 0']);
+  assert.equal(e.insistente.titulo, 'Item 3');
+  assert.equal(c.estatisticas(c.criarRoleta()).media, null);
+});
+
+test('versão igual em todo lugar e arquivos offline existem', () => {
+  const fs = require('node:fs');
+  const raiz = require('node:path').join(__dirname, '..') + '/';
+  const sw = fs.readFileSync(raiz + 'sw.js', 'utf8');
+  assert.equal(require('../package.json').version, GA.VERSAO_APP);
+  assert.ok(sw.includes(`'${GA.VERSAO_APP}'`));
+  const lista = [...sw.match(/ARQUIVOS = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  lista.filter((f) => f !== './').forEach((f) => assert.ok(fs.existsSync(raiz + f), f));
+  const html = fs.readFileSync(raiz + 'index.html', 'utf8');
+  for (const m of html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)) assert.ok(lista.includes(m[1]), m[1]);
+});
+
 test('duração formatada', () => {
   assert.equal(c.formatarDuracao(135, 'filmes'), '2h15');
   assert.equal(c.formatarDuracao(125, 'filmes'), '2h05');

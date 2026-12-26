@@ -1,4 +1,4 @@
-/* Gira Aí! — regras puras (sem DOM): formato dos dados, validação, filtros e sorteio.
+/* Vem Girar! — regras puras (sem DOM): formato dos dados, validação, filtros e sorteio.
    Por não tocar na tela, este arquivo é testado no Node: `node --test testes/`. */
 (function () {
   'use strict';
@@ -9,6 +9,8 @@
      A versão aparece na chave e dentro dos dados. Para mudar o formato:
      1) suba VERSAO; 2) troque CHAVE e guarde a antiga em CHAVES_ANTIGAS;
      3) escreva MIGRACOES[versaoAntiga] devolvendo o formato seguinte. */
+  // "giraai" e "gira-ai" vêm do nome da versão 1.0 (Gira Aí!). Não troque: é por eles
+  // que o app encontra as listas já salvas e reconhece os backups antigos.
   const VERSAO = 1;
   const CHAVE = 'giraai:v1';
   const CHAVES_ANTIGAS = [];
@@ -88,7 +90,8 @@
       itens: [],
       historico: [],
       config: { duracao: 'normal', naoRepetir: 3, usarPesos: true },
-      eliminacao: null
+      eliminacao: null,
+      duelo: null // melhor de 3: { ids: [a, b], placar: [0, 0], historicoId }
     };
   }
 
@@ -136,6 +139,16 @@
           historicoId: typeof e.historicoId === 'string' ? e.historicoId : null
         };
       }
+    }
+    const d = bruta.duelo;
+    if (!r.eliminacao && d && Array.isArray(d.ids) && Array.isArray(d.placar) &&
+        d.ids.length === 2 && d.ids[0] !== d.ids[1] && d.ids.every((id) => ids.has(id))) {
+      const placar = [0, 1].map((i) => inteiro(d.placar[i], 0, 2, 0));
+      r.duelo = {
+        ids: d.ids.slice(),
+        placar: placar[0] + placar[1] > 3 ? [0, 0] : placar,
+        historicoId: typeof d.historicoId === 'string' ? d.historicoId : null
+      };
     }
     return r;
   }
@@ -216,7 +229,7 @@
     }
     const d = j && j.dados;
     if (!j || j.app !== 'gira-ai' || !d || typeof d !== 'object' || !d.roletas || typeof d.roletas !== 'object') {
-      return { ok: false, erro: 'Este arquivo não é um backup do Gira Aí!' };
+      return { ok: false, erro: 'Este arquivo não é um backup do Vem Girar!' };
     }
     if (Number(d.versao) > VERSAO) {
       return { ok: false, erro: 'Este backup foi feito em uma versão mais nova do app.' };
@@ -275,6 +288,11 @@
    * Devolve também os motivos de quem ficou de fora, para a tela explicar.
    */
   function participantes(roleta, filtros, vetos) {
+    if (roleta.duelo) {
+      // Os dois se alternam em seis fatias iguais: 50% para cada, e a roda continua bonita.
+      const par = roleta.duelo.ids.map((id) => roleta.itens.find((i) => i.id === id && i.ativo)).filter(Boolean);
+      return { lista: par.length === 2 ? [...par, ...par, ...par] : [], base: par, semDuracao: 0, vetados: 0, recentes: 0 };
+    }
     if (roleta.eliminacao) {
       const { ids, fora } = roleta.eliminacao;
       const dentro = new Set(ids);
@@ -315,6 +333,8 @@
 
   /* ---------- Sorteio e geometria ----------
      Ângulo 0 = direita, onde fica o ponteiro. Girar no sentido horário soma ângulo. */
+  /** No duelo as chances são sempre iguais, mesmo com prioridades diferentes. */
+  const usaPesos = (roleta) => roleta.config.usarPesos && !roleta.duelo;
   const pesoDe = (item, usar) => (usar ? item.peso : 1);
 
   function sortear(lista, usarPesos, rnd) {
@@ -406,10 +426,75 @@
     return h + 'h' + (m ? String(m).padStart(2, '0') : '');
   }
 
+  /* ---------- Melhor de 3 ---------- */
+  function pontuar(duelo, itemId) {
+    duelo.placar[duelo.ids.indexOf(itemId)]++;
+    return vencedorDuelo(duelo);
+  }
+  function vencedorDuelo(duelo) {
+    const i = duelo.placar.indexOf(2);
+    return i < 0 ? null : duelo.ids[i];
+  }
+
+  /* ---------- Compartilhar ---------- */
+  function linkWhatsApp(item, info) {
+    const extra = [item.plataforma, formatarDuracao(item.duracao, info.tipo)].filter(Boolean).join(', ');
+    // O asterisco vira negrito no WhatsApp; os do próprio título atrapalhariam.
+    const msg = `${info.convite}\n*${item.titulo.replace(/\*/g, '')}*${extra ? ` (${extra})` : ''}`;
+    return 'https://wa.me/?text=' + encodeURIComponent(msg);
+  }
+
+  /* ---------- Estatísticas ---------- */
+  function estatisticas(roleta, agora) {
+    const hoje = agora || new Date();
+    const feitos = roleta.itens.filter((i) => i.feitoEm);
+    const media = (l) => {
+      const n = l.filter((i) => i.nota);
+      return n.length ? n.reduce((s, i) => s + i.nota, 0) / n.length : null;
+    };
+    const meses = Array.from({ length: 6 }, (_, k) => {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth() - 5 + k, 1);
+      return { inicio: d, n: feitos.filter((i) => {
+        const f = new Date(i.feitoEm);
+        return f.getFullYear() === d.getFullYear() && f.getMonth() === d.getMonth();
+      }).length };
+    });
+    const generos = new Map();
+    for (const i of feitos) {
+      for (const tag of i.tags) {
+        const n = normalizar(tag);
+        if (!generos.has(n)) generos.set(n, { nome: tag, itens: [] });
+        generos.get(n).itens.push(i);
+      }
+    }
+    const vezes = new Map();
+    for (const h of roleta.historico) {
+      const v = vezes.get(h.itemId) || { titulo: h.titulo, n: 0 };
+      v.n++;
+      vezes.set(h.itemId, v);
+    }
+    const insistente = [...vezes.values()].sort((a, b) => b.n - a.n)[0];
+    return {
+      feitos: feitos.length,
+      fila: roleta.itens.length - feitos.length,
+      media: media(feitos),
+      tempo: feitos.reduce((s, i) => s + (i.duracao || 0), 0),
+      semTempo: feitos.filter((i) => !i.duracao).length,
+      meses,
+      generos: [...generos.values()].map((g) => ({ nome: g.nome, n: g.itens.length, media: media(g.itens) }))
+        .sort((a, b) => b.n - a.n || (b.media || 0) - (a.media || 0) || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 5),
+      favoritos: feitos.filter((i) => i.nota >= 4)
+        .sort((a, b) => b.nota - a.nota || b.feitoEm.localeCompare(a.feitoEm)).slice(0, 3),
+      sorteios: roleta.historico.length,
+      insistente: insistente && insistente.n > 1 ? insistente : null
+    };
+  }
+
   GA.core = {
     TAU, VERSAO, CHAVE, LIMITE_HISTORICO, aleatorio, novoId, normalizar, lerTags, criarItem, criarRoleta,
     limparEstado, estadoInicial, carregar, criarBackup, lerBackup, lerLinha, lerLista, acharDuplicado,
     filtrosVazios, temFiltro, participantes, sortear, fatias, sobPonteiro, rotacaoAlvo, curva, embaralhar,
-    contraste, corDoTexto, corDaFatia, formatarDuracao
+    contraste, corDoTexto, corDaFatia, formatarDuracao,
+    usaPesos, pontuar, vencedorDuelo, linkWhatsApp, estatisticas
   };
 })();

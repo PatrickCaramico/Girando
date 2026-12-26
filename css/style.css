@@ -1,4 +1,4 @@
-/* Gira Aí! — noite de cinema: sala escura, feixe do projetor, letreiro de lâmpadas e bilhetes. */
+/* Vem Girar! — noite de cinema: sala escura, feixe do projetor, letreiro de lâmpadas e bilhetes. */
 :root {
   --fundo: #070812;
   --superficie: #0f1224;
@@ -334,7 +334,8 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
 .bilhete-acoes::before { content: ""; position: absolute; left: 22px; right: 22px; border-top: 3px dotted var(--fundo); }
 .bilhete-acoes .btn { white-space: normal; line-height: 1.2; padding-inline: .6rem; }
 .bilhete-acoes .cheio { grid-column: 1 / -1; min-height: 54px; font-size: 1.1rem; margin-top: .3rem; }
-.bilhete-olho { font-weight: 700; }
+.bilhete-acoes .larga { grid-column: 1 / -1; }
+.bilhete-olho { font-weight: 700; overflow-wrap: anywhere; }
 .bilhete h2 { font: 800 clamp(1.4rem, 5.5vw, 2.1rem)/1.18 var(--titulo); margin: .5rem 0 .7rem; overflow-wrap: anywhere; }
 .bilhete h2.longo { font-size: clamp(1.1rem, 4vw, 1.4rem); }
 .bilhete-meta { font-weight: 600; }
@@ -342,6 +343,28 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
 .bilhete-obs:empty { display: none; }
 @keyframes carimba { from { opacity: 0; transform: scale(.8) rotate(-3deg); } }
 @keyframes surge { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------- Estatísticas ---------- */
+.quadros { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.quadro { padding: .8rem .7rem; border-radius: 12px; background: var(--superficie-2); min-width: 0; }
+.quadro b { display: block; font: 700 1.5rem/1.25 var(--titulo); overflow-wrap: anywhere; }
+.quadro span { display: block; }
+.quadro small { color: var(--suave); font-size: .85rem; }
+.colunas { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; min-height: 150px; text-align: center; }
+.colunas li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.colunas i { width: 26px; background: var(--destaque); border-radius: 4px 4px 0 0; }
+.colunas .valor { font-weight: 600; font-variant-numeric: tabular-nums; }
+.colunas .mes { width: 100%; padding-top: .3rem; border-top: 1px solid var(--linha-forte); color: var(--suave); font-size: .85rem; }
+.barras { display: grid; gap: .7rem; }
+.barras li { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; }
+.barras li > span:first-child { overflow-wrap: anywhere; min-width: 0; }
+.barras i { grid-column: 1 / -1; height: 8px; min-width: 4px; background: var(--destaque); border-radius: 0 4px 4px 0; }
+.barras .dado { color: var(--suave); }
+.favoritos li { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
+.favoritos li span:first-child { overflow-wrap: anywhere; min-width: 0; }
+.favoritos .nota { flex: none; }
+.janela-corpo p strong { color: var(--texto); }
+.versao { font-size: .85rem; text-align: center; }
 
 /* ---------- Avisos ---------- */
 .toasts { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; gap: .5rem; width: min(480px, calc(100vw - 1.5rem)); z-index: 20; pointer-events: none; }
@@ -365,6 +388,9 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
   .lista { overflow: visible; }
 }
 @media (max-width: 560px) {
+  .marca { font-size: .95rem; gap: .5rem; }
+  #btn-som { display: none; } /* no celular o som fica em Configurações */
+  .quadro { padding: .7rem .55rem; } .quadro b { font-size: 1.15rem; }
   .aba b { font-size: .8rem; }
   .aba span { font-size: .75rem; display: block; line-height: 1.2; }
   .filtros-linha { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 0 -1rem; padding: 3px 1rem; scrollbar-width: none; }
@@ -373,7 +399,6 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
   .chip-mais { order: -1; }
   .filtros-extra, .dupla { grid-template-columns: 1fr; }
   .palco-acoes .btn { flex: 1 1 40%; padding-inline: .6rem; }
-  .palco-acoes .btn:first-child { flex-basis: 100%; }
   .visor { min-height: 2rem; }
   .bilhete-info { padding-inline: 1.3rem; }
   .bilhete-acoes { padding: 1.2rem 1rem 1rem; }
@@ -381,6 +406,12 @@ dialog::backdrop { background: rgba(4, 5, 12, .78); }
   .lista { margin: 0 -.9rem; padding: 0 .4rem .6rem .9rem; }
   .lista-filtros { grid-template-columns: 1fr 8.2rem; }
   .estrelas button { width: 46px; }
+}
+@media (max-width: 380px) {
+  .topo { column-gap: .2rem; }
+  .marca svg { width: 28px; height: 28px; }
+  .topo-acoes { gap: 0; }
+  .topo-acoes .icone { width: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

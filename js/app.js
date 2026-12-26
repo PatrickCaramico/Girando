@@ -1,4 +1,4 @@
-/* Gira Aí! — interface: liga os dados (core.js), a roleta (wheel.js) e os efeitos (fx.js). */
+/* Vem Girar! — interface: liga os dados (core.js), a roleta (wheel.js) e os efeitos (fx.js). */
 (function () {
   'use strict';
   const GA = globalThis.GA;
@@ -40,6 +40,9 @@
   const ses = () => sessao[estado.aba];
   const plataformas = () => estado.plataformas[info().tipo];
   const achar = (id) => rol().itens.find((i) => i.id === id);
+  /** Eliminação e melhor de 3 nunca acontecem juntas. */
+  const disputa = () => rol().eliminacao || rol().duelo;
+  const encerrarDisputa = () => { rol().eliminacao = null; rol().duelo = null; };
   const participantes = () => core.participantes(rol(), ses().filtros, ses().vetos);
 
   function lerSessao() {
@@ -219,27 +222,28 @@
     const extras = f.tags.length + (f.duracaoMax ? 1 : 0) + (f.incluirFeitos ? 1 : 0);
     $('btn-filtros').querySelector('span').textContent = extras ? `Mais filtros (${extras})` : 'Mais filtros';
     // Na eliminação o grupo está congelado: filtrar no meio mudaria a disputa.
-    $('filtros').hidden = !!rol().eliminacao || !rol().itens.length;
+    $('filtros').hidden = !!disputa() || !rol().itens.length;
   }
 
   function desenharRoda() {
     const r = rol();
     const p = participantes();
-    const e = r.eliminacao;
-    roleta.definir(p.lista, r.config.usarPesos, info().paleta);
+    const e = disputa();
+    const d = r.duelo;
+    roleta.definir(p.lista, core.usaPesos(r), d ? info().paleta.slice(0, 2) : info().paleta);
     const vazia = !p.lista.length;
     $('btn-girar').hidden = vazia;
     $('ponteiro').style.visibility = vazia ? 'hidden' : '';
     // Com fatias finas demais para texto, o visor diz quem está sob o ponteiro.
     $('visor').textContent = vazia || roleta.legivel ? '' : p.lista[roleta.noPonteiro()].titulo;
-    $('disco').setAttribute('aria-label', `Roleta ${info().nome} com ${plural(p.lista.length, 'opção', 'opções')}`);
+    $('disco').setAttribute('aria-label', `Roleta ${info().nome} com ${plural(d ? p.base.length : p.lista.length, 'opção', 'opções')}`);
 
     const v = $('roda-vazia');
     v.hidden = !vazia;
     if (vazia) {
       const semItens = !r.itens.length;
       const pendentes = r.itens.some((i) => !i.feitoEm && i.ativo);
-      if (e) v.innerHTML = '<strong>A disputa ficou sem opções</strong><button class="btn cheio" type="button" data-acao="eliminacao-encerrar">Encerrar eliminação</button>';
+      if (e) v.innerHTML = '<strong>A disputa ficou sem opções</strong><button class="btn cheio" type="button" data-acao="disputa-encerrar">Encerrar disputa</button>';
       else if (semItens) v.innerHTML = `<strong>Esta roleta está esperando a estreia</strong><p>${esc(info().vazio)}</p><button class="btn cheio" type="button" data-acao="novo">Adicionar o primeiro</button>`;
       else if (pendentes || core.temFiltro(ses().filtros)) v.innerHTML = '<strong>Nada passa nesses filtros</strong><p>Afrouxe a escolha e a roleta volta na hora.</p><button class="btn cheio" type="button" data-acao="limpar-tudo">Limpar filtros</button>';
       else v.innerHTML = `<strong>Ninguém na fila</strong><p>Tudo está desativado ou já foi ${info().feito}. Reative algo na lista ou adicione novidades.</p>`;
@@ -257,9 +261,17 @@
     $('participando').innerHTML = partes.join('');
 
     $('faixa-eliminacao').hidden = !e;
-    if (e) $('texto-eliminacao').textContent = p.lista.length === 1 ? 'temos um vencedor' : `restam ${p.lista.length} de ${p.base.length}`;
-    $('btn-eliminacao').hidden = !!e;
-    $('btn-eliminacao').disabled = p.lista.length < 2;
+    if (e) {
+      $('nome-disputa').textContent = d ? 'Melhor de 3' : 'Modo eliminação';
+      $('btn-restaurar').textContent = d ? 'Zerar placar' : 'Restaurar todos';
+      $('texto-eliminacao').textContent = d
+        ? (p.base.length === 2 ? `${p.base[0].titulo} ${d.placar[0]} × ${d.placar[1]} ${p.base[1].titulo}` : '')
+        : (p.lista.length === 1 ? 'temos um vencedor' : `restam ${p.lista.length} de ${p.base.length}`);
+    }
+    for (const b of [$('btn-eliminacao'), $('btn-duelo')]) {
+      b.hidden = !!e;
+      b.disabled = p.lista.length < 2;
+    }
   }
 
   function metaDoItem(i) {
@@ -355,12 +367,14 @@
     const { lista } = participantes();
     if (!lista.length) return;
     if (r.eliminacao && lista.length === 1) return mostrarFinal(lista[0]);
+    const campeao = r.duelo && core.vencedorDuelo(r.duelo);
+    if (campeao) return mostrarFinal(achar(campeao));
 
     desenharRoda();
     travar(true);
     $('anuncio').textContent = 'Girando a roleta';
     const d = r.config.duracao;
-    const alvo = core.sortear(lista, r.config.usarPesos);
+    const alvo = core.sortear(lista, core.usaPesos(r));
     const i = await roleta.girar(alvo, { duracao: reduzido() ? 0 : MS_GIRO[d], voltas: VOLTAS[d] });
     // O resultado é o que está sob o ponteiro, lido da posição final do disco.
     const item = lista[i];
@@ -370,6 +384,7 @@
     await new Promise((ok) => setTimeout(ok, 650)); // um respiro para ver a fatia vencedora
     travar(false);
     if (r.eliminacao) eliminar(item);
+    else if (r.duelo) rodada(item);
     else mostrarResultado(item, registrar(item), 'normal');
   }
 
@@ -388,21 +403,24 @@
   function mostrarResultado(item, historicoId, modo, olho) {
     resultado = { item, historicoId, modo };
     const saiu = modo === 'saiu';
+    const parcial = saiu || modo === 'rodada'; // a disputa continua
     const final = modo === 'final';
     $('res-olho').textContent = olho || (info().tipo === 'jogos' ? 'Hoje a gente joga' : 'Hoje tem sessão de');
     $('res-titulo').textContent = item.titulo;
     $('res-titulo').classList.toggle('longo', item.titulo.length > 60);
     $('res-meta').innerHTML = metaDoItem(item).join(' · ');
-    $('res-obs').textContent = saiu ? '' : item.obs;
+    $('res-obs').textContent = parcial ? '' : item.obs;
     const bt = (acao, rotulo, ic, classe) => `<button class="btn ${classe || ''}" type="button" data-res="${acao}">${ic ? icone(ic) : ''}${rotulo}</button>`;
-    $('res-acoes').innerHTML = saiu
-      ? bt('proximo', 'Girar o próximo', 'girar', 'cheio') + bt('salvar-da-saida', 'Devolver à disputa', 'voltar') + bt('fechar', 'Ver a roleta')
+    $('res-acoes').innerHTML = parcial
+      ? bt('proximo', saiu ? 'Girar o próximo' : 'Próxima rodada', 'girar', 'cheio') +
+        (saiu ? bt('salvar-da-saida', 'Devolver à disputa', 'voltar') + bt('fechar', 'Ver a roleta') : bt('fechar', 'Ver a roleta', '', 'larga'))
       : bt('aceitar', 'Aceitar', 'ok', 'cheio') +
         (final ? bt('recomecar', 'Recomeçar a disputa', 'girar') : bt('denovo', 'Girar de novo', 'girar') + bt('vetar', 'Vetar desta vez', 'vetar')) +
-        bt('feito', info().marcar, 'estrela') + bt('remover', 'Remover da lista', 'lixo', 'perigo');
-    $('anuncio').textContent = `${saiu ? 'Saiu da disputa' : 'Sorteado'}: ${item.titulo}${item.plataforma ? ', ' + item.plataforma : ''}`;
+        bt('feito', info().marcar, 'estrela') + bt('remover', 'Remover da lista', 'lixo', 'perigo') +
+        bt('whatsapp', 'Mandar no WhatsApp', 'enviar', final ? '' : 'larga');
+    $('anuncio').textContent = `${saiu ? 'Saiu da disputa' : parcial ? 'Ponto para' : 'Sorteado'}: ${item.titulo}${item.plataforma ? ', ' + item.plataforma : ''}`;
     abrir('dlg-resultado');
-    if (!saiu && estado.config.confete && !reduzido()) fx.confete($('confete'), info().paleta.concat('#FFE9B8', '#FFFFFF'));
+    if (!parcial && estado.config.confete && !reduzido()) fx.confete($('confete'), info().paleta.concat('#FFE9B8', '#FFFFFF'));
   }
 
   function fecharResultado() { $('dlg-resultado').close(); }
@@ -420,7 +438,7 @@
     if (!b || !resultado) return;
     const { item, historicoId, modo } = resultado;
     const s = ses();
-    const encerrar = () => { s.vetos = []; if (modo === 'final') rol().eliminacao = null; };
+    const encerrar = () => { s.vetos = []; if (modo === 'final') encerrarDisputa(); };
     switch (b.dataset.res) {
       case 'aceitar':
         anotar(historicoId, 'aceito');
@@ -451,16 +469,18 @@
       case 'remover':
         if (!await confirmar('Remover da lista?', `${item.titulo} sai da roleta ${info().nome}.`, 'Remover')) return;
         anotar(historicoId, 'removido');
-        if (modo === 'final') rol().eliminacao = null;
+        if (modo === 'final') encerrarDisputa();
         fecharResultado();
         excluir([item.id], `${item.titulo} removido`);
         return;
       case 'recomecar':
         anotar(historicoId, 'regirado');
-        rol().eliminacao.fora = [];
-        rol().eliminacao.historicoId = null;
+        recomecarDisputa();
         fecharResultado();
         break;
+      case 'whatsapp': // só abre a conversa; quem escolhe o contato e envia é a pessoa
+        window.open(core.linkWhatsApp(item, info()), '_blank', 'noopener');
+        return;
       case 'proximo':
         fecharResultado();
         return girar();
@@ -487,6 +507,7 @@
     const { lista } = participantes();
     const n = Number(b.dataset.grupo);
     const grupo = n >= lista.length ? lista : core.embaralhar(lista).slice(0, n);
+    encerrarDisputa();
     rol().eliminacao = { ids: grupo.map((i) => i.id), fora: [], historicoId: null };
     $('dlg-eliminacao').close();
     mudou();
@@ -502,10 +523,53 @@
     mostrarFinal(lista[0], item);
   }
 
+  function recomecarDisputa() {
+    const e = disputa();
+    if (rol().duelo) e.placar = [0, 0]; else e.fora = [];
+    e.historicoId = null;
+  }
+
+  /* ================= Melhor de 3 ================= */
+  function abrirDuelo() {
+    const { lista } = participantes();
+    const ops = lista.slice().sort((a, b) => alfabetica(a.titulo, b.titulo))
+      .map((i) => `<option value="${i.id}">${esc(i.titulo)}</option>`).join('');
+    $('duelo-a').innerHTML = $('duelo-b').innerHTML = ops;
+    sortearDupla();
+    abrir('dlg-duelo');
+  }
+  function sortearDupla() {
+    const [a, b] = core.embaralhar([...$('duelo-a').options].map((o) => o.value));
+    $('duelo-a').value = a;
+    $('duelo-b').value = b;
+    $('duelo-erro').hidden = true;
+  }
+  $('form-duelo').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const ids = [$('duelo-a').value, $('duelo-b').value];
+    $('duelo-erro').hidden = ids[0] !== ids[1];
+    if (ids[0] === ids[1]) return $('duelo-b').focus();
+    encerrarDisputa();
+    rol().duelo = { ids, placar: [0, 0], historicoId: null };
+    $('dlg-duelo').close();
+    mudou();
+  });
+
+  function rodada(item) {
+    const d = rol().duelo;
+    const venceu = core.pontuar(d, item.id);
+    salvar();
+    if (venceu) return mostrarFinal(item);
+    const i = d.ids.indexOf(item.id);
+    mostrarResultado(item, null, 'rodada', `Ponto! ${d.placar[i]} × ${d.placar[1 - i]} contra ${achar(d.ids[1 - i]).titulo}`);
+  }
+
   function mostrarFinal(item, ultimoFora) {
-    const e = rol().eliminacao;
+    const e = disputa();
+    const d = rol().duelo;
     if (!e.historicoId) { e.historicoId = registrar(item); salvar(); }
-    mostrarResultado(item, e.historicoId, 'final', ultimoFora ? `${ultimoFora.titulo} saiu por último. O vencedor é` : 'O vencedor da disputa é');
+    mostrarResultado(item, e.historicoId, 'final', d ? `Venceu por 2 a ${Math.min(...d.placar)}`
+      : ultimoFora ? `${ultimoFora.titulo} saiu por último. O vencedor é` : 'O vencedor da disputa é');
   }
 
   /* ================= Itens ================= */
@@ -541,6 +605,7 @@
     ses().vetos = ses().vetos.filter((x) => x !== id);
     const e = rol().eliminacao;
     if (e) e.ids = e.ids.filter((x) => x !== id);
+    if (rol().duelo && rol().duelo.ids.includes(id)) rol().duelo = null;
     mudou();
     abrirNota(item, () => toast(`${item.titulo} marcado como ${info().feito}`, () => {
       const atual = estado.roletas[aba].itens.find((x) => x.id === id);
@@ -757,7 +822,65 @@
     abrir('dlg-historico');
   }
 
+  /* ----- Estatísticas ----- */
+  function abrirEstatisticas() {
+    const i = info();
+    const e = core.estatisticas(rol());
+    const num = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    $('estat-cabeca').textContent = `Números: ${i.nome}`;
+    if (!e.feitos) {
+      $('estat').innerHTML = `<div class="lista-vazia"><strong>Ainda sem números</strong><p>Marque algo como ${i.feito} e dê uma nota. As médias, os favoritos e o ritmo de cada mês aparecem aqui.</p></div>`;
+      return abrir('dlg-estat');
+    }
+    const quadro = (valor, nome, nota) => `<div class="quadro"><b>${valor}</b><span>${nome}</span>${nota ? `<small>${nota}</small>` : ''}</div>`;
+    const tempo = i.tipo === 'jogos' ? num(e.tempo) + ' h' : core.formatarDuracao(e.tempo, i.tipo);
+    const maior = Math.max(...e.meses.map((m) => m.n), 1);
+    const mes = (d, m) => d.toLocaleDateString('pt-BR', { month: m }).replace('.', '');
+    const maisTag = Math.max(...e.generos.map((g) => g.n), 1);
+    $('estat').innerHTML = `
+      <div class="quadros">
+        ${quadro(e.feitos, i.feitos.toLowerCase(), `${e.fila} na fila`)}
+        ${quadro(e.media ? num(e.media) : '–', 'nota média', e.media ? 'de 5' : 'dê notas para ver')}
+        ${quadro(e.tempo ? tempo : '–', i.tipo === 'jogos' ? 'jogando' : 'de filme', e.semTempo ? `${e.semTempo} sem duração` : '')}
+      </div>
+      <section class="bloco"><h3>${i.feitos} por mês</h3>
+        <ul class="colunas">${e.meses.map((m) => `<li title="${mes(m.inicio, 'long')} de ${m.inicio.getFullYear()}: ${m.n}"><span class="valor">${m.n}</span><i style="height:${(m.n / maior) * 100}px"></i><span class="mes">${mes(m.inicio, 'short')}</span></li>`).join('')}</ul>
+      </section>
+      <section class="bloco"><h3>Gêneros mais vistos</h3>${e.generos.length
+    ? `<ul class="barras">${e.generos.map((g) => `<li><span>${esc(g.nome)}</span><span class="dado">${g.n}${g.media ? ` · nota ${num(g.media)}` : ''}</span><i style="width:${(g.n / maisTag) * 100}%"></i></li>`).join('')}</ul>`
+    : '<p>Informe os gêneros ao editar os itens para ver quais aparecem mais.</p>'}</section>
+      ${e.favoritos.length ? `<section class="bloco"><h3>Favoritos</h3><ul class="favoritos">${e.favoritos.map((f) => `<li><span>${esc(f.titulo)}</span><span class="nota" role="img" aria-label="Nota ${f.nota} de 5">${estrelas(f.nota)}</span></li>`).join('')}</ul></section>` : ''}
+      ${e.insistente ? `<p>A roleta insiste em <strong>${esc(e.insistente.titulo)}</strong>: saiu ${e.insistente.n} vezes em ${e.sorteios} sorteios.</p>` : ''}`;
+    if (i.tipo === 'jogos') $('estat').querySelectorAll('h3')[1].textContent = 'Gêneros mais jogados';
+    abrir('dlg-estat');
+  }
+
+  /* ----- Instalar como aplicativo ----- */
+  let convite = null; // evento do navegador que permite abrir o pedido de instalação
+  window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); convite = ev; desenharInstalar(); });
+  window.addEventListener('appinstalled', () => { convite = null; desenharInstalar(); });
+  function desenharInstalar() {
+    const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('btn-instalar').hidden = !convite;
+    $('texto-instalar').textContent = instalado ? 'Já está instalado e funciona sem internet.'
+      : !location.protocol.startsWith('http') ? 'Disponível quando o app é aberto por um endereço na internet, não pelo arquivo.'
+        : convite ? 'Fica com ícone próprio e funciona sem internet.'
+          : apple ? 'No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.'
+            : 'Procure Instalar ou Adicionar à tela inicial no menu do navegador.';
+  }
+  async function instalar() {
+    if (!convite) return;
+    const c = convite;
+    convite = null; // cada convite só pode ser usado uma vez
+    c.prompt();
+    await c.userChoice;
+    desenharInstalar();
+  }
+
   function abrirAjustes() {
+    desenharInstalar();
+    $('versao-app').textContent = `Vem Girar! ${GA.VERSAO_APP}`;
     const r = rol();
     $('ajustes-roleta').textContent = `Roleta ${info().nome}`;
     document.querySelector(`[name="duracaoGiro"][value="${r.config.duracao}"]`).checked = true;
@@ -862,8 +985,17 @@
     embaralhar: () => reordenar(core.embaralhar(rol().itens), 'Lista embaralhada'),
     ordenar: () => reordenar(rol().itens.slice().sort((a, b) => alfabetica(a.titulo, b.titulo)), 'Lista em ordem alfabética'),
     eliminacao: abrirEliminacao,
-    'eliminacao-restaurar': () => { rol().eliminacao.fora = []; rol().eliminacao.historicoId = null; mudou(); },
-    'eliminacao-encerrar': () => { const r = rol(); const e = r.eliminacao; r.eliminacao = null; mudou(); toast('Eliminação encerrada, todos voltaram', () => { r.eliminacao = e; }); },
+    duelo: abrirDuelo,
+    'sortear-dupla': sortearDupla,
+    'disputa-restaurar': () => { recomecarDisputa(); mudou(); },
+    'disputa-encerrar': () => {
+      const r = rol();
+      const antes = { eliminacao: r.eliminacao, duelo: r.duelo };
+      encerrarDisputa();
+      mudou();
+      toast('Disputa encerrada, todos voltaram', () => Object.assign(r, antes));
+    },
+    instalar,
     'limpar-filtros': () => { ses().filtros = core.filtrosVazios(); mudou(); },
     'limpar-vetos': () => { ses().vetos = []; mudou(); },
     'limpar-tudo': () => { ses().filtros = core.filtrosVazios(); ses().vetos = []; mudou(); },
@@ -880,12 +1012,12 @@
       mudou();
       toast('Histórico apagado', () => { r.historico = r.historico.concat(antes); });
     },
-    'exportar-json': () => baixar(`gira-ai-backup-${diaLocal(new Date().toISOString())}.json`, JSON.stringify(core.criarBackup(estado), null, 2), 'application/json'),
-    'exportar-texto': () => baixar(`gira-ai-${estado.aba}.txt`, '\uFEFF' + listaEmTexto(), 'text/plain;charset=utf-8'),
+    'exportar-json': () => baixar(`vem-girar-backup-${diaLocal(new Date().toISOString())}.json`, JSON.stringify(core.criarBackup(estado), null, 2), 'application/json'),
+    'exportar-texto': () => baixar(`vem-girar-${estado.aba}.txt`, '\uFEFF' + listaEmTexto(), 'text/plain;charset=utf-8'),
     'copiar-texto': copiarTexto,
     importar: () => $('arquivo').click()
   };
-  const JANELAS = { historico: abrirHistorico, backup: abrirBackup, ajustes: abrirAjustes };
+  const JANELAS = { historico: abrirHistorico, estatisticas: abrirEstatisticas, backup: abrirBackup, ajustes: abrirAjustes };
 
   document.addEventListener('click', (ev) => {
     const alvo = ev.target;
@@ -971,8 +1103,18 @@
   });
 
   /* ================= Início ================= */
-  // Fontes do Google só quando há internet; sem ela, usa as do sistema.
-  if (navigator.onLine) {
+  // Pelo endereço (http/https): permite instalar e guarda o app para abrir sem internet.
+  // Pelo arquivo isso não existe, e o manifesto só geraria erro no console.
+  if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
+    const m = document.createElement('link');
+    m.rel = 'manifest';
+    m.href = 'manifest.json';
+    document.head.append(m);
+    navigator.serviceWorker.register('sw.js').catch(() => { /* sem ele o app só não abre offline */ });
+  }
+
+  // Fontes do Google com internet ou já guardadas pelo sw.js; sem elas, usa as do sistema.
+  if (navigator.onLine || (navigator.serviceWorker && navigator.serviceWorker.controller)) {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
     l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap';
