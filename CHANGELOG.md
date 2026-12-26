@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 2.2.2 — 26/12/2026
+
+- **O nome sorteado continua na roleta.** Ele só sai quando você marca como assistido ou jogado, desativa, exclui, veta ou filtra. Descansar os últimos sorteados virou opcional e vem desligado, também para quem já usava o app.
+- **Já saíram:** botão com contador que mostra cada giro, quando foi e o que vocês decidiram. Dá para marcar *Já assisti* dali mesmo.
+- **Resultado mais claro:** *Vamos assistir* e *Girar de novo* mantêm o nome na roda; *Já assisti* tira e pede a nota.
+- **Tela inicial mais limpa:** a roleta fica no centro, os climas ocupam uma fileira só e os botões viraram uma barra compacta.
+- **Mais filtros** e **Gêneros** abrem por cima da roleta. Os filtros ligados aparecem como etiquetas que você tira com um toque.
+- **Lista recolhível** também no computador. O aparelho lembra se você deixou aberta ou fechada.
+- **Me surpreenda** não tira mais ninguém da roda: quem nunca saiu ganha uma fatia maior.
+
 ## 2.2.1 — 26/12/2026
 
 - **Lista inicial classificada:** os 39 filmes da Juntos já vêm com gênero, plataforma e duração, então a roda nasce colorida.

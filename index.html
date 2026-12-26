@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-versao="2.2.1">
+<html lang="pt-BR" data-versao="2.2.2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,6 +37,7 @@
     <symbol id="i-embaralhar" viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21m0 0-3-3m3 3-3 3M3 17h3.5c1.6 0 2.8-1 3.8-2.4M13.7 9.4C14.7 8 15.9 7 17.5 7H21m0 0-3-3m3 3-3 3"/></symbol>
     <symbol id="i-az" viewBox="0 0 24 24"><path d="m3.5 11 3-7 3 7M4.5 9h4M4 14h5l-5 6h5M16.5 4v16m0 0 3.5-3.5M16.5 20 13 16.5"/></symbol>
     <symbol id="i-eliminar" viewBox="0 0 24 24"><path d="M7 4h10v4.5a5 5 0 0 1-10 0zM7 5.5H4c0 3 1 4.5 3.3 4.8M17 5.5h3c0 3-1 4.5-3.3 4.8M12 13.5V17m-4 3.5h8M9.5 17h5v3.5h-5z"/></symbol>
+    <symbol id="i-genero" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 12V3.500M12 12l7.400 4.300M12 12l-7.400 4.300"/></symbol>
     <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
     <symbol id="i-editar" viewBox="0 0 24 24"><path d="m4 20 .8-4L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8 19.2zM14 7l3 3"/></symbol>
     <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
@@ -84,7 +85,6 @@
     <button class="icone btn-versoes" type="button" data-abre="versoes" aria-label="Versões do aplicativo" title="Versões do aplicativo"><svg class="i"><use href="#i-tempo"/></svg><span id="selo-versao" aria-hidden="true"></span></button>
     <button class="icone" id="btn-tema" type="button" data-acao="tema"></button>
     <button class="icone" id="btn-som" type="button"></button>
-    <button class="icone" type="button" data-abre="historico" aria-label="Histórico de sorteios" title="Histórico"><svg class="i"><use href="#i-historico"/></svg></button>
     <button class="icone" type="button" data-abre="estatisticas" aria-label="Estatísticas" title="Estatísticas"><svg class="i"><use href="#i-estat"/></svg></button>
     <button class="icone" type="button" data-abre="backup" aria-label="Backup e exportação" title="Backup"><svg class="i"><use href="#i-backup"/></svg></button>
     <button class="icone" type="button" data-abre="ajustes" aria-label="Configurações" title="Configurações"><svg class="i"><use href="#i-ajustes"/></svg></button>
@@ -105,10 +105,16 @@
     <section class="aovivo" id="aovivo" aria-label="Sessão ao vivo" hidden></section>
     <div class="filtros" id="filtros">
       <div class="filtros-linha">
-        <div class="chips" id="chips-plataforma" role="group" aria-label="Filtrar por plataforma"></div>
-        <button class="chip chip-mais" id="btn-filtros" type="button" aria-expanded="false" aria-controls="filtros-extra"><svg class="i"><use href="#i-filtro"/></svg><span>Mais filtros</span></button>
+        <button class="chip" id="btn-filtros" type="button" aria-expanded="false" aria-controls="filtros-extra"><svg class="i"><use href="#i-filtro"/></svg>Mais filtros</button>
+        <button class="chip" id="btn-generos" type="button" aria-expanded="false" aria-controls="generos-extra"><svg class="i"><use href="#i-genero"/></svg>Gêneros</button>
+        <div class="chips" id="chips-ativos" role="group" aria-label="Filtros ligados"></div>
       </div>
-      <div class="filtros-extra" id="filtros-extra" hidden>
+      <div class="suspenso" id="generos-extra" role="group" aria-label="Gêneros na roleta" hidden><div class="legenda" id="legenda"></div></div>
+      <div class="suspenso filtros-extra" id="filtros-extra" hidden>
+        <div class="inteira" id="bloco-plataformas">
+          <h2 id="rotulo-plataformas">Plataforma</h2>
+          <div class="chips" id="chips-plataforma" role="group" aria-labelledby="rotulo-plataformas"></div>
+        </div>
         <div>
           <h2>Gênero</h2>
           <div class="chips" id="chips-tag" role="group" aria-label="Filtrar por gênero"></div>
@@ -137,19 +143,20 @@
     </div>
 
     <p class="visor" id="visor" aria-hidden="true"></p>
-    <div class="lado">
-    <div class="participando" id="participando"></div>
-    <div class="legenda" id="legenda" role="group" aria-label="Gêneros na roleta"></div>
-
-    <div class="palco-acoes">
-      <button class="btn" type="button" data-acao="eliminacao" id="btn-eliminacao"><svg class="i"><use href="#i-eliminar"/></svg>Modo eliminação</button>
-      <button class="btn" type="button" data-acao="duelo" id="btn-duelo"><svg class="i"><use href="#i-duelo"/></svg>Melhor de 3</button>
-      <button class="btn" type="button" data-acao="embaralhar"><svg class="i"><use href="#i-embaralhar"/></svg>Embaralhar</button>
-      <button class="btn" type="button" data-acao="ordenar"><svg class="i"><use href="#i-az"/></svg>Ordenar A–Z</button>
-      <button class="btn" type="button" data-acao="viva" id="btn-viva" title="Som e animação conforme o gênero sorteado"><svg class="i"><use href="#i-viva"/></svg>Roleta Viva</button>
-      <button class="btn" type="button" data-acao="ampliar"><svg class="i"><use href="#i-ampliar"/></svg>Ampliar</button>
+    <div class="status" id="status">
+      <span class="contador" id="contador"></span>
+      <button class="btn mini" type="button" data-abre="historico" id="btn-sairam"><svg class="i"><use href="#i-historico"/></svg><span></span></button>
+      <button class="btn mini" type="button" id="btn-lista" aria-controls="painel"><svg class="i"><use href="#i-lista"/></svg>Lista</button>
+      <button class="estado-sinc" id="estado-sinc" type="button" data-abre="sinc" hidden></button>
     </div>
-    <p class="atalhos"><kbd>Espaço</kbd> gira <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> troca de roleta <kbd>F</kbd> amplia</p>
+    <div class="participando" id="participando"></div>
+    <div class="palco-acoes" id="palco-acoes" role="toolbar" aria-label="Ações da roleta">
+      <button type="button" data-acao="eliminacao" id="btn-eliminacao" aria-label="Modo eliminação" title="Modo eliminação"><svg class="i"><use href="#i-eliminar"/></svg><span>Eliminação</span></button>
+      <button type="button" data-acao="duelo" id="btn-duelo" aria-label="Melhor de 3" title="Melhor de 3"><svg class="i"><use href="#i-duelo"/></svg><span>Melhor de 3</span></button>
+      <button type="button" data-acao="embaralhar" aria-label="Embaralhar" title="Embaralhar"><svg class="i"><use href="#i-embaralhar"/></svg><span>Embaralhar</span></button>
+      <button type="button" data-acao="ordenar" aria-label="Ordenar de A a Z" title="Ordenar de A a Z"><svg class="i"><use href="#i-az"/></svg><span>A–Z</span></button>
+      <button type="button" data-acao="viva" id="btn-viva" aria-label="Roleta Viva: som e animação conforme o gênero" title="Roleta Viva: som e animação conforme o gênero"><svg class="i"><use href="#i-viva"/></svg><span>Viva</span></button>
+      <button type="button" data-acao="ampliar" aria-label="Ampliar" title="Ampliar"><svg class="i"><use href="#i-ampliar"/></svg><span>Ampliar</span></button>
     </div>
     <button class="btn sair-foco" id="btn-sair-foco" type="button" data-acao="reduzir" hidden><svg class="i"><use href="#i-fechar"/></svg>Voltar</button>
   </section>
@@ -157,9 +164,8 @@
   <section class="painel" id="painel" aria-labelledby="painel-titulo">
     <div class="painel-topo">
       <h2 id="painel-titulo">Lista</h2>
-      <button class="estado-sinc" id="estado-sinc" type="button" data-abre="sinc" hidden></button>
       <button class="btn mini" type="button" data-acao="editar-roleta"><svg class="i"><use href="#i-ajustes"/></svg>Roleta</button>
-      <button class="btn mini so-celular" id="btn-recolher" type="button" aria-expanded="true" aria-controls="painel-corpo">Recolher</button>
+      <button class="icone" id="btn-fechar-lista" type="button" aria-label="Fechar a lista" title="Fechar a lista"><svg class="i"><use href="#i-fechar"/></svg></button>
     </div>
     <div id="painel-corpo" class="painel-corpo">
       <form class="rapido" id="form-rapido" autocomplete="off">
@@ -293,8 +299,8 @@
 <!-- Histórico -->
 <dialog class="janela" id="dlg-historico" aria-labelledby="historico-cabeca" data-leve>
   <header><h2 id="historico-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
-  <div class="janela-corpo"><ul class="historico" id="historico"></ul></div>
-  <footer><button class="btn" type="button" data-acao="limpar-historico" id="btn-limpar-historico">Limpar histórico</button></footer>
+  <div class="janela-corpo"><p id="historico-texto"></p><ul class="historico" id="historico"></ul></div>
+  <footer><button class="btn" type="button" data-acao="limpar-historico" id="btn-limpar-historico">Limpar os giros</button></footer>
 </dialog>
 
 <!-- Backup -->
@@ -324,7 +330,7 @@
           <label><input type="radio" name="duracaoGiro" value="lento"><span>Lento</span></label>
         </div>
       </fieldset>
-      <label class="campo em-linha"><span>Não repetir os últimos sorteados<small>0 desliga</small></span><input type="number" id="cfg-repetir" min="0" max="50" inputmode="numeric"></label>
+      <label class="campo em-linha"><span>Descansar os últimos sorteados (opcional)<small>Quantos ficam fora da roda por um tempo. 0 deixa todos sempre nela.</small></span><input type="number" id="cfg-repetir" min="0" max="50" inputmode="numeric"></label>
       <label class="interruptor"><span>Fatias maiores para prioridades</span><input type="checkbox" id="cfg-pesos"></label>
       <label class="interruptor"><span>Chance inteligente<small>Quem espera há meses e os gêneros que agradam ganham fatia maior; o que é sempre vetado encolhe. Desligada, o sorteio é puro.</small></span><input type="checkbox" id="cfg-inteligente"></label>
     </section>
@@ -363,6 +369,7 @@
       <p id="ajuda-tenho">Toque na estrela das que vocês têm: as ideias dão prioridade a elas.</p>
       <form class="rapido" id="form-plataforma" autocomplete="off"><input type="text" id="cfg-nova-plataforma" maxlength="60" placeholder="Nova plataforma" aria-label="Nova plataforma"><button class="btn" type="submit">Adicionar</button></form>
     </section>
+    <p class="atalhos"><kbd>Espaço</kbd> gira <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> troca de roleta <kbd>F</kbd> amplia <kbd>Ctrl K</kbd> busca</p>
     <p class="versao" id="versao-app"></p>
   </div>
 </dialog>

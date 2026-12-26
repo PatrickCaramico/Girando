@@ -13,7 +13,7 @@ HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave 
 
 ![A mesma roleta no tema pastel](docs/pastel.png)
 
-<img src="docs/celular.png" alt="Tema pastel no celular" width="280"> <img src="docs/ideias.png" alt="Ideias pra vocês, com o motivo de cada sugestão" width="280"> <img src="docs/climas.png" alt="Três perguntas para decidir" width="280">
+<img src="docs/celular-neon.png" alt="Tema neon no celular" width="280"> <img src="docs/celular.png" alt="Tema pastel no celular" width="280"> <img src="docs/ideias.png" alt="Ideias pra vocês, com o motivo de cada sugestão" width="280"> <img src="docs/climas.png" alt="Três perguntas para decidir" width="280">
 
 ## Usar no computador
 
@@ -91,6 +91,19 @@ O mesmo catálogo preenche os itens que você adiciona. Só um título reconheci
 Com títulos parecidos o app pergunta. O que ele não conhece entra normalmente, sem gênero, e aparece em *Cuidar da lista*.
 **A plataforma é uma sugestão de 26/12/2026:** os catálogos mudam, então confira antes.
 
+## Quem sai e quem fica na roleta
+
+O nome sorteado **continua na roda** e pode sair de novo. Ele só sai quando você:
+
+- marca como assistido ou jogado (*Já assisti*, no resultado, na lista ou em *Já saíram*);
+- desativa ou exclui o item;
+- veta na sessão, usa um filtro, está numa disputa ou a saga espera a parte anterior.
+
+**Já saíram**, embaixo da roleta, é o histórico de giros: título, quando saiu e o que vocês decidiram. É diferente de *Assistidos*, que fica na lista.
+Limpar os giros não apaga itens, notas nem assistidos.
+
+Quem preferir pode ligar *Descansar os últimos sorteados (opcional)* em *Configurações*.
+
 ## Decidir rápido
 
 - **Climas:** *Noite com a Lara*, *Sexta do Terror*, *Sessão rápida*… aplicam os filtros e já giram. Em *Editar* dá para mudar, excluir ou salvar o filtro atual como um clima novo, para uma roleta ou para todas.
@@ -149,7 +162,7 @@ Como se comporta:
 O **gênero principal** do item define a cor da fatia: romance é rosa, terror é preto, comédia é amarela.
 Ao editar um item, *Cor da letra* deixa escolher preta ou branca para aquele gênero. No automático, o app usa a mais legível.
 Um gênero que o app não conhece ganha uma cor calculada pelo nome, sempre a mesma em qualquer aparelho.
-A legenda mostra os gêneros na roleta. Tocar em um deles filtra e deixa todas as fatias da mesma cor. Quem está sem gênero usa as cores da roleta.
+O botão *Gêneros* abre a legenda, com quantos títulos há de cada um. Tocar em um deles filtra e deixa todas as fatias da mesma cor. Quem está sem gênero usa as cores da roleta.
 
 ## Temas e tamanhos
 
@@ -214,8 +227,8 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 ## O que está pronto
 
 - Roleta em Canvas com sorteio justo (`crypto`), ponteiro que quica, som, confete e resultado lido da posição final do disco.
-- Aceitar, girar de novo, vetar, marcar como assistido/jogado e remover, com desfazer nas ações destrutivas.
-- Modo eliminação (com todos ou com 8, 5 ou 3 finalistas) e "não repetir os últimos N".
+- Combinar, girar de novo, vetar, marcar como assistido/jogado e remover, com desfazer nas ações destrutivas.
+- Modo eliminação (com todos ou com 8, 5 ou 3 finalistas).
 - Melhor de 3 entre dois finalistas, com placar.
 - Mandar o resultado no WhatsApp: abre a conversa com o texto pronto, e você escolhe para quem enviar.
 - Estatísticas de cada roleta: nota média, tempo, ritmo por mês, gêneros e favoritos.
@@ -227,9 +240,12 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 
 ## Decisões tomadas
 
-- **Aceitar não tira o filme da fila**: ele só sai quando você marca como assistido.
-- **Veto e filtros valem para agora.** Aceitar ou marcar como assistido libera os vetos; fechar a aba limpa os dois.
-- **Não repetir** começa em 3 e sempre deixa pelo menos 2 opções na roda. O modo eliminação ignora essa regra.
+- **Combinar (*Vamos assistir*) não tira o filme da fila**: ele só sai quando você marca como assistido.
+- **A lista abre ou fecha por aparelho.** Essa preferência não vai para o backup nem para a nuvem. Ela começa aberta, para quem chega saber onde adicionar.
+- **Veto e filtros valem para agora.** Combinar ou marcar como assistido libera os vetos; fechar a aba limpa os dois.
+- **Descansar os últimos sorteados** vem desligado. Na 2.2.2 ele foi zerado uma vez em todas as roletas, e em backups mais antigos ao restaurar. Se você religar, a escolha fica.
+  Ligado, sempre deixa pelo menos 2 opções na roda, e o modo eliminação ignora essa regra.
+- **Me surpreenda** dobra a chance de quem nunca saiu, sem tirar ninguém.
 - **Na eliminação, quem é sorteado sai** e o último que sobra vence. Só o vencedor vai para o histórico.
 - **No melhor de 3** as chances são sempre 50/50, mesmo que um dos filmes tenha prioridade maior.
 - **Fechar o resultado sem escolher** registra "Sem decisão".
@@ -237,7 +253,7 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
   *Completar informações* para preencher o que falta.
 - **Excluir pela lista** não pergunta, mas dá para desfazer. Remover pelo cartão do resultado pergunta antes.
 - **`Título (2021)`**: quatro números entre parênteses são ano e ficam no título.
-- **Configurações**: giro, não repetir e fatias são de cada roleta; som e confete valem para todas.
+- **Configurações**: giro, descanso e fatias são de cada roleta; som e confete valem para todas.
 - **O tipo da roleta não muda depois de criada**, porque trocaria o sentido das durações (minutos ou horas).
 - **Séries usam as plataformas e os gêneros dos filmes.** Quem abre a versão 2.1.0 vê essas roletas como de filmes; ao voltar, são de séries.
 - **Duplicar** devolve todos os itens para a fila, sem notas nem histórico.

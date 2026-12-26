@@ -1,6 +1,6 @@
 /* Vem Girar! — guarda o app para abrir sem internet.
    Com internet busca sempre a versão nova; o que está guardado só entra se a rede falhar ou demorar. */
-const VERSAO = '2.2.1';
+const VERSAO = '2.2.2';
 const APP = 'vemgirar-app-' + VERSAO;
 const FONTES = 'vemgirar-fontes';
 const ANTIGAS = 'vemgirar-versoes'; // versões arquivadas que a pessoa visitou; não some ao atualizar

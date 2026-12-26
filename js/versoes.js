@@ -3,6 +3,15 @@
    as de formato antigo abrem com uma cópia separada. O trecho entre colchetes precisa ser JSON válido. */
 globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
   {
+    "versao": "2.2.2", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "O nome sorteado continua na roleta até você marcar como assistido ou jogado",
+      "Botão Já saíram: quem saiu, quando e o que vocês decidiram",
+      "Tela inicial mais limpa, com a roleta no centro e a lista que abre e fecha",
+      "Filtros e gêneros abrem por cima da roleta quando você precisar"
+    ]
+  },
+  {
     "versao": "2.2.1", "data": "2026-12-26", "formato": 2,
     "mudancas": [
       "Os 39 filmes da Juntos já vêm com gênero, plataforma e duração",

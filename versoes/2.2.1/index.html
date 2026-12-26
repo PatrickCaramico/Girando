@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-versao="2.2.1">
+<head>
+<meta charset="utf-8">
+<script src="../../js/versoes.js"></script>
+<script src="../../js/viagem.js" data-versao="2.2.1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vem Girar! — Roleta de Filmes e Jogos</title>
+<meta name="description" content="Gire a roleta e resolva em segundos o que assistir ou jogar hoje.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070812">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%237B2FD6'/%3E%3Cpath d='M16 16V1a15 15 0 0 1 13 22.5z' fill='%233EE6F0'/%3E%3Cpath d='M16 16 29 23.5A15 15 0 0 1 3 23.5z' fill='%23FF9BD2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23070812'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="stylesheet" href="css/style.css">
+<script>
+/* Aplica o tema salvo antes do primeiro desenho, para a tela não piscar na cor errada. */
+(function () {
+  var c = {};
+  try { c = JSON.parse(localStorage.getItem('giraai:v2')).config || {}; } catch (e) { /* primeira visita */ }
+  var claro = c.tema === 'pastel' || (c.tema === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.tema = claro ? 'pastel' : 'neon';
+  document.documentElement.dataset.densidade = c.densidade || 'confortavel';
+  document.querySelector('meta[name="theme-color"]').content = claro ? '#ffffff' : '#070812';
+})();
+</script>
+</head>
+<body data-aba="juntos">
+
+<!-- Ícones (SVG inline, reutilizados com <use>) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-historico" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 3.8v4.6h4.6M12 7.5V12l3.2 2"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5m0-5-5 5"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-colar" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h7M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+    <symbol id="i-embaralhar" viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21m0 0-3-3m3 3-3 3M3 17h3.5c1.6 0 2.8-1 3.8-2.4M13.7 9.4C14.7 8 15.9 7 17.5 7H21m0 0-3-3m3 3-3 3"/></symbol>
+    <symbol id="i-az" viewBox="0 0 24 24"><path d="m3.5 11 3-7 3 7M4.5 9h4M4 14h5l-5 6h5M16.5 4v16m0 0 3.5-3.5M16.5 20 13 16.5"/></symbol>
+    <symbol id="i-eliminar" viewBox="0 0 24 24"><path d="M7 4h10v4.5a5 5 0 0 1-10 0zM7 5.5H4c0 3 1 4.5 3.3 4.8M17 5.5h3c0 3-1 4.5-3.3 4.8M12 13.5V17m-4 3.5h8M9.5 17h5v3.5h-5z"/></symbol>
+    <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="i-editar" viewBox="0 0 24 24"><path d="m4 20 .8-4L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8 19.2zM14 7l3 3"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5v-2h5v2M6.5 6.5l.8 13h9.4l.8-13M10.2 10.5v5.5m3.6-5.5v5.5"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-2"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.8l-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-vetar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-estat" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5v-5M12 16.5v-11M17 16.5v-8"/></symbol>
+    <symbol id="i-duelo" viewBox="0 0 24 24"><path d="M12 3.5v17M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4"/></symbol>
+    <symbol id="i-enviar" viewBox="0 0 24 24"><path d="m4 11.5 16-7.5-5.5 16-3.5-6.5zM11 13.5 20 4"/></symbol>
+    <symbol id="i-filme" viewBox="0 0 24 24"><path d="M3 10h18v9.5H3zM3 10l-.6-3.2L19.8 4l.6 3zM7 6l2 3.3M12.5 5.1l2 3.3"/></symbol>
+    <symbol id="i-jogo" viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 4.8 6.3l-.7 2.5a2.3 2.3 0 0 1-4 .8L15 15H9l-2.1 2.6a2.3 2.3 0 0 1-4-.8l-.7-2.5A5 5 0 0 1 7 8zM7.5 10v3M6 11.5h3M15.5 11h.01M17.5 13h.01"/></symbol>
+    <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+    <symbol id="i-garfo" viewBox="0 0 24 24"><path d="M7 3.5V20.5M4 3.5v4a3 3 0 0 0 6 0v-4M17 20.5v-7M17 13.5c-2 0-3-2-3-5s1.5-5 3-5z"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path d="M3.5 7.5h17v11h-17zM8 3.5l4 4 4-4M9 21h6"/></symbol>
+    <symbol id="i-tempo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-viva" viewBox="0 0 24 24"><path d="M12 3.5l1.8 5.7 5.7 1.8-5.7 1.8L12 18.5l-1.8-5.7L4.5 11l5.7-1.8zM19 16v4M17 18h4M5 4v3M3.5 5.5h3"/></symbol>
+    <symbol id="i-ampliar" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-ideia" viewBox="0 0 24 24"><path d="M9 17.5c0-2.5-3-3.8-3-7.5a6 6 0 0 1 12 0c0 3.7-3 5-3 7.5zM9.500 20.500h5"/></symbol>
+    <symbol id="i-imagem" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.500"/><path d="m5 17 4.500-4 3 2.500 3-3L20 16"/></symbol>
+    <symbol id="i-alca" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM19 14h1v2M14 19h2v1M19 19h1v1"/></symbol>
+    <symbol id="i-caixa" viewBox="0 0 24 24"><path d="M4 13.500 6.500 5h11l2.500 8.500V19H4zM4 13.500h5l1 2.500h4l1-2.500h5"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="m4 6 1.500 1.500L8 5M4 13l1.500 1.500L8 12M4 19.500 5.500 21 8 18.500M11.500 7H20M11.500 14H20M11.500 20H20"/></symbol>
+    <symbol id="i-nuvem" viewBox="0 0 24 24"><path d="M7 18.500a4.500 4.500 0 0 1-.6-9A6 6 0 0 1 18 10.500a4 4 0 0 1-.5 8z"/></symbol>
+    <symbol id="i-dado" viewBox="0 0 24 24"><rect x="4.500" y="4.500" width="15" height="15" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/></symbol>
+    <symbol id="i-girar" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 18 17M20.5 5v6.5H14"/></symbol>
+  </defs>
+</svg>
+
+<header class="topo">
+  <div class="marca" aria-label="Vem Girar!">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#7B2FD6"/><path d="M16 16V1a15 15 0 0 1 13 22.5z" fill="#3EE6F0"/><path d="M16 16 29 23.5A15 15 0 0 1 3 23.5z" fill="#FF9BD2"/><circle cx="16" cy="16" r="5" fill="#070812"/></svg>
+    <span aria-hidden="true">Vem Girar!</span>
+  </div>
+  <div class="abas-linha">
+    <nav class="abas" id="abas" aria-label="Escolher roleta"></nav>
+    <button class="nova-roleta" type="button" data-acao="nova-roleta" aria-label="Nova roleta" title="Nova roleta"><svg class="i"><use href="#i-mais"/></svg><span>Nova roleta</span></button>
+  </div>
+  <div class="topo-acoes">
+    <button class="icone btn-versoes" type="button" data-abre="versoes" aria-label="Versões do aplicativo" title="Versões do aplicativo"><svg class="i"><use href="#i-tempo"/></svg><span id="selo-versao" aria-hidden="true"></span></button>
+    <button class="icone" id="btn-tema" type="button" data-acao="tema"></button>
+    <button class="icone" id="btn-som" type="button"></button>
+    <button class="icone" type="button" data-abre="historico" aria-label="Histórico de sorteios" title="Histórico"><svg class="i"><use href="#i-historico"/></svg></button>
+    <button class="icone" type="button" data-abre="estatisticas" aria-label="Estatísticas" title="Estatísticas"><svg class="i"><use href="#i-estat"/></svg></button>
+    <button class="icone" type="button" data-abre="backup" aria-label="Backup e exportação" title="Backup"><svg class="i"><use href="#i-backup"/></svg></button>
+    <button class="icone" type="button" data-abre="ajustes" aria-label="Configurações" title="Configurações"><svg class="i"><use href="#i-ajustes"/></svg></button>
+  </div>
+</header>
+
+<div class="aviso-versao" id="aviso-versao" role="status" hidden>
+  <span id="texto-versao"></span>
+  <button class="btn mini cheio" type="button" data-acao="atualizar">Atualizar agora</button>
+  <button class="btn mini" type="button" data-acao="adiar">Depois</button>
+</div>
+
+<main class="corpo">
+  <section class="palco" aria-labelledby="pergunta">
+    <h1 id="pergunta"></h1>
+
+    <div class="climas" id="climas" role="group" aria-label="Decidir rápido"></div>
+    <section class="aovivo" id="aovivo" aria-label="Sessão ao vivo" hidden></section>
+    <div class="filtros" id="filtros">
+      <div class="filtros-linha">
+        <div class="chips" id="chips-plataforma" role="group" aria-label="Filtrar por plataforma"></div>
+        <button class="chip chip-mais" id="btn-filtros" type="button" aria-expanded="false" aria-controls="filtros-extra"><svg class="i"><use href="#i-filtro"/></svg><span>Mais filtros</span></button>
+      </div>
+      <div class="filtros-extra" id="filtros-extra" hidden>
+        <div>
+          <h2>Gênero</h2>
+          <div class="chips" id="chips-tag" role="group" aria-label="Filtrar por gênero"></div>
+        </div>
+        <div class="filtros-campos">
+          <label class="campo"><span id="rotulo-duracao">Duração máxima</span><select id="filtro-duracao"></select></label>
+          <label class="marca-op"><input type="checkbox" id="filtro-sem-duracao"><span>Incluir itens sem duração informada</span></label>
+          <label class="marca-op" id="linha-dublado"><input type="checkbox" id="filtro-dublado"><span>Só dublado</span></label>
+          <label class="marca-op"><input type="checkbox" id="filtro-feitos"><span id="rotulo-feitos"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="faixa-eliminacao" id="faixa-eliminacao" hidden>
+      <p><strong id="nome-disputa"></strong> <span id="texto-eliminacao"></span></p>
+      <button class="btn mini" type="button" data-acao="disputa-restaurar" id="btn-restaurar"></button>
+      <button class="btn mini" type="button" data-acao="disputa-encerrar">Encerrar</button>
+    </div>
+
+    <div class="roda" id="roda">
+      <svg class="luzes" id="luzes" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <canvas id="disco" role="img" aria-label="Roleta"></canvas>
+      <button class="girar" id="btn-girar" type="button">Girar</button>
+      <svg class="ponteiro" id="ponteiro" viewBox="0 0 60 44" aria-hidden="true"><path d="M2 22 44 5a14 14 0 1 1 0 34z"/><circle cx="45" cy="22" r="5.5"/></svg>
+      <div class="roda-vazia" id="roda-vazia" hidden></div>
+    </div>
+
+    <p class="visor" id="visor" aria-hidden="true"></p>
+    <div class="lado">
+    <div class="participando" id="participando"></div>
+    <div class="legenda" id="legenda" role="group" aria-label="Gêneros na roleta"></div>
+
+    <div class="palco-acoes">
+      <button class="btn" type="button" data-acao="eliminacao" id="btn-eliminacao"><svg class="i"><use href="#i-eliminar"/></svg>Modo eliminação</button>
+      <button class="btn" type="button" data-acao="duelo" id="btn-duelo"><svg class="i"><use href="#i-duelo"/></svg>Melhor de 3</button>
+      <button class="btn" type="button" data-acao="embaralhar"><svg class="i"><use href="#i-embaralhar"/></svg>Embaralhar</button>
+      <button class="btn" type="button" data-acao="ordenar"><svg class="i"><use href="#i-az"/></svg>Ordenar A–Z</button>
+      <button class="btn" type="button" data-acao="viva" id="btn-viva" title="Som e animação conforme o gênero sorteado"><svg class="i"><use href="#i-viva"/></svg>Roleta Viva</button>
+      <button class="btn" type="button" data-acao="ampliar"><svg class="i"><use href="#i-ampliar"/></svg>Ampliar</button>
+    </div>
+    <p class="atalhos"><kbd>Espaço</kbd> gira <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> troca de roleta <kbd>F</kbd> amplia</p>
+    </div>
+    <button class="btn sair-foco" id="btn-sair-foco" type="button" data-acao="reduzir" hidden><svg class="i"><use href="#i-fechar"/></svg>Voltar</button>
+  </section>
+
+  <section class="painel" id="painel" aria-labelledby="painel-titulo">
+    <div class="painel-topo">
+      <h2 id="painel-titulo">Lista</h2>
+      <button class="estado-sinc" id="estado-sinc" type="button" data-abre="sinc" hidden></button>
+      <button class="btn mini" type="button" data-acao="editar-roleta"><svg class="i"><use href="#i-ajustes"/></svg>Roleta</button>
+      <button class="btn mini so-celular" id="btn-recolher" type="button" aria-expanded="true" aria-controls="painel-corpo">Recolher</button>
+    </div>
+    <div id="painel-corpo" class="painel-corpo">
+      <form class="rapido" id="form-rapido" autocomplete="off">
+        <input id="campo-rapido" type="text" maxlength="260" placeholder="Título (Plataforma)" aria-label="Adicionar título rápido">
+        <button class="btn cheio" type="submit">Adicionar</button>
+      </form>
+      <div class="achados" id="achados-rapido" hidden></div>
+      <div class="painel-botoes">
+        <button class="btn mini" type="button" data-acao="novo"><svg class="i"><use href="#i-mais"/></svg>Com detalhes</button>
+        <button class="btn mini" type="button" data-acao="massa"><svg class="i"><use href="#i-colar"/></svg>Colar vários</button>
+        <button class="btn mini" type="button" data-abre="ferramentas"><svg class="i"><use href="#i-lista"/></svg><span>Cuidar da lista</span><small class="conta" id="conta-lista" hidden></small></button>
+        <button class="btn mini" type="button" data-abre="busca-geral" title="Buscar em todas as roletas (Ctrl+K)"><svg class="i"><use href="#i-busca"/></svg>Buscar em todas</button>
+      </div>
+      <div class="segmentos" id="segmentos" role="group" aria-label="Filtrar lista por status"></div>
+      <div class="lista-filtros">
+        <label class="busca"><svg class="i"><use href="#i-busca"/></svg><input type="search" id="busca" placeholder="Buscar na lista" aria-label="Buscar na lista"></label>
+        <select id="lista-plataforma" aria-label="Filtrar lista por plataforma"></select>
+      </div>
+      <div class="barra-organizar" id="barra-organizar" hidden></div>
+      <div class="aviso-exemplos" id="aviso-exemplos" hidden><span>Há itens de exemplo nesta lista.</span><button class="btn mini" type="button" data-acao="apagar-exemplos">Apagar exemplos</button></div>
+      <ul class="lista" id="lista"></ul>
+      <div class="lista-vazia" id="lista-vazia" hidden></div>
+    </div>
+  </section>
+</main>
+
+<div class="sr" id="anuncio" role="status" aria-live="polite"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<!-- Resultado -->
+<dialog class="resultado" id="dlg-resultado" aria-labelledby="res-titulo" aria-describedby="res-meta">
+  <canvas class="confete" id="confete" aria-hidden="true"></canvas>
+  <div class="bilhete">
+    <button class="icone fechar" type="button" data-fechar aria-label="Fechar sem decidir"><svg class="i"><use href="#i-fechar"/></svg></button>
+    <div class="bilhete-info">
+      <p class="bilhete-selo" id="res-selo" aria-hidden="true"></p>
+      <p class="bilhete-olho" id="res-olho"></p>
+      <h2 id="res-titulo" tabindex="-1" autofocus></h2>
+      <p class="bilhete-genero" id="res-genero"></p>
+      <p class="bilhete-meta" id="res-meta"></p>
+      <p class="bilhete-obs" id="res-obs"></p>
+      <p class="bilhete-chance" id="res-chance"></p>
+    </div>
+    <div class="bilhete-acoes" id="res-acoes"></div>
+  </div>
+</dialog>
+
+<!-- Adicionar / editar -->
+<dialog class="janela" id="dlg-item" aria-labelledby="item-cabeca">
+  <form id="form-item" autocomplete="off" novalidate>
+    <header><h2 id="item-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <label class="campo"><span>Título</span><input name="titulo" type="text" maxlength="200" required aria-describedby="item-erro"></label>
+      <p class="erro" id="item-erro" role="alert" hidden></p>
+      <div class="achados" id="achados-item" hidden></div>
+      <div class="dupla">
+        <label class="campo"><span id="item-rotulo-onde"></span><select name="plataforma"></select></label>
+        <label class="campo"><span id="item-rotulo-duracao"></span><input name="duracao" type="number" min="0" step="any" inputmode="decimal"></label>
+      </div>
+      <label class="campo" id="campo-nova-plataforma" hidden><span>Nome do novo local ou plataforma</span><input name="novaPlataforma" type="text" maxlength="60"></label>
+      <div class="dupla">
+        <label class="campo"><span><i class="ponto" id="item-cor"></i> <span id="item-rotulo-genero"></span></span><input name="genero" type="text" maxlength="40" list="lista-generos" aria-describedby="genero-ajuda"><small id="genero-ajuda">Define a cor da fatia</small></label>
+        <label class="campo"><span id="item-rotulo-outros"></span><input name="outros" type="text" maxlength="300"><small>Separados por vírgula</small></label>
+      </div>
+      <datalist id="lista-generos"></datalist>
+      <fieldset class="campo" id="item-letra" hidden><legend>Cor da letra <span id="item-amostra"></span></legend>
+        <div class="opcoes">
+          <label><input type="radio" name="letra" value="" checked><span>Automática</span></label>
+          <label><input type="radio" name="letra" value="preta"><span>Preta</span></label>
+          <label><input type="radio" name="letra" value="branca"><span>Branca</span></label>
+        </div>
+        <small>Vale para todos os itens deste gênero, nos dois temas</small>
+      </fieldset>
+      <fieldset class="campo"><legend>Tamanho da fatia</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="peso" value="1"><span>Normal</span></label>
+          <label><input type="radio" name="peso" value="2"><span>2× maior</span></label>
+          <label><input type="radio" name="peso" value="3"><span>3× maior</span></label>
+        </div>
+      </fieldset>
+      <label class="campo"><span>Observação</span><textarea name="obs" rows="2" maxlength="500"></textarea></label>
+      <details class="mais" id="item-mais"><summary>Ano, saga, áudio e andamento</summary>
+        <div class="tripla">
+          <label class="campo"><span>Ano</span><input name="ano" type="number" min="1880" max="2100" inputmode="numeric"></label>
+          <label class="campo"><span>Saga ou coleção</span><input name="saga" type="text" maxlength="60" list="lista-sagas"></label>
+          <label class="campo"><span>Parte</span><input name="ordem" type="number" min="0" max="99" step="any" inputmode="decimal"></label>
+        </div>
+        <datalist id="lista-sagas"></datalist>
+        <label class="campo" id="campo-audio"><span>Áudio</span><select name="audio"><option value="">Não sei</option><option value="dub">Dublado (ou em português)</option><option value="leg">Legendado</option></select></label>
+        <label class="marca-op" id="linha-comecou"><input type="checkbox" name="comecou"><span>Já começamos</span></label>
+        <div id="campos-andamento" class="tripla" hidden>
+          <div class="dupla" id="andamento-serie"><label class="campo"><span>Temporada</span><input name="temporada" type="number" min="0" max="99" inputmode="numeric"></label><label class="campo"><span>Episódio</span><input name="episodio" type="number" min="0" inputmode="numeric"></label></div>
+          <label class="campo" id="andamento-horas"><span>Horas jogadas</span><input name="horas" type="number" min="0" step="any" inputmode="decimal"></label>
+          <label class="campo"><span>Progresso (%)</span><input name="progresso" type="number" min="0" max="100" inputmode="numeric"></label>
+        </div>
+      </details>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="item-salvar"></button></footer>
+  </form>
+</dialog>
+
+<!-- Adição em massa -->
+<dialog class="janela" id="dlg-massa" aria-labelledby="massa-cabeca">
+  <form id="form-massa">
+    <header><h2 id="massa-cabeca">Colar vários títulos</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <label class="campo"><span>Um título por linha, com a plataforma entre parênteses se quiser. Também aceita links e planilhas CSV, como a do Letterboxd.</span><textarea id="massa-texto" rows="6" spellcheck="false"></textarea></label>
+      <div class="linha-botoes"><button class="btn mini" type="button" data-acao="massa-arquivo">Abrir CSV ou texto</button><button class="btn mini" type="button" data-acao="massa-colar">Colar da área de transferência</button></div>
+      <input type="file" id="massa-arquivo" accept=".csv,.txt,text/csv,text/plain" hidden>
+      <p id="massa-resumo" role="status"></p>
+      <label class="marca-op" id="massa-forcar-linha" hidden><input type="checkbox" id="massa-forcar"><span>Adicionar também os repetidos</span></label>
+      <ul class="previa conferir" id="massa-previa" aria-label="Prévia"></ul>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="massa-salvar"></button></footer>
+  </form>
+</dialog>
+
+<!-- Avaliação -->
+<dialog class="janela pequena" id="dlg-nota" aria-labelledby="nota-cabeca">
+  <form id="form-nota" autocomplete="off">
+    <header><h2 id="nota-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <fieldset class="campo"><legend id="nota-legenda">Sua nota</legend><div id="estrelas"></div></fieldset>
+      <label class="campo"><span>Comentário curto</span><input name="comentario" type="text" maxlength="300"></label>
+      <label class="campo"><span id="nota-rotulo-data"></span><input name="data" type="date"></label>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Agora não</button><button class="btn cheio" type="submit">Salvar nota</button></footer>
+  </form>
+</dialog>
+
+<!-- Histórico -->
+<dialog class="janela" id="dlg-historico" aria-labelledby="historico-cabeca" data-leve>
+  <header><h2 id="historico-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo"><ul class="historico" id="historico"></ul></div>
+  <footer><button class="btn" type="button" data-acao="limpar-historico" id="btn-limpar-historico">Limpar histórico</button></footer>
+</dialog>
+
+<!-- Backup -->
+<dialog class="janela pequena" id="dlg-backup" aria-labelledby="backup-cabeca" data-leve>
+  <header><h2 id="backup-cabeca">Backup</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo">
+    <section class="bloco"><h3>Tudo, em um arquivo</h3><p>Todas as roletas, históricos, notas e configurações. Use para trocar de aparelho.</p>
+      <div class="linha-botoes"><button class="btn cheio" type="button" data-acao="exportar-json">Baixar backup</button><button class="btn" type="button" data-acao="importar">Restaurar backup</button></div>
+      <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    </section>
+    <section class="bloco"><h3 id="texto-cabeca"></h3><p>Um título por linha, só o que ainda está na fila.</p>
+      <label class="marca-op"><input type="checkbox" id="texto-plataforma"><span>Incluir a plataforma entre parênteses</span></label>
+      <div class="linha-botoes"><button class="btn" type="button" data-acao="exportar-texto">Baixar texto</button><button class="btn" type="button" data-acao="copiar-texto" id="btn-copiar">Copiar</button></div>
+    </section>
+  </div>
+</dialog>
+
+<!-- Configurações -->
+<dialog class="janela pequena" id="dlg-ajustes" aria-labelledby="ajustes-cabeca" data-leve>
+  <header><h2 id="ajustes-cabeca">Configurações</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo">
+    <section class="bloco"><h3 id="ajustes-roleta"></h3>
+      <fieldset class="campo"><legend>Duração do giro</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="duracaoGiro" value="rapido"><span>Rápido</span></label>
+          <label><input type="radio" name="duracaoGiro" value="normal"><span>Normal</span></label>
+          <label><input type="radio" name="duracaoGiro" value="lento"><span>Lento</span></label>
+        </div>
+      </fieldset>
+      <label class="campo em-linha"><span>Não repetir os últimos sorteados<small>0 desliga</small></span><input type="number" id="cfg-repetir" min="0" max="50" inputmode="numeric"></label>
+      <label class="interruptor"><span>Fatias maiores para prioridades</span><input type="checkbox" id="cfg-pesos"></label>
+      <label class="interruptor"><span>Chance inteligente<small>Quem espera há meses e os gêneros que agradam ganham fatia maior; o que é sempre vetado encolhe. Desligada, o sorteio é puro.</small></span><input type="checkbox" id="cfg-inteligente"></label>
+    </section>
+    <section class="bloco"><h3>Aparência</h3>
+      <fieldset class="campo"><legend>Tema</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="tema" value="neon"><span>Neon</span></label>
+          <label><input type="radio" name="tema" value="pastel"><span>Pastel</span></label>
+          <label><input type="radio" name="tema" value="auto"><span>Automático</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="campo"><legend>Tamanho dos itens da lista</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="densidade" value="compacto"><span>Compacto</span></label>
+          <label><input type="radio" name="densidade" value="confortavel"><span>Confortável</span></label>
+          <label><input type="radio" name="densidade" value="grande"><span>Grande</span></label>
+        </div>
+      </fieldset>
+    </section>
+    <section class="bloco"><h3>Em todas as roletas</h3>
+      <label class="interruptor"><span>Colorir fatias por gênero</span><input type="checkbox" id="cfg-cores"></label>
+      <label class="interruptor"><span>Roleta Viva</span><input type="checkbox" id="cfg-viva"></label>
+      <label class="interruptor"><span>Som</span><input type="checkbox" id="cfg-som"></label>
+      <label class="campo em-linha"><span>Volume</span><input type="range" id="cfg-volume" min="0" max="100" step="5"></label>
+      <label class="interruptor"><span>Confete</span><input type="checkbox" id="cfg-confete"></label>
+    </section>
+    <section class="bloco"><h3>A dois</h3>
+      <label class="interruptor"><span>Modo de duas pessoas<small>Fichas de veto e uma nota para cada um</small></span><input type="checkbox" id="cfg-dois"></label>
+      <div class="dupla" id="cfg-dois-campos"><label class="campo"><span>Nomes</span><input type="text" id="cfg-nome-0" maxlength="20" aria-label="Primeira pessoa"></label><label class="campo"><input type="text" id="cfg-nome-1" maxlength="20" aria-label="Segunda pessoa"></label>
+      <label class="campo"><span>Vetos por noite, para cada um</span><input type="number" id="cfg-vetos" min="0" max="5" inputmode="numeric"></label></div>
+    </section>
+    <section class="bloco" id="bloco-sinc"></section>
+    <section class="bloco"><h3>Usar como aplicativo</h3><p id="texto-instalar"></p><div class="linha-botoes"><button class="btn cheio" type="button" data-acao="instalar" id="btn-instalar">Instalar</button></div></section>
+    <section class="bloco"><h3 id="plataformas-cabeca"></h3>
+      <div class="chips" id="cfg-plataformas"></div>
+      <p id="ajuda-tenho">Toque na estrela das que vocês têm: as ideias dão prioridade a elas.</p>
+      <form class="rapido" id="form-plataforma" autocomplete="off"><input type="text" id="cfg-nova-plataforma" maxlength="60" placeholder="Nova plataforma" aria-label="Nova plataforma"><button class="btn" type="submit">Adicionar</button></form>
+    </section>
+    <p class="versao" id="versao-app"></p>
+  </div>
+</dialog>
+
+<!-- Iniciar eliminação -->
+<dialog class="janela pequena" id="dlg-eliminacao" aria-labelledby="elim-cabeca" data-leve>
+  <header><h2 id="elim-cabeca">Modo eliminação</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo"><p>Cada sorteado sai da roleta. Quem sobrar por último é a escolha. Quantos entram na disputa?</p><div class="linha-botoes" id="elim-opcoes"></div></div>
+</dialog>
+
+<!-- Melhor de 3 -->
+<dialog class="janela pequena" id="dlg-duelo" aria-labelledby="duelo-cabeca">
+  <form id="form-duelo">
+    <header><h2 id="duelo-cabeca">Melhor de 3</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <p>Dois finalistas, chances iguais. Quem ganhar dois giros primeiro leva.</p>
+      <label class="campo"><span>Primeiro finalista</span><select id="duelo-a"></select></label>
+      <label class="campo"><span>Segundo finalista</span><select id="duelo-b" aria-describedby="duelo-erro"></select></label>
+      <p class="erro" id="duelo-erro" role="alert" hidden>Escolha dois finalistas diferentes.</p>
+    </div>
+    <footer><button class="btn" type="button" data-acao="sortear-dupla">Sortear dupla</button><button class="btn cheio" type="submit">Começar</button></footer>
+  </form>
+</dialog>
+
+<!-- Estatísticas -->
+<dialog class="janela" id="dlg-estat" aria-labelledby="estat-cabeca" data-leve>
+  <header><h2 id="estat-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo" id="estat" tabindex="-1"></div>
+</dialog>
+
+<!-- Criar / editar roleta -->
+<dialog class="janela pequena" id="dlg-roleta" aria-labelledby="roleta-cabeca">
+  <form id="form-roleta" autocomplete="off" novalidate>
+    <header><h2 id="roleta-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <section id="roleta-modelos"><h3>Comece de um modelo</h3><div class="chips" id="modelos"></div></section>
+      <label class="campo"><span>Nome</span><input name="nome" type="text" maxlength="40" required aria-describedby="roleta-erro"></label>
+      <div class="gerador" id="gerador"><select id="gerador-clima" aria-label="Clima do nome"></select><button class="btn mini" type="button" data-acao="gerar-nome"><svg class="i"><use href="#i-dado"/></svg>Sugerir nome</button></div>
+      <p class="erro" id="roleta-erro" role="alert" hidden>Dê um nome para a roleta.</p>
+      <label class="campo"><span>Subtítulo (opcional)</span><input name="sub" type="text" maxlength="40"></label>
+      <fieldset class="campo" id="roleta-tipos"><legend>Tipo</legend><div class="opcoes" id="roleta-tipo"></div></fieldset>
+      <fieldset class="campo"><legend>Cor de destaque</legend><div class="amostras" id="roleta-cor"></div></fieldset>
+      <fieldset class="campo"><legend>Ícone (opcional)</legend><div class="amostras" id="roleta-icone"></div></fieldset>
+      <label class="campo" id="roleta-itens"><span>Para começar, um por linha (opcional)</span><textarea name="itens" rows="4" spellcheck="false"></textarea></label>
+      <div class="linha-botoes" id="roleta-ordem"><button class="btn mini" type="button" data-acao="roleta-antes">Mover para a esquerda</button><button class="btn mini" type="button" data-acao="roleta-depois">Mover para a direita</button></div>
+      <div class="linha-botoes" id="roleta-mais"><button class="btn mini" type="button" data-acao="compartilhar-roleta">Mandar uma cópia</button><button class="btn mini" type="button" data-acao="usar-juntos" id="btn-usar-juntos" hidden>Usar com outra pessoa</button><button class="btn mini" type="button" data-acao="duplicar-roleta">Duplicar</button><button class="btn mini perigo" type="button" data-acao="excluir-roleta" id="btn-excluir-roleta">Excluir roleta</button></div>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="roleta-salvar"></button></footer>
+  </form>
+</dialog>
+
+<!-- Versões -->
+<dialog class="janela" id="dlg-versoes" aria-labelledby="versoes-cabeca" data-leve>
+  <header><h2 id="versoes-cabeca">Versões</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo">
+    <ol class="tempo" id="versoes"></ol>
+    <section class="bloco" id="bloco-copia" hidden><h3>Cópia de segurança automática</h3><p id="texto-copia"></p><div class="linha-botoes"><button class="btn" type="button" data-acao="restaurar-copia">Restaurar esta cópia</button></div></section>
+  </div>
+</dialog>
+
+<!-- Confirmar a viagem -->
+<dialog class="janela pequena" id="dlg-viagem" aria-labelledby="viagem-cabeca">
+  <form id="form-viagem">
+    <header><h2 id="viagem-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <p id="viagem-texto"></p>
+      <fieldset class="campo" id="viagem-escolha" hidden><legend>Você mudou listas na última visita a uma versão antiga</legend>
+        <label class="marca-op"><input type="radio" name="copia" value="manter"><span>Continuar de onde parei lá</span></label>
+        <label class="marca-op"><input type="radio" name="copia" value="nova"><span>Começar de novo com as listas de hoje</span></label>
+      </fieldset>
+      <p>Uma cópia de segurança é guardada neste navegador antes da troca.</p>
+      <div class="linha-botoes"><button class="btn mini" type="button" data-acao="exportar-json">Baixar backup também</button></div>
+      <p class="erro" id="viagem-erro" role="alert" hidden></p>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="viagem-ir"></button></footer>
+  </form>
+</dialog>
+
+<!-- Confirmação genérica -->
+<dialog class="janela pequena" id="dlg-confirmar" aria-labelledby="conf-titulo" aria-describedby="conf-texto">
+  <form method="dialog">
+    <header><h2 id="conf-titulo"></h2></header>
+    <div class="janela-corpo"><p id="conf-texto"></p></div>
+    <footer><button class="btn" value="nao" autofocus>Cancelar</button><button class="btn cheio" value="sim" id="conf-ok"></button></footer>
+  </form>
+</dialog>
+
+<noscript><p style="padding:2rem;text-align:center">O Vem Girar! precisa de JavaScript para funcionar.</p></noscript>
+<script src="js/versoes.js"></script>
+<script src="js/viagem.js"></script>
+<script src="js/data.js"></script>
+<script src="js/cores.js"></script>
+<script src="js/core.js"></script>
+<script src="js/generos.js"></script>
+<script src="js/catalogo.js"></script>
+<script src="js/ideias.js"></script>
+<script src="js/decisao.js"></script>
+<script src="js/listas.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/partilha.js"></script>
+<script src="js/config.js"></script>
+<script src="js/sinc.js"></script>
+<script src="js/wheel.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/viva.js"></script>
+<script src="js/app.js"></script>
+<script src="js/telas-listas.js"></script>
+<script src="js/telas-ideias.js"></script>
+<script src="js/telas-partilha.js"></script>
+<script src="js/telas-sinc.js"></script>
+</body>
+</html>

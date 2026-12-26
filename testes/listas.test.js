@@ -15,7 +15,13 @@ test('climas aplicam os filtros certos e respeitam roleta e tipo', () => {
   assert.deepEqual(usar('lara'), ['R']);
   assert.deepEqual(usar('terror'), ['T']);
   assert.deepEqual(usar('rapida'), ['T']);
+  // Me surpreenda: quem já saiu continua na roda, só que quem nunca saiu tem o dobro de chance.
+  r.historico = [{ id: 'h', itemId: r.itens[0].id, titulo: 'R', em: '2026-12-26T12:00:00.000Z', acao: 'aceito' }];
   assert.equal(usar('surpresa').length, 3);
+  const chance = k.chances(e, r, { surpresa: true });
+  assert.deepEqual(r.itens.map((i) => chance(i).peso), [1, 2, 2]);
+  const antigo = c.limparPreset({ id: 'surpresa', nome: 'Me surpreenda', filtros: { semRepetir: 10 } }); // guardado até a 2.2.1
+  assert.deepEqual([antigo.filtros.surpresa, nomes(r, antigo.filtros).length], [true, 3]);
   assert.ok(!k.presetsDe(e, e.definicoes[2]).some((p) => p.id === 'lara'), 'o de filmes não aparece em Jogos');
   e.presets = [...k.PRONTOS, c.limparPreset({ nome: 'Meu', roleta: 'solo', filtros: { plataformas: ['Netflix'] } })];
   assert.ok(k.presetsDe(e, e.definicoes[1]).some((p) => p.nome === 'Meu') && !k.presetsDe(e, def).some((p) => p.nome === 'Meu'));

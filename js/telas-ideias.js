@@ -205,7 +205,7 @@
     <label class="campo"><span>Vale para</span><select name="onde"></select></label><p id="clima-filtros"></p><label class="marca-op" id="clima-linha-filtros"><input type="checkbox" name="trocar"><span>Trocar pelos filtros que estão na roleta agora</span></label>`, { pequena: true, form: 'form-clima', rodape: '<button class="btn perigo" type="button" data-acao="clima-excluir" id="clima-excluir">Excluir</button><button class="btn cheio" type="submit">Salvar</button>' });
   function descreverFiltros(f, tipo) {
     const nomeTag = (t) => Object.keys(generos.GENEROS).find((g) => core.normalizar(g) === t) || t;
-    return [f.tags.map(nomeTag).join(' ou '), f.plataformas.join(' ou '), f.duracaoMax && `até ${core.formatarDuracao(f.duracaoMax, tipo)}`, f.dublado && 'só dublado', f.andamento === 'sim' ? 'só o que já começou' : f.andamento && 'só novidades', f.esquecidos && 'esquecidos com mais chance', f.semRepetir && `sem repetir os últimos ${f.semRepetir}`, f.incluirFeitos && 'inclui os já vistos'].filter(Boolean).join(', ') || 'a lista toda';
+    return [f.tags.map(nomeTag).join(' ou '), f.plataformas.join(' ou '), f.duracaoMax && `até ${core.formatarDuracao(f.duracaoMax, tipo)}`, f.dublado && 'só dublado', f.andamento === 'sim' ? 'só o que já começou' : f.andamento && 'só novidades', f.esquecidos && 'esquecidos com mais chance', f.surpresa && 'quem nunca saiu com mais chance', f.incluirFeitos && 'inclui os já vistos'].filter(Boolean).join(', ') || 'a lista toda';
   }
   function listarClimas() {
     const d = definicao();

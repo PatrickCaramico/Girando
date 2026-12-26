@@ -346,6 +346,7 @@
   function organizar(sim) {
     app.organizando = sim ? new Set() : null;
     $('dlg-ferramentas').close();
+    if (sim) app.mostrarLista(true);
     app.desenharLista();
     desenharBarra();
     if (sim) $('barra-organizar').querySelector('button').focus();

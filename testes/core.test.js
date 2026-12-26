@@ -96,7 +96,36 @@ test('filtros, vetos, desativados e feitos', () => {
   assert.equal(ver(r, { plataformas: ['Nada'] }).lista.length, 0);
 });
 
-test('não repetir os últimos N, sem nunca travar a roleta', () => {
+test('quem foi sorteado continua na roleta; só sai marcado, desativado, excluído, vetado ou filtrado', () => {
+  const r = c.criarRoleta();
+  r.itens = [1, 2, 3, 4].map((n) => c.criarItem({ titulo: `Item ${n}` }));
+  assert.equal(r.config.naoRepetir, 0);
+  for (let n = 0; n < 30; n++) {
+    const { lista, recentes } = ver(r);
+    assert.deepEqual([lista.length, recentes], [4, 0]);
+    const i = lista[c.sortear(lista, true)];
+    r.historico.unshift({ ...hist(i), acao: ['aceito', 'regirado', 'pendente'][n % 3] });
+  }
+  r.itens[0].feitoEm = '2026-12-26T12:00:00.000Z';
+  assert.equal(ver(r).lista.length, 3);
+  r.itens[1].ativo = false;
+  assert.equal(ver(r).lista.length, 2);
+  assert.equal(ver(r, {}, [r.itens[2].id]).lista.length, 1);
+});
+
+test('descanso: a 2.2.2 zera uma vez só, e quem religa continua com a escolha', () => {
+  const velho = c.estadoInicial();
+  for (const r of Object.values(velho.roletas)) { r.config.naoRepetir = 3; delete r.config.descansoOpcional; }
+  const e = c.limparEstado(JSON.parse(JSON.stringify(velho)));
+  assert.ok(Object.values(e.roletas).every((r) => r.config.naoRepetir === 0));
+  e.roletas.juntos.config.naoRepetir = 5;
+  const volta = () => c.limparEstado(JSON.parse(JSON.stringify(e)));
+  assert.equal(volta().roletas.juntos.config.naoRepetir, 5);
+  assert.equal(c.lerBackup(JSON.stringify(c.criarBackup(e))).estado.roletas.juntos.config.naoRepetir, 5);
+  assert.equal(c.lerBackup(JSON.stringify(c.criarBackup(velho))).estado.roletas.solo.config.naoRepetir, 0);
+});
+
+test('descansar os últimos N, para quem liga, nunca trava a roleta', () => {
   const r = roleta(5);
   r.historico = [r.itens[0], r.itens[1], r.itens[2], r.itens[3]].map(hist);
   r.config.naoRepetir = 2;

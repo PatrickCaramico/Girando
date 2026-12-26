@@ -12,7 +12,7 @@
     { id: 'terror', nome: 'Sexta do Terror', cor: 'coral', tipo: '', filtros: { tags: ['terror'] } },
     { id: 'rapida', nome: 'Sessão rápida', cor: 'ciano', tipo: '', filtros: {} }, // a duração depende do tipo da roleta
     { id: 'backlog', nome: 'Zerar o backlog', cor: 'verde', tipo: '', filtros: { esquecidos: true } },
-    { id: 'surpresa', nome: 'Me surpreenda', cor: 'ambar', tipo: '', filtros: { semRepetir: 10 } }
+    { id: 'surpresa', nome: 'Me surpreenda', cor: 'ambar', tipo: '', filtros: { surpresa: true } }
   ].map((p) => limparPreset(p));
   // Em jogos a duração do app é a da campanha: até 4 h é o que dá para começar e terminar em uma ou duas noites.
   const RAPIDO = { filmes: 90, series: 30, jogos: 4, livre: 60 };
@@ -82,9 +82,10 @@
     const dias = item.criadoEm ? Math.floor((agora - new Date(item.criadoEm)) / DIA) : 0;
     return dias < 45 ? `${dias} dias` : dias < 365 ? `${Math.round(dias / 30)} meses` : 'mais de um ano';
   }
-  function chances(estado, roleta, { esquecidos, inteligente, agora = new Date() }) {
+  function chances(estado, roleta, { esquecidos, inteligente, surpresa, agora = new Date() }) {
     const vetos = new Map();
     for (const h of roleta.historico) if (h.acao === 'vetado' && agora - new Date(h.em) < 90 * DIA) vetos.set(h.itemId, (vetos.get(h.itemId) || 0) + 1);
+    const sairam = new Set(surpresa ? roleta.historico.map((h) => h.itemId) : []);
     const def = estado.definicoes.find((d) => estado.roletas[d.id] === roleta);
     const g = inteligente && def ? GA.ideias.gosto(estado, def.tipo).generos : new Map();
     const guardado = new Map();
@@ -93,7 +94,8 @@
       let peso = roleta.config.usarPesos ? item.peso : 1;
       const motivos = [];
       const dias = item.criadoEm ? (agora - new Date(item.criadoEm)) / DIA : 0;
-      if (dias > 30) {
+      if (surpresa && !sairam.has(item.id)) { peso *= 2; motivos.push('chance maior: ainda não saiu nenhuma vez'); }
+      if (dias > 30 && (esquecidos || inteligente)) {
         peso *= 1 + Math.min(1, (dias - 30) / 150) * (esquecidos ? 3 : 1);
         motivos.push(`chance maior: na fila há ${tempoDeFila(item, agora)}`);
       }

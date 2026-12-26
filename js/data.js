@@ -3,30 +3,30 @@
    abrindo o index.html direto do disco (módulos ES não funcionam em file://). */
 var GA = globalThis.GA || (globalThis.GA = {});
 
-GA.VERSAO_APP = '2.2.1'; // igual em package.json e sw.js (há teste)
+GA.VERSAO_APP = '2.2.2'; // igual em package.json e sw.js (há teste)
 
 // Textos que acompanham o tipo da roleta.
 GA.TIPOS = {
   filmes: {
-    nomeTipo: 'Filmes', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistido',
+    nomeTipo: 'Filmes', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistido', vamos: 'Vamos assistir', ja: 'Já assisti',
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'de filme', generos: 'Gêneros mais vistos',
     vazio: 'Coloque aqui o que você quer ver.'
   },
   // Séries são gravadas como filmes + subtipo: usam as mesmas plataformas e gêneros, e a 2.1.0, que não as conhece, não estraga nada.
   series: {
     comoTipo: 'filmes',
-    nomeTipo: 'Séries', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistida',
+    nomeTipo: 'Séries', feito: 'assistido', feitos: 'Assistidos', marcar: 'Marcar como assistida', vamos: 'Vamos assistir', ja: 'Já assisti',
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'em um episódio de cada', generos: 'Gêneros mais vistos',
     pergunta: 'Que série vamos ver hoje?', convite: 'A roleta decidiu! Hoje a série é:',
     vazio: 'Coloque aqui as séries que você quer ver.'
   },
   jogos: {
-    nomeTipo: 'Jogos', feito: 'jogado', feitos: 'Jogados', marcar: 'Marcar como jogado',
+    nomeTipo: 'Jogos', feito: 'jogado', feitos: 'Jogados', marcar: 'Marcar como jogado', vamos: 'Vamos jogar', ja: 'Já joguei',
     onde: 'Plataforma', semOnde: 'Sem plataforma', tempo: 'jogando', generos: 'Gêneros mais jogados',
     vazio: 'Junte aqui o backlog e deixe a roleta escolher.'
   },
   livre: {
-    nomeTipo: 'Livre', feito: 'concluído', feitos: 'Concluídos', marcar: 'Marcar como concluído',
+    nomeTipo: 'Livre', feito: 'concluído', feitos: 'Concluídos', marcar: 'Marcar como concluído', vamos: 'Vamos nessa', ja: 'Já fizemos',
     onde: 'Local', semOnde: 'Sem local', tempo: 'no total', generos: 'Categorias mais escolhidas',
     vazio: 'Restaurantes, passeios, tarefas: o que você quiser sortear.'
   }

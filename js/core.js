@@ -135,7 +135,7 @@
     return {
       itens: [],
       historico: [],
-      config: { duracao: 'normal', naoRepetir: 3, usarPesos: true },
+      config: { duracao: 'normal', naoRepetir: 0, descansoOpcional: true, usarPesos: true },
       eliminacao: null,
       duelo: null // melhor de 3: { ids: [a, b], placar: [0, 0], historicoId }
     };
@@ -172,7 +172,10 @@
     const c = bruta.config || {};
     r.config = comExtras(c, {
       duracao: DURACOES_GIRO.includes(c.duracao) ? c.duracao : 'normal',
-      naoRepetir: inteiro(c.naoRepetir, 0, 50, 3),
+      // Até a 2.2.1 o descanso vinha ligado sem ninguém pedir. A marca acompanha a roleta (backup e nuvem também):
+      // sem ela, o valor é daquela época e zera uma vez; com ela, é escolha da pessoa.
+      naoRepetir: c.descansoOpcional === true ? inteiro(c.naoRepetir, 0, 50, 0) : 0,
+      descansoOpcional: true,
       usarPesos: c.usarPesos !== false
     });
     const e = bruta.eliminacao;
@@ -510,12 +513,12 @@
       dublado: !!f.dublado,
       andamento: f.andamento === 'sim' || f.andamento === 'nao' ? f.andamento : '', // só o que já começou, ou só novidades
       esquecidos: !!f.esquecidos, // quem espera há mais tempo ganha chance
-      semRepetir: inteiro(f.semRepetir, 0, 50, 0)
+      surpresa: !!f.surpresa || f.semRepetir > 0 // quem nunca saiu ganha chance; até a 2.2.1 tirava os últimos da roda (semRepetir)
     };
   }
 
   const temFiltro = (f) =>
-    !!(f.plataformas.length || f.tags.length || f.duracaoMax || f.incluirFeitos || f.dublado || f.andamento || f.esquecidos || f.semRepetir);
+    !!(f.plataformas.length || f.tags.length || f.duracaoMax || f.incluirFeitos || f.dublado || f.andamento || f.esquecidos || f.surpresa);
 
   /** Continuações cuja parte anterior está na mesma roleta e ainda não foi vista: Map id → parte que falta. */
   function esperandoSaga(itens) {
@@ -565,9 +568,9 @@
     const vetado = new Set(vetos);
     const livres = filtrados.filter((i) => !vetado.has(i.id));
 
-    // "Não repetir": tira os últimos N, mas sempre deixa ao menos 2 opções na roda.
+    // Só para quem ligou "Descansar os últimos sorteados": tira os últimos N, mas deixa ao menos 2 opções na roda.
     const recentes = new Set();
-    const ultimos = Math.max(roleta.config.naoRepetir, filtros.semRepetir || 0);
+    const ultimos = roleta.config.naoRepetir;
     const maximo = Math.min(ultimos, Math.max(0, livres.length - 2));
     const naRoda = new Set(livres.map((i) => i.id));
     for (const h of roleta.historico.slice(0, ultimos)) {
