@@ -7,7 +7,8 @@ const ANTIGAS = 'vemgirar-versoes'; // versões arquivadas que a pessoa visitou;
 const ESPERA = 4000;
 const ARQUIVOS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
-  'js/versoes.js', 'js/viagem.js', 'js/data.js', 'js/cores.js', 'js/core.js', 'js/generos.js', 'js/wheel.js', 'js/fx.js', 'js/viva.js', 'js/app.js',
+  'js/versoes.js', 'js/viagem.js', 'js/data.js', 'js/cores.js', 'js/core.js', 'js/generos.js', 'js/catalogo.js', 'js/ideias.js', 'js/decisao.js', 'js/listas.js', 'js/qr.js', 'js/partilha.js',
+  'js/wheel.js', 'js/fx.js', 'js/viva.js', 'js/app.js', 'js/telas-listas.js', 'js/telas-ideias.js', 'js/telas-partilha.js',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'
 ];
 
@@ -55,7 +56,22 @@ async function fonte(req) {
   }
 }
 
+/** O que outro aplicativo compartilhou fica guardado aqui, sem ir à rede, até o app levar para a caixa de entrada. */
+async function receber(req) {
+  try {
+    const f = await req.formData();
+    const partes = [];
+    for (const k of ['titulo', 'texto', 'endereco']) {
+      const t = String(f.get(k) || '').replace(/\s+/g, ' ').trim();
+      if (t && !partes.some((p) => p.includes(t))) partes.push(t);
+    }
+    if (partes.length) await (await caches.open('vemgirar-entrada')).put(`./entrada-${Date.now()}`, new Response(partes.join(' ').slice(0, 2000)));
+  } catch (_) { /* nada aproveitável: só abre o app */ }
+  return Response.redirect(new URL('./#entrada', self.registration.scope).href, 303);
+}
+
 self.addEventListener('fetch', (ev) => {
+  if (ev.request.method === 'POST' && ev.request.url === new URL('compartilhar', self.registration.scope).href) return ev.respondWith(receber(ev.request));
   if (ev.request.method !== 'GET') return;
   const url = new URL(ev.request.url);
   if (url.origin === location.origin) ev.respondWith(redePrimeiro(ev.request, url.pathname.startsWith(new URL('versoes/', self.registration.scope).pathname)));

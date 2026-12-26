@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const GA = globalThis.GA;
-  const { core, fx, cores, generos, viva } = GA;
+  const { core, fx, cores, generos, viva, ideias, decisao, listas } = GA;
   const $ = (id) => document.getElementById(id);
   const MS_GIRO = { rapido: 2600, normal: 5200, lento: 8500 };
   const VOLTAS = { rapido: 4, normal: 7, lento: 10 };
@@ -55,6 +55,20 @@
   const disputa = () => rol().eliminacao || rol().duelo;
   const encerrarDisputa = () => { rol().eliminacao = null; rol().duelo = null; };
   const participantes = () => core.participantes(rol(), ses().filtros, ses().vetos);
+  /** Pesos da roda e do sorteio: chances puras, prioridades, ou a chance inteligente quando ligada. */
+  function chances() {
+    const r = rol();
+    const { esquecidos } = ses().filtros;
+    const inteligente = r.config.pesoInteligente === true;
+    return r.duelo || (!esquecidos && !inteligente) ? null : decisao.chances(estado, r, { esquecidos, inteligente });
+  }
+  function pesos() {
+    const c = chances();
+    return c ? (i) => c(i).peso : core.usaPesos(rol());
+  }
+  /** Pontos em que as outras telas (telas-*.js) acrescentam a parte delas. */
+  const ganchos = { desenhar: [], resultado: [], fechouResultado: [], feito: [], salvar: [], abriuItem: [], decidiu: [], ampliou: [], parou: [] };
+  const avisar = (nome, ...a) => ganchos[nome].forEach((f) => f(...a));
 
   function lerSessao() {
     let b = {};
@@ -62,20 +76,17 @@
     const s = {};
     for (const { id } of estado.definicoes) {
       const o = b[id] || {};
-      const f = o.filtros || {};
       const textos = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []);
       s[id] = {
         vetos: textos(o.vetos),
-        filtros: {
-          plataformas: textos(f.plataformas), tags: textos(f.tags),
-          duracaoMax: Number(f.duracaoMax) || null, semDuracao: !!f.semDuracao, incluirFeitos: !!f.incluirFeitos
-        }
+        filtros: core.limparFiltros(o.filtros)
       };
     }
     return s;
   }
 
   function salvar() {
+    avisar('salvar');
     try {
       armazem.setItem(core.CHAVE, JSON.stringify(estado));
       avisouFalha = false;
@@ -100,7 +111,8 @@
   const estrelas = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
   const alfabetica = (a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true });
 
-  function toast(msg, desfazer) {
+  /** `outra`: { rotulo, fazer }, um segundo botão que não desfaz nada. */
+  function toast(msg, desfazer, outra) {
     const el = document.createElement('div');
     el.className = 'toast';
     el.innerHTML = `<span>${esc(msg)}</span>`;
@@ -111,16 +123,28 @@
       b.onclick = () => { el.remove(); if (!girando) { desfazer(); mudou(); } };
       el.append(b);
     }
+    if (outra) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = outra.rotulo;
+      b.onclick = () => { el.remove(); if (!girando) outra.fazer(); };
+      el.append(b);
+    }
     const caixa = $('toasts');
+    // Com uma janela aberta, só o que está dentro dela aparece e responde.
+    const topo = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+    if (caixa.parentNode !== topo) topo.append(caixa);
     caixa.append(el);
     while (caixa.children.length > 3) caixa.firstChild.remove();
     // Some sozinho, mas espera enquanto o mouse ou o foco estiverem nele.
     const sair = () => (el.matches(':hover, :focus-within') ? setTimeout(sair, 1500) : el.remove());
-    setTimeout(sair, desfazer ? 8000 : 4000);
+    setTimeout(sair, desfazer || outra ? 8000 : 4000);
   }
 
   /** Um "Desfazer" antigo não pode agir sobre dados que já foram trocados por inteiro. */
   function limparAvisos() { $('toasts').innerHTML = ''; }
+
+  document.addEventListener('close', (ev) => { if (ev.target.contains($('toasts'))) document.body.append($('toasts')); }, true);
 
   function abrir(id) { const d = $(id); if (!d.open) d.showModal(); return d; }
 
@@ -135,6 +159,19 @@
       d.querySelector('form').onsubmit = (ev) => resolver(!!ev.submitter && ev.submitter.value === 'sim');
       d.oncancel = () => resolver(false);
     });
+  }
+
+  /** Cria uma janela no mesmo molde das que estão no index.html. */
+  function janela(id, titulo, corpo, { pequena, rodape, form, leve = !form } = {}) {
+    const d = document.createElement('dialog');
+    d.className = 'janela' + (pequena ? ' pequena' : '');
+    d.id = id;
+    d.setAttribute('aria-labelledby', id + '-cabeca');
+    if (leve) d.dataset.leve = '';
+    const miolo = `<header><h2 id="${id}-cabeca">${titulo}</h2><button class="icone" type="button" data-fechar aria-label="Fechar">${icone('fechar')}</button></header><div class="janela-corpo">${corpo}</div>${rodape ? `<footer>${rodape}</footer>` : ''}`;
+    d.innerHTML = form ? `<form id="${form}" autocomplete="off" novalidate>${miolo}</form>` : miolo;
+    document.body.insertBefore(d, $('dlg-confirmar'));
+    return d;
   }
 
   function baixar(nome, conteudo, tipo) {
@@ -181,6 +218,7 @@
     desenharFiltros();
     if (!girando) desenharRoda();
     desenharLista();
+    avisar('desenhar');
   }
 
   /** Aplica tema, tamanho da lista e a cor de destaque da roleta aberta. */
@@ -278,8 +316,10 @@
     $('filtro-sem-duracao').checked = f.semDuracao;
     $('filtro-sem-duracao').disabled = !f.duracaoMax;
     $('filtro-feitos').checked = f.incluirFeitos;
+    $('filtro-dublado').checked = f.dublado;
+    $('linha-dublado').hidden = jogos || info().tipo === 'livre';
     $('rotulo-feitos').textContent = `Incluir já ${info().feitos.toLowerCase()}`;
-    const extras = f.tags.length + (f.duracaoMax ? 1 : 0) + (f.incluirFeitos ? 1 : 0);
+    const extras = f.tags.length + (f.duracaoMax ? 1 : 0) + (f.incluirFeitos ? 1 : 0) + (f.dublado ? 1 : 0);
     $('btn-filtros').querySelector('span').textContent = extras ? `Mais filtros (${extras})` : 'Mais filtros';
     // Na eliminação o grupo está congelado: filtrar no meio mudaria a disputa.
     $('filtros').hidden = !!disputa() || !rol().itens.length;
@@ -292,7 +332,7 @@
     const d = r.duelo;
     const { paleta } = tinta(info().cor);
     const op = { tema: tema(), porGenero: estado.config.coresGenero, letras: estado.config.letras, filtro: e ? [] : ses().filtros.tags, paleta: d ? paleta.slice(0, 2) : paleta };
-    roleta.definir(p.lista, core.usaPesos(r), generos.coresDasFatias(p.lista, op), generos.letrasDasFatias(p.lista, op));
+    roleta.definir(p.lista, pesos(), generos.coresDasFatias(p.lista, op), generos.letrasDasFatias(p.lista, op));
     desenharLegenda(p.lista, !!e);
     const vazia = !p.lista.length;
     $('btn-girar').hidden = vazia;
@@ -318,6 +358,9 @@
       partes.push(`<span><strong>${p.lista.length}</strong> de ${p.base.length} na roleta</span>`);
       if (core.temFiltro(ses().filtros)) partes.push('<button type="button" data-acao="limpar-filtros">Limpar filtros</button>');
       if (p.semDuracao) partes.push(`<span>${plural(p.semDuracao, 'sem duração informada', 'sem duração informada')} de fora</span>`);
+      if (p.esperando) partes.push(`<span>${plural(p.esperando, 'continuação esperando', 'continuações esperando')} a parte anterior</span><button type="button" data-acao="ignorar-ordem">Sortear mesmo assim</button>`);
+      else if (r.config.sagas === false && core.esperandoSaga(r.itens).size) partes.push('<button type="button" data-acao="respeitar-ordem">Respeitar a ordem das sagas</button>');
+      if (chances()) partes.push(`<span>${icone('viva')} chances ajustadas</span><button type="button" data-abre="chances">Ver por quê</button>`);
       if (p.vetados) partes.push(`<button type="button" data-acao="limpar-vetos">Devolver ${plural(p.vetados, 'vetado', 'vetados')}</button>`);
       if (p.recentes) partes.push(`<span>${plural(p.recentes, 'sorteado há pouco descansando', 'sorteados há pouco descansando')}</span>`);
     }
@@ -359,10 +402,35 @@
     if (genero && !semGenero) partes.push(`<span class="genero">${ponto(genero)}${esc(genero)}</span>`);
     if (i.plataforma) partes.push(esc(i.plataforma));
     if (i.duracao) partes.push(core.formatarDuracao(i.duracao, info().tipo));
+    if (i.andamento) partes.push(`<span class="andamento">${esc(textoAndamento(i))}</span>`);
+    if (i.saga) partes.push(`${esc(i.saga)}${i.ordem ? `, parte ${String(i.ordem).replace('.', ',')}` : ''}`);
+    if (i.audio) partes.push(i.audio === 'dub' ? 'Dublado' : 'Legendado');
     if (outros.length) partes.push(outros.map(esc).join(', '));
     return partes;
   }
 
+  function textoAndamento({ andamento: a }) {
+    const p = [];
+    if (a.temporada || a.episodio) p.push([a.temporada && `T${a.temporada}`, a.episodio && `E${a.episodio}`].filter(Boolean).join(' '));
+    if (a.horas) p.push(`${String(a.horas).replace('.', ',')} h jogadas`);
+    if (a.progresso) p.push(`${a.progresso}%`);
+    return p.length ? `Em andamento: ${p.join(', ')}` : 'Em andamento';
+  }
+  /** Partes da mesma saga ficam juntas e em ordem, no lugar da primeira que aparecer. */
+  function juntarSagas(itens) {
+    const grupos = new Map();
+    for (const i of itens) if (i.saga && i.ordem) { const k = core.normalizar(i.saga); grupos.set(k, [...(grupos.get(k) || []), i]); }
+    const saida = [];
+    const postas = new Set();
+    for (const i of itens) {
+      const g = i.saga && i.ordem ? grupos.get(core.normalizar(i.saga)) : null;
+      if (!g || g.length < 2) saida.push(i);
+      else if (!postas.has(g)) { postas.add(g); saida.push(...g.sort((a, b) => a.ordem - b.ordem)); }
+    }
+    return { itens: saida, emSaga: (i) => i.saga && i.ordem && (grupos.get(core.normalizar(i.saga)) || []).length > 1 };
+  }
+
+  let organizando = null; // Set com os marcados, enquanto a pessoa organiza a lista
   function desenharLista() {
     const r = rol();
     const v = vis();
@@ -372,7 +440,9 @@
       pausados: r.itens.filter((i) => !i.ativo && !i.feitoEm),
       feitos: r.itens.filter((i) => i.feitoEm).sort((a, b) => b.feitoEm.localeCompare(a.feitoEm))
     };
-    grupos.todos = [...r.itens.filter((i) => !i.feitoEm), ...grupos.feitos];
+    const fila = juntarSagas(r.itens.filter((i) => !i.feitoEm));
+    grupos.todos = [...fila.itens, ...grupos.feitos];
+    grupos.ativos = fila.itens.filter((i) => i.ativo);
     $('painel-titulo').textContent = `Lista: ${info().nome}`;
     $('campo-rapido').placeholder = `Título (${info().onde})`;
     const nomes = { todos: 'Total', ativos: 'Na roleta', pausados: 'Desativados', feitos: info().feitos };
@@ -389,11 +459,11 @@
     const alvo = core.normalizar(v.busca);
     const itens = grupos[v.status].filter((i) =>
       (v.plataforma === '*' || i.plataforma === v.plataforma) &&
-      (!alvo || core.normalizar([i.titulo, ...i.tags, i.obs].join(' ')).includes(alvo)));
+      (!alvo || core.normalizar([i.titulo, ...i.tags, i.obs, i.saga || ''].join(' ')).includes(alvo)));
 
     $('aviso-exemplos').hidden = !r.itens.some((i) => i.exemplo);
     $('lista').hidden = !itens.length;
-    trocarHtml($('lista'), itens.map(htmlItem).join(''));
+    trocarHtml($('lista'), itens.map((i) => htmlItem(i, !i.feitoEm && fila.emSaga(i))).join(''));
 
     const vazio = $('lista-vazia');
     vazio.hidden = !!itens.length;
@@ -409,7 +479,7 @@
     }
   }
 
-  function htmlItem(i) {
+  function htmlItem(i, naSaga) {
     const t = esc(i.titulo);
     const bt = (acao, ic, rotulo) =>
       `<button class="icone" type="button" data-item="${acao}" data-chave="${acao}:${i.id}" aria-label="${rotulo}: ${t}" title="${rotulo}">${icone(ic)}</button>`;
@@ -428,7 +498,11 @@
       inicio = `<label class="chave" title="${i.ativo ? 'Na roleta' : 'Desativado'}"><input type="checkbox" role="switch" data-item="ativo" data-chave="ativo:${i.id}" aria-label="Na roleta: ${t}"${i.ativo ? ' checked' : ''}></label>`;
       acoes = bt('editar', 'editar', 'Editar') + bt('feito', 'ok', info().marcar) + bt('excluir', 'lixo', 'Excluir');
     }
-    return `<li class="item${i.ativo || i.feitoEm ? '' : ' pausado'}" data-id="${i.id}">${inicio}<div class="item-corpo"><button class="item-titulo" type="button" data-item="editar" data-chave="titulo:${i.id}" title="Editar">${t}</button><p class="item-meta">${meta.join(' · ')}</p></div><div class="item-acoes">${acoes}</div></li>`;
+    if (organizando) {
+      inicio = `<input type="checkbox" class="marca" data-marcar data-chave="marcar:${i.id}" aria-label="Selecionar ${t}"${organizando.has(i.id) ? ' checked' : ''}>`;
+      acoes = i.feitoEm ? '' : `<button class="icone alca" type="button" data-alca data-chave="alca:${i.id}" aria-label="Mover ${t}. Use as setas para cima e para baixo" title="Arraste para mudar a ordem">${icone('alca')}</button>`;
+    }
+    return `<li class="item${i.ativo || i.feitoEm ? '' : ' pausado'}${naSaga ? ' na-saga' : ''}" data-id="${i.id}">${inicio}<div class="item-corpo"><button class="item-titulo" type="button" data-item="editar" data-chave="titulo:${i.id}" title="Editar">${t}</button><p class="item-meta">${meta.join(' · ')}</p></div><div class="item-acoes">${acoes}</div></li>`;
   }
 
   /* ================= Giro ================= */
@@ -436,7 +510,7 @@
     girando = sim;
     document.body.classList.toggle('girando', sim);
     // Durante o giro nada mais responde: a lista não pode mudar embaixo da roleta.
-    for (const el of [document.querySelector('.topo'), $('filtros'), $('faixa-eliminacao'), $('painel'), $('participando'), $('legenda'), document.querySelector('.palco-acoes')]) el.inert = sim;
+    for (const el of [document.querySelector('.topo'), $('filtros'), $('faixa-eliminacao'), $('painel'), $('participando'), $('legenda'), $('climas'), document.querySelector('.palco-acoes')]) el.inert = sim;
     $('btn-girar').disabled = sim;
   }
 
@@ -455,11 +529,12 @@
     travar(true);
     $('anuncio').textContent = 'Girando a roleta';
     const d = r.config.duracao;
-    const alvo = core.sortear(lista, core.usaPesos(r));
+    const alvo = core.sortear(lista, pesos());
     const i = await roleta.girar(alvo, { duracao: reduzido() ? 0 : MS_GIRO[d], voltas: VOLTAS[d] });
     // O resultado é o que está sob o ponteiro, lido da posição final do disco.
     const item = lista[i];
     $('visor').textContent = item.titulo;
+    avisar('parou', item);
     if (estado.config.viva) acenderGenero(item, true);
     // Com efeito próprio, quem comemora é ele, junto do cartão. Nas disputas ele fica para o vencedor final.
     const tematico = !disputa() && estado.config.viva && generos.efeito(item);
@@ -479,9 +554,11 @@
     salvar();
     return h.id;
   }
-  function anotar(historicoId, acao) {
+  function anotar(historicoId, acao, quem) {
     const h = rol().historico.find((x) => x.id === historicoId);
-    if (h) h.acao = acao;
+    if (!h) return;
+    h.acao = acao;
+    if (quem) h.quem = quem; else delete h.quem;
   }
 
   function mostrarResultado(item, historicoId, modo, olho) {
@@ -496,19 +573,26 @@
     $('res-genero').innerHTML = genero ? etiqueta(genero) : '';
     $('res-meta').innerHTML = metaDoItem(item, true).join(' · ');
     $('res-obs').textContent = parcial ? '' : item.obs;
+    const ch = !parcial && modo !== 'final' && chances();
+    $('res-chance').textContent = ch ? ch(item).motivos.join(' · ') : '';
+    const fichas = decisao.fichas(estado);
+    const restam = fichas && fichas.filter((f) => f.restam);
     const bt = (acao, rotulo, ic, classe) => `<button class="btn ${classe || ''}" type="button" data-res="${acao}">${ic ? icone(ic) : ''}${rotulo}</button>`;
     $('res-acoes').innerHTML = parcial
       ? bt('proximo', saiu ? 'Girar o próximo' : 'Próxima rodada', 'girar', 'cheio') +
         (saiu ? bt('salvar-da-saida', 'Devolver à disputa', 'voltar') + bt('fechar', 'Ver a roleta') : bt('fechar', 'Ver a roleta', '', 'larga'))
       : bt('aceitar', 'Aceitar', 'ok', 'cheio') +
-        (final ? bt('recomecar', 'Recomeçar a disputa', 'girar') : bt('denovo', 'Girar de novo', 'girar') + bt('vetar', 'Vetar desta vez', 'vetar')) +
+        (final ? bt('recomecar', 'Recomeçar a disputa', 'girar') : !fichas ? bt('denovo', 'Girar de novo', 'girar') + bt('vetar', 'Vetar desta vez', 'vetar')
+          : restam.length ? restam.map((f) => bt('vetar', `Veto de ${esc(f.nome)} <small>(resta${f.restam > 1 ? 'm' : ''} ${f.restam})</small>`, 'vetar', restam.length === 1 ? 'larga' : '').replace('data-res', `data-quem="${esc(f.nome)}" data-res`)).join('')
+            : '<p class="sem-fichas">Sem fichas de veto: hoje a roleta manda.</p>') +
         bt('feito', info().marcar, 'estrela') + bt('remover', 'Remover da lista', 'lixo', 'perigo') +
-        bt('whatsapp', 'Mandar no WhatsApp', 'enviar', final ? '' : 'larga');
+        (final ? '' : bt('agendar', 'Marcar horário', 'tempo')) + bt('whatsapp', 'WhatsApp', 'enviar') + bt('imagem', 'Imagem', 'imagem', final ? '' : 'larga');
     $('anuncio').textContent = `${saiu ? 'Saiu da disputa' : parcial ? 'Ponto para' : 'Sorteado'}: ${item.titulo}${item.plataforma ? ', ' + item.plataforma : ''}`;
     const efeito = !parcial && estado.config.viva ? generos.efeito(item) : '';
     $('res-selo').textContent = efeito ? viva.EFEITOS[efeito].selo : '';
     $('dlg-resultado').dataset.efeito = efeito;
     abrir('dlg-resultado');
+    avisar('resultado', resultado);
     if (parcial) return;
     const canvas = estado.config.confete && !reduzido() ? $('confete') : null;
     const papel = tinta(info().cor).paleta.concat('#FFE9B8', '#FFFFFF');
@@ -524,6 +608,7 @@
     acenderGenero(null, true);
     document.body.classList.remove('festa');
     resultado = null;
+    avisar('fechouResultado');
     desenharTudo();
     $('btn-girar').focus({ preventScroll: true });
   });
@@ -538,6 +623,7 @@
       case 'aceitar':
         anotar(historicoId, 'aceito');
         encerrar();
+        avisar('decidiu', item, 'aceito');
         fecharResultado();
         toast(`Combinado: ${item.titulo}`);
         break;
@@ -546,15 +632,22 @@
         fecharResultado();
         mudou();
         return girar();
-      case 'vetar':
-        anotar(historicoId, 'vetado');
+      case 'agendar':
+      case 'imagem':
+        return ACOES[b.dataset.res](item);
+      case 'vetar': {
+        const quem = b.dataset.quem || '';
+        if (quem) decisao.usarFicha(estado, quem);
+        anotar(historicoId, 'vetado', quem);
         s.vetos.push(item.id);
         fecharResultado();
         toast(`${item.titulo} fica fora desta vez`, () => {
           s.vetos = s.vetos.filter((id) => id !== item.id);
           anotar(historicoId, 'pendente');
+          if (quem) decisao.usarFicha(estado, quem, new Date(), -1);
         });
         break;
+      }
       case 'feito':
         anotar(historicoId, 'feito');
         encerrar();
@@ -669,6 +762,8 @@
 
   /* ================= Itens ================= */
   function adicionar(novos) {
+    const agora = new Date().toISOString();
+    novos.forEach((i) => { if (!i.criadoEm) i.criadoEm = agora; });
     rol().itens.unshift(...novos);
     const v = vis();
     // Garante que o que acabou de entrar apareça na lista.
@@ -695,8 +790,9 @@
     const aba = estado.aba;
     const item = achar(id);
     if (!item) return;
-    const antes = { feitoEm: item.feitoEm };
+    const antes = { feitoEm: item.feitoEm, andamento: item.andamento || null };
     item.feitoEm = new Date().toISOString();
+    delete item.andamento;
     ses().vetos = ses().vetos.filter((x) => x !== id);
     const e = rol().eliminacao;
     if (e) e.ids = e.ids.filter((x) => x !== id);
@@ -704,8 +800,11 @@
     mudou();
     abrirNota(item, () => toast(`${item.titulo} marcado como ${info().feito}`, () => {
       const atual = estado.roletas[aba].itens.find((x) => x.id === id);
-      if (atual) Object.assign(atual, antes);
+      if (!atual) return;
+      atual.feitoEm = antes.feitoEm;
+      if (antes.andamento) atual.andamento = antes.andamento;
     }));
+    avisar('feito', item);
   }
 
   $('lista').addEventListener('click', (ev) => {
@@ -729,6 +828,11 @@
     acoes[b.dataset.item]();
   });
   $('lista').addEventListener('change', (ev) => {
+    if ('marcar' in ev.target.dataset) {
+      const { id } = ev.target.closest('.item').dataset;
+      if (ev.target.checked) organizando.add(id); else organizando.delete(id);
+      return avisar('desenhar');
+    }
     if (ev.target.dataset.item !== 'ativo') return;
     const item = achar(ev.target.closest('.item').dataset.id);
     item.ativo = ev.target.checked;
@@ -749,10 +853,30 @@
     if (!lido) return campo.focus();
     if (!await podeAdicionar(lido.titulo)) return campo.focus();
     campo.value = '';
-    adicionar([core.criarItem(lido)]);
+    const { certo, preenchido } = preencher(lido);
+    const novo = core.criarItem(preenchido);
+    adicionar([novo]);
     campo.focus();
-    toast(`${lido.titulo} entrou na roleta`);
+    avisar('desenhar');
+    toast(certo ? `${novo.titulo} entrou com ${resumoDo(novo)}` : `${novo.titulo} entrou na roleta`, null, certo ? { rotulo: 'Corrigir', fazer: () => abrirItem(novo) } : null);
   });
+
+  /** Preenche o que falta só quando o título é, sem dúvida, um do catálogo. O que não achou fica anotado para a curadoria. */
+  function preencher(dados) {
+    const tipos = ideias.tiposDe(definicao());
+    if (!tipos.length) return { certo: null, preenchido: dados };
+    const { certo, opcoes } = ideias.reconhecer(dados.titulo, tipos);
+    if (certo && !certo.nomes.some((n) => core.normalizar(n) === core.normalizar(dados.titulo.replace(/\s*\(\d{4}\)$/, '')))) return { certo: null, preenchido: dados };
+    if (certo) return { certo, preenchido: { ...dados, ...ideias.completar(dados, certo, plataformas(), estado.config.tenho) } };
+    if (!opcoes.length) naoReconhecido(dados.titulo);
+    return { certo: null, preenchido: dados };
+  }
+  function naoReconhecido(titulo) {
+    const l = estado.naoReconhecidos || (estado.naoReconhecidos = []);
+    if (!l.some((x) => core.normalizar(x) === core.normalizar(titulo))) l.unshift(titulo);
+    l.length = Math.min(l.length, 200);
+  }
+  const resumoDo = (i) => [i.tags[0], i.duracao && core.formatarDuracao(i.duracao, info().tipo), i.plataforma].filter(Boolean).join(', ');
 
   /* ----- Formulário completo ----- */
   let editando = null;
@@ -789,10 +913,28 @@
     mostrarCorDoItem();
     c.peso.value = String(item ? item.peso : 1);
     c.obs.value = item ? item.obs : '';
+    const a = (item && item.andamento) || {};
+    const jogo = info().tipo === 'jogos';
+    c.ano.value = (item && item.ano) || '';
+    c.saga.value = (item && item.saga) || '';
+    c.ordem.value = (item && item.ordem) || '';
+    c.audio.value = (item && item.audio) || '';
+    c.comecou.checked = !!(item && item.andamento);
+    for (const k of ['temporada', 'episodio', 'horas', 'progresso']) c[k].value = a[k] || '';
+    $('campo-audio').hidden = jogo || livre;
+    $('andamento-serie').hidden = jogo || livre;
+    $('andamento-horas').hidden = !jogo;
+    $('linha-comecou').hidden = livre || !!(item && item.feitoEm);
+    $('campos-andamento').hidden = $('linha-comecou').hidden || !c.comecou.checked;
+    $('item-mais').open = !!(item && (item.andamento || item.saga || item.audio));
+    $('item-mais').hidden = livre;
+    $('lista-sagas').innerHTML = [...new Set(rol().itens.map((x) => x.saga).filter(Boolean))].sort(alfabetica).map((s) => `<option value="${esc(s)}"></option>`).join('');
     erroItem('');
     abrir('dlg-item');
+    avisar('abriuItem', item || null);
     c.titulo.focus();
   }
+  fItem.elements.comecou.addEventListener('change', (ev) => { $('campos-andamento').hidden = !ev.target.checked; });
   let generoVisto = null;
   const generoDoForm = () => fItem.elements.genero.value.split(',')[0].trim();
   function mostrarCorDoItem() {
@@ -834,7 +976,9 @@
     if (plataforma === '+nova') plataforma = incluirPlataforma(c.novaPlataforma.value);
     const dados = {
       titulo, plataforma, tags: `${c.genero.value},${c.outros.value}`, duracao: String(c.duracao.value).replace(',', '.'),
-      peso: Number(c.peso.value), obs: c.obs.value
+      peso: Number(c.peso.value), obs: c.obs.value,
+      ano: c.ano.value || null, audio: c.audio.value || null, saga: c.saga.value || null, ordem: String(c.ordem.value).replace(',', '.') || null,
+      andamento: !$('linha-comecou').hidden && c.comecou.checked ? { temporada: c.temporada.value, episodio: c.episodio.value, horas: String(c.horas.value).replace(',', '.'), progresso: c.progresso.value, desde: editando && editando.andamento && editando.andamento.desde } : null
     };
     const generoDaLetra = generoDoForm();
     if (generoDaLetra) {
@@ -844,15 +988,26 @@
     const alvo = editando;
     $('dlg-item').close();
     if (alvo) {
-      Object.assign(alvo, core.criarItem({ ...alvo, ...dados, exemplo: false }));
+      // Trocar o título desfaz o vínculo com o catálogo: agora é outra obra.
+      const limpo = core.criarItem({ ...alvo, ...dados, ...(mudouTitulo ? { catalogo: null } : {}), exemplo: false });
+      for (const k of Object.keys(alvo)) if (!(k in limpo)) delete alvo[k];
+      Object.assign(alvo, limpo);
       mudou();
       toast('Alterações salvas');
     } else {
-      const novo = core.criarItem(dados);
+      // O que a pessoa mexeu no formulário vence, inclusive o que ela deixou vazio de propósito.
+      const { certo, preenchido } = preencher(dados);
+      if (certo) for (const k of tocados) if (k in preenchido) preenchido[k] = dados[k];
+      const novo = core.criarItem(preenchido);
       adicionar([novo]);
-      toast(`${novo.titulo} entrou na roleta`);
+      toast(certo && resumoDo(novo) ? `${novo.titulo} entrou com ${resumoDo(novo)}` : `${novo.titulo} entrou na roleta`, null, certo ? { rotulo: 'Corrigir', fazer: () => abrirItem(novo) } : null);
     }
   });
+
+  const tocados = new Set();
+  const CAMPO = { genero: 'tags', outros: 'tags', plataforma: 'plataforma', novaPlataforma: 'plataforma', duracao: 'duracao', ano: 'ano', audio: 'audio', saga: 'saga', ordem: 'ordem' };
+  for (const tipo of ['input', 'change']) fItem.addEventListener(tipo, (ev) => { if (ev.isTrusted && CAMPO[ev.target.name]) tocados.add(CAMPO[ev.target.name]); });
+  ganchos.abriuItem.push(() => tocados.clear());
 
   function incluirPlataforma(nome) {
     const limpo = nome.replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -862,52 +1017,17 @@
     return existe || limpo;
   }
 
-  /* ----- Adição em massa ----- */
-  function lerMassa() {
-    const vistos = [];
-    return core.lerLista($('massa-texto').value, plataformas()).map((l) => {
-      const repetido = !!(core.acharDuplicado(rol().itens, l.titulo) || core.acharDuplicado(vistos, l.titulo));
-      vistos.push(l);
-      return { ...l, repetido };
-    });
-  }
-  function previaMassa() {
-    const l = lerMassa();
-    const forcar = $('massa-forcar').checked;
-    const n = l.filter((x) => forcar || !x.repetido).length;
-    $('massa-forcar-linha').hidden = !l.some((x) => x.repetido);
-    $('massa-previa').innerHTML = l.slice(0, 200).map((x) =>
-      `<li class="${x.repetido && !forcar ? 'repetido' : ''}"><span>${esc(x.titulo)}</span><span>${x.repetido && !forcar ? 'Já está na lista' : esc(x.plataforma || info().semOnde)}</span></li>`).join('');
-    $('massa-salvar').textContent = n ? `Adicionar ${n}` : 'Adicionar';
-    $('massa-salvar').disabled = !n;
-  }
-  $('massa-texto').addEventListener('input', previaMassa);
-  $('massa-forcar').addEventListener('change', previaMassa);
-  $('form-massa').addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const forcar = $('massa-forcar').checked;
-    const lidos = lerMassa();
-    const novos = lidos.filter((x) => forcar || !x.repetido).map((x) => core.criarItem({ titulo: x.titulo, plataforma: x.plataforma }));
-    if (!novos.length) return;
-    $('dlg-massa').close();
-    const aba = estado.aba;
-    adicionar(novos);
-    const pulados = lidos.length - novos.length;
-    toast(plural(novos.length, 'item adicionado', 'itens adicionados') + (pulados ? `, ${plural(pulados, 'repetido ignorado', 'repetidos ignorados')}` : ''), () => {
-      const ids = new Set(novos.map((i) => i.id));
-      estado.roletas[aba].itens = estado.roletas[aba].itens.filter((i) => !ids.has(i.id));
-    });
-  });
-
   /* ----- Nota ----- */
   let avaliando = null;
-  let nota = 0;
+  let notas = [0]; // uma, ou duas no modo de duas pessoas
+  const avaliadores = () => (estado.config.dois && estado.config.dois.ligado ? estado.config.dois.nomes : null);
   let aoFecharNota = null;
   const diaLocal = (iso) => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
   function abrirNota(item, depois) {
     avaliando = item;
-    nota = item.nota;
+    const dois = avaliadores();
+    notas = dois ? dois.map((n) => (item.notas ? item.notas[n] || 0 : item.nota)) : [item.nota];
     aoFecharNota = depois || null;
     $('nota-cabeca').textContent = item.titulo;
     $('nota-rotulo-data').textContent = `Dia em que foi ${info().feito}`;
@@ -919,19 +1039,30 @@
     abrir('dlg-nota');
   }
   function desenharEstrelas() {
-    trocarHtml($('estrelas'), [1, 2, 3, 4, 5].map((n) =>
-      `<button type="button" data-nota="${n}" data-chave="n${n}" class="${n <= nota ? 'cheia' : ''}" aria-pressed="${n === nota}" aria-label="${plural(n, 'estrela', 'estrelas')}">${icone('estrela')}</button>`).join(''));
+    const dois = avaliadores();
+    $('nota-legenda').textContent = dois ? 'Nota de cada um' : 'Sua nota';
+    const media = notas.filter(Boolean);
+    trocarHtml($('estrelas'), notas.map((nota, p) => `<div class="estrelas-linha">${dois ? `<span>${esc(dois[p])}</span>` : ''}<div class="estrelas" role="group"${dois ? ` aria-label="Nota de ${esc(dois[p])}"` : ''}>${[1, 2, 3, 4, 5].map((n) =>
+      `<button type="button" data-pessoa="${p}" data-nota="${n}" data-chave="n${p}-${n}" class="${n <= nota ? 'cheia' : ''}" aria-pressed="${n === nota}" aria-label="${plural(n, 'estrela', 'estrelas')}">${icone('estrela')}</button>`).join('')}</div></div>`).join('') +
+      (dois && media.length === 2 ? `<p>Média de vocês: ${((media[0] + media[1]) / 2).toLocaleString('pt-BR')}</p>` : ''));
   }
   $('estrelas').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-nota]');
     if (!b) return;
-    nota = Number(b.dataset.nota) === nota ? 0 : Number(b.dataset.nota); // tocar de novo tira a nota
+    const [p, n] = [Number(b.dataset.pessoa), Number(b.dataset.nota)];
+    notas[p] = n === notas[p] ? 0 : n; // tocar de novo tira a nota
     desenharEstrelas();
   });
   $('form-nota').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const c = ev.target.elements;
-    avaliando.nota = nota;
+    const dois = avaliadores();
+    const dadas = notas.filter(Boolean);
+    avaliando.nota = dadas.length ? Math.round(dadas.reduce((a, b) => a + b, 0) / dadas.length) : 0;
+    if (dois) {
+      avaliando.notas = Object.fromEntries(Object.entries({ ...avaliando.notas, [dois[0]]: notas[0], [dois[1]]: notas[1] }).filter((x) => x[1]));
+      if (!dadas.length) delete avaliando.notas;
+    } else if (avaliando.notas && avaliando.nota) delete avaliando.notas; // nota única dada depois substitui as separadas
     avaliando.comentario = c.comentario.value.trim();
     // Só troca a data se ela foi alterada, para não perder a hora original.
     if (c.data.value && c.data.value !== diaLocal(avaliando.feitoEm)) avaliando.feitoEm = new Date(c.data.value + 'T12:00:00').toISOString();
@@ -1020,7 +1151,7 @@
     $('historico-cabeca').textContent = `Histórico: ${info().nome}`;
     $('btn-limpar-historico').hidden = !h.length;
     $('historico').innerHTML = h.length ? h.map((x) =>
-      `<li><div><b>${esc(x.titulo)}</b><small>${dataHora(x.em)}${x.plataforma ? ' · ' + esc(x.plataforma) : ''}</small></div><span class="acao ${x.acao}">${ROTULO_ACAO[x.acao](info())}</span></li>`).join('')
+      `<li><div><b>${esc(x.titulo)}</b><small>${dataHora(x.em)}${x.plataforma ? ' · ' + esc(x.plataforma) : ''}</small></div><span class="acao ${x.acao}">${ROTULO_ACAO[x.acao](info())}${x.quem ? ` por ${esc(core.texto(x.quem, 30))}` : ''}</span></li>`).join('')
       : '<li>Nenhum sorteio ainda. Gire a roleta e o resultado aparece aqui.</li>';
     abrir('dlg-historico');
   }
@@ -1178,6 +1309,13 @@
     document.querySelector(`[name="duracaoGiro"][value="${r.config.duracao}"]`).checked = true;
     $('cfg-repetir').value = r.config.naoRepetir;
     $('cfg-pesos').checked = r.config.usarPesos;
+    $('cfg-inteligente').checked = r.config.pesoInteligente === true;
+    const dois = estado.config.dois || { ligado: false, nomes: ['Eu', 'Lara'], vetos: 1 };
+    $('cfg-dois').checked = dois.ligado;
+    $('cfg-dois-campos').hidden = !dois.ligado;
+    dois.nomes.forEach((n, i) => { $('cfg-nome-' + i).value = n; });
+    $('cfg-vetos').value = dois.vetos;
+    $('ajuda-tenho').hidden = info().tipo === 'livre';
     $('cfg-som').checked = estado.config.som;
     $('cfg-volume').value = Math.round(estado.config.volume * 100);
     $('cfg-confete').checked = estado.config.confete;
@@ -1190,7 +1328,7 @@
   function desenharPlataformas() {
     $('plataformas-cabeca').textContent = { filmes: 'Plataformas de filmes e séries', jogos: 'Plataformas de jogos', livre: 'Locais das roletas livres' }[info().tipo];
     $('cfg-plataformas').innerHTML = plataformas().map((p, i) =>
-      `<span class="chip">${esc(p)}<button class="icone" type="button" data-tirar="${i}" aria-label="Tirar ${esc(p)} das sugestões">${icone('fechar')}</button></span>`).join('');
+      `<span class="chip">${info().tipo === 'livre' ? '' : `<button class="icone tenho" type="button" data-tenho="${esc(p)}" data-chave="tenho:${esc(p)}" aria-pressed="${(estado.config.tenho || []).includes(p)}" aria-label="Temos ${esc(p)}" title="Temos esta">${icone('estrela')}</button>`}${esc(p)}<button class="icone" type="button" data-tirar="${i}" aria-label="Tirar ${esc(p)} das sugestões">${icone('fechar')}</button></span>`).join('');
   }
   $('dlg-ajustes').addEventListener('change', (ev) => {
     const a = ev.target;
@@ -1199,6 +1337,13 @@
     else if (a.name === 'tema' || a.name === 'densidade') estado.config[a.name] = a.value;
     else if (a.id === 'cfg-repetir') { c.naoRepetir = Math.min(50, Math.max(0, Math.round(Number(a.value)) || 0)); a.value = c.naoRepetir; }
     else if (a.id === 'cfg-pesos') c.usarPesos = a.checked;
+    else if (a.id === 'cfg-inteligente') c.pesoInteligente = a.checked;
+    else if (/^cfg-(dois|nome-\d|vetos)$/.test(a.id)) {
+      estado.config.dois = { ligado: $('cfg-dois').checked, nomes: [$('cfg-nome-0').value, $('cfg-nome-1').value], vetos: Number($('cfg-vetos').value) };
+      estado.config.dois = core.limparEstado({ config: { dois: estado.config.dois } }).config.dois;
+      mudou();
+      return abrirAjustes();
+    }
     else if (a.id === 'cfg-som') estado.config.som = a.checked;
     else if (a.id === 'cfg-volume') { estado.config.volume = Number(a.value) / 100; fx.acordar(); fx.clique(estado.config.volume); }
     else if (a.id === 'cfg-confete') estado.config.confete = a.checked;
@@ -1215,6 +1360,13 @@
     desenharPlataformas();
   });
   $('cfg-plataformas').addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-tenho]');
+    if (t) {
+      estado.config.tenho = alternar(estado.config.tenho || [], t.dataset.tenho);
+      mudou();
+      desenharPlataformas();
+      return [...$('cfg-plataformas').querySelectorAll('[data-tenho]')].find((x) => x.dataset.tenho === t.dataset.tenho).focus();
+    }
     const b = ev.target.closest('[data-tirar]');
     if (!b) return;
     plataformas().splice(Number(b.dataset.tirar), 1); // itens que já usam o nome não mudam
@@ -1288,6 +1440,7 @@
     if (document.body.classList.contains('foco') === sim) return;
     document.body.classList.toggle('foco', sim);
     $('btn-sair-foco').hidden = !sim;
+    avisar('ampliou', sim);
     if (sim) {
       scrollTo(0, 0);
       // Tela cheia de verdade onde existe; no iPhone a roleta só ocupa a página inteira.
@@ -1311,7 +1464,6 @@
     ampliar: () => ampliar(true),
     reduzir: () => ampliar(false),
     novo: () => abrirItem(null),
-    massa: () => { $('massa-texto').value = ''; $('massa-forcar').checked = false; previaMassa(); abrir('dlg-massa'); $('massa-texto').focus(); },
     embaralhar: () => reordenar(core.embaralhar(rol().itens), 'Lista embaralhada'),
     ordenar: () => reordenar(rol().itens.slice().sort((a, b) => alfabetica(a.titulo, b.titulo)), 'Lista em ordem alfabética'),
     eliminacao: abrirEliminacao,
@@ -1330,6 +1482,8 @@
       toast('Disputa encerrada, todos voltaram', () => Object.assign(r, antes));
     },
     instalar,
+    'ignorar-ordem': () => { rol().config.sagas = false; mudou(); toast('Continuações liberadas nesta roleta'); },
+    'respeitar-ordem': () => { delete rol().config.sagas; mudou(); },
     'limpar-filtros': () => { ses().filtros = core.filtrosVazios(); mudou(); },
     'limpar-vetos': () => { ses().vetos = []; mudou(); },
     'limpar-tudo': () => { ses().filtros = core.filtrosVazios(); ses().vetos = []; mudou(); },
@@ -1365,6 +1519,7 @@
 
   function trocarAba(id) {
     if (girando || !estado.roletas[id] || id === estado.aba) return;
+    if (organizando) organizando.clear();
     estado.aba = id;
     roleta.rot = 0;
     $('lista').scrollTop = 0;
@@ -1402,6 +1557,7 @@
   });
   $('filtro-duracao').addEventListener('change', (ev) => { ses().filtros.duracaoMax = Number(ev.target.value) || null; mudou(); });
   $('filtro-sem-duracao').addEventListener('change', (ev) => { ses().filtros.semDuracao = ev.target.checked; mudou(); });
+  $('filtro-dublado').addEventListener('change', (ev) => { ses().filtros.dublado = ev.target.checked; mudou(); });
   $('filtro-feitos').addEventListener('change', (ev) => { ses().filtros.incluirFeitos = ev.target.checked; mudou(); });
   const alternarPainel = (botao, alvo) => {
     const aberto = $(alvo).hidden;
@@ -1436,7 +1592,11 @@
       ev.preventDefault();
       if (!ev.repeat) girar();
     } else if (ev.key === 'Escape') ampliar(false);
-    else if (ev.key.toLowerCase() === 'f') ampliar(!document.body.classList.contains('foco'));
+    else if (document.body.classList.contains('foco') && ev.key.toLowerCase() !== 'f' && (ev.key.length === 1 || /^(Enter|Arrow)/.test(ev.key)) && !(ev.key === 'Enter' && ev.target.closest('button'))) {
+      // Modo TV: qualquer tecla do controle gira.
+      ev.preventDefault();
+      if (!ev.repeat) girar();
+    } else if (ev.key.toLowerCase() === 'f') ampliar(!document.body.classList.contains('foco'));
     else if (['1', '2', '3'].includes(ev.key)) trocarAba(estado.definicoes[ev.key - 1].id);
   });
   document.addEventListener('keyup', (ev) => {
@@ -1474,9 +1634,22 @@
     l.onload = () => document.fonts.load('600 16px Figtree').then(() => roleta.desenhar(), () => {});
     document.head.append(l);
   }
+  /* O que as outras telas usam. `estado` é lido a cada acesso porque restaurar um backup troca o objeto. */
+  GA.app = {
+    $, esc, icone, etiqueta, ponto, plural, estrelas, alfabetica, dataHora, dataCurta, diaLocal, reduzido, tema, tinta, toast, abrir, confirmar, janela, baixar, trocarHtml,
+    mudou, salvar, salvarSessao, trocarEstado, rol, ses, info, definicao, achar, plataformas, participantes, chances, pesos, encerrarDisputa, disputa, adicionar, excluir, marcarFeito, abrirNota, abrirItem, abrirRoleta,
+    irPara, trocarAba, girar, travar, registrar, anotar, mostrarResultado, fecharResultado, desenharTudo, desenharRoda, desenharLista, desenharEstrelas, preencher, naoReconhecido, resumoDo, textoAndamento, incluirPlataforma, limparAvisos, ampliar,
+    ACOES, JANELAS, ganchos, roleta, armazem, fItem, fRoleta, marcar, MS_GIRO, VOLTAS,
+    get estado() { return estado; }, get girando() { return girando; }, get resultado() { return resultado; },
+    get organizando() { return organizando; }, set organizando(v) { organizando = v; }
+  };
+
   $('selo-versao').textContent = viagem.curta(GA.VERSAO_APP);
+  // Conta o tempo de fila a partir de agora para o que entrou antes de o app guardar a data.
+  let semData = false;
+  for (const r of Object.values(estado.roletas)) for (const i of r.itens) if (!i.criadoEm) { i.criadoEm = new Date().toISOString(); semData = true; }
   desenharTudo();
-  if (carga.novo || carga.migrado || carga.recuperado) salvar();
+  if (semData || carga.novo || carga.migrado || carga.recuperado) salvar();
   if (carga.recuperado) toast('Os dados salvos estavam ilegíveis. Guardei uma cópia e abri a última versão legível.');
   if (armazem.falso) toast('Este navegador não permite salvar. As mudanças somem ao fechar a página.');
 })();
