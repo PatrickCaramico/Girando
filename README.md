@@ -35,11 +35,33 @@ Depois abra <http://localhost:8080>.
 Para atualizar, arraste a pasta de novo em *Deploys*, no mesmo site. Suas listas não são afetadas.
 Quem tiver o link vê o app com a lista inicial, mas nunca as suas mudanças: elas ficam só no seu navegador.
 
-## Instalar como aplicativo
+## Instalar no celular
 
-Abra o app pelo endereço publicado (não pelo arquivo) e vá em *Configurações → Usar como aplicativo*.
-No iPhone, use *Compartilhar → Adicionar à Tela de Início* no Safari. Depois da primeira abertura com internet,
-ele funciona sem conexão.
+Não precisa de loja de aplicativos. Abra no celular o endereço do app: o
+[GitHub Pages](https://patrickcaramico.github.io/Girando/) ou o seu no Netlify.
+
+**Android (Chrome)**
+
+1. Abra o endereço no Chrome.
+2. Toque no ícone de ajustes do app, no canto de cima, e vá até *Usar como aplicativo*.
+3. Toque em *Instalar* e confirme.
+
+Se o botão não aparecer, abra o menu do Chrome (três pontinhos) e toque em *Adicionar à tela inicial* ou *Instalar app*.
+
+**iPhone e iPad (Safari)**
+
+1. Abra o endereço no Safari.
+2. Toque em *Compartilhar* (o quadrado com a seta para cima).
+3. Escolha *Adicionar à Tela de Início* e toque em *Adicionar*.
+
+**No computador (Chrome ou Edge)**, use o mesmo botão *Instalar* em *Configurações → Usar como aplicativo*.
+
+Bom saber:
+
+- Abra uma vez com internet. Depois disso, o app funciona sem conexão.
+- Escolha um endereço só e instale por ele: cada endereço guarda as próprias listas.
+- No iPhone, o app instalado pode começar com a lista inicial, separado do Safari. Se você já mudou algo no
+  navegador, baixe um backup antes e restaure dentro do app instalado.
 
 ## Backup e troca de aparelho
 
