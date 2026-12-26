@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gira Aí! — Roleta de Filmes e Jogos</title>
+<meta name="description" content="Gire a roleta e resolva em segundos o que assistir ou jogar hoje.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070812">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%237B2FD6'/%3E%3Cpath d='M16 16V1a15 15 0 0 1 13 22.5z' fill='%233EE6F0'/%3E%3Cpath d='M16 16 29 23.5A15 15 0 0 1 3 23.5z' fill='%23FF9BD2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23070812'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-aba="juntos">
+
+<!-- Ícones (SVG inline, reutilizados com <use>) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-historico" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 3.8v4.6h4.6M12 7.5V12l3.2 2"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M4 16.5v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5m0-5-5 5"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-colar" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h7M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+    <symbol id="i-embaralhar" viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21m0 0-3-3m3 3-3 3M3 17h3.5c1.6 0 2.8-1 3.8-2.4M13.7 9.4C14.7 8 15.9 7 17.5 7H21m0 0-3-3m3 3-3 3"/></symbol>
+    <symbol id="i-az" viewBox="0 0 24 24"><path d="m3.5 11 3-7 3 7M4.5 9h4M4 14h5l-5 6h5M16.5 4v16m0 0 3.5-3.5M16.5 20 13 16.5"/></symbol>
+    <symbol id="i-eliminar" viewBox="0 0 24 24"><path d="M7 4h10v4.5a5 5 0 0 1-10 0zM7 5.5H4c0 3 1 4.5 3.3 4.8M17 5.5h3c0 3-1 4.5-3.3 4.8M12 13.5V17m-4 3.5h8M9.5 17h5v3.5h-5z"/></symbol>
+    <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="i-editar" viewBox="0 0 24 24"><path d="m4 20 .8-4L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8 19.2zM14 7l3 3"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5v-2h5v2M6.5 6.5l.8 13h9.4l.8-13M10.2 10.5v5.5m3.6-5.5v5.5"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-2"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.8l-5.3 2.9 1.1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-vetar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-girar" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 18 17M20.5 5v6.5H14"/></symbol>
+  </defs>
+</svg>
+
+<header class="topo">
+  <div class="marca" aria-label="Gira Aí!">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#7B2FD6"/><path d="M16 16V1a15 15 0 0 1 13 22.5z" fill="#3EE6F0"/><path d="M16 16 29 23.5A15 15 0 0 1 3 23.5z" fill="#FF9BD2"/><circle cx="16" cy="16" r="5" fill="#070812"/></svg>
+    <span aria-hidden="true">Gira Aí!</span>
+  </div>
+  <nav class="abas" id="abas" aria-label="Escolher roleta"></nav>
+  <div class="topo-acoes">
+    <button class="icone" id="btn-som" type="button"></button>
+    <button class="icone" type="button" data-abre="historico" aria-label="Histórico de sorteios" title="Histórico"><svg class="i"><use href="#i-historico"/></svg></button>
+    <button class="icone" type="button" data-abre="backup" aria-label="Backup e exportação" title="Backup"><svg class="i"><use href="#i-backup"/></svg></button>
+    <button class="icone" type="button" data-abre="ajustes" aria-label="Configurações" title="Configurações"><svg class="i"><use href="#i-ajustes"/></svg></button>
+  </div>
+</header>
+
+<main class="corpo">
+  <section class="palco" aria-labelledby="pergunta">
+    <h1 id="pergunta"></h1>
+
+    <div class="filtros" id="filtros">
+      <div class="filtros-linha">
+        <div class="chips" id="chips-plataforma" role="group" aria-label="Filtrar por plataforma"></div>
+        <button class="chip chip-mais" id="btn-filtros" type="button" aria-expanded="false" aria-controls="filtros-extra"><svg class="i"><use href="#i-filtro"/></svg><span>Mais filtros</span></button>
+      </div>
+      <div class="filtros-extra" id="filtros-extra" hidden>
+        <div>
+          <h2>Gênero</h2>
+          <div class="chips" id="chips-tag" role="group" aria-label="Filtrar por gênero"></div>
+        </div>
+        <div class="filtros-campos">
+          <label class="campo"><span id="rotulo-duracao">Duração máxima</span><select id="filtro-duracao"></select></label>
+          <label class="marca-op"><input type="checkbox" id="filtro-sem-duracao"><span>Incluir itens sem duração informada</span></label>
+          <label class="marca-op"><input type="checkbox" id="filtro-feitos"><span id="rotulo-feitos"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="faixa-eliminacao" id="faixa-eliminacao" hidden>
+      <p><strong>Modo eliminação</strong> <span id="texto-eliminacao"></span></p>
+      <button class="btn mini" type="button" data-acao="eliminacao-restaurar">Restaurar todos</button>
+      <button class="btn mini" type="button" data-acao="eliminacao-encerrar">Encerrar</button>
+    </div>
+
+    <div class="roda" id="roda">
+      <svg class="luzes" id="luzes" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <canvas id="disco" role="img" aria-label="Roleta"></canvas>
+      <button class="girar" id="btn-girar" type="button">Girar</button>
+      <svg class="ponteiro" id="ponteiro" viewBox="0 0 60 44" aria-hidden="true"><path d="M2 22 44 5a14 14 0 1 1 0 34z"/><circle cx="45" cy="22" r="5.5"/></svg>
+      <div class="roda-vazia" id="roda-vazia" hidden></div>
+    </div>
+
+    <p class="visor" id="visor" aria-hidden="true"></p>
+    <div class="participando" id="participando"></div>
+
+    <div class="palco-acoes">
+      <button class="btn" type="button" data-acao="eliminacao" id="btn-eliminacao"><svg class="i"><use href="#i-eliminar"/></svg>Modo eliminação</button>
+      <button class="btn" type="button" data-acao="embaralhar"><svg class="i"><use href="#i-embaralhar"/></svg>Embaralhar</button>
+      <button class="btn" type="button" data-acao="ordenar"><svg class="i"><use href="#i-az"/></svg>Ordenar A–Z</button>
+    </div>
+    <p class="atalhos"><kbd>Espaço</kbd> gira <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> troca de roleta <kbd>Esc</kbd> fecha janelas</p>
+  </section>
+
+  <section class="painel" id="painel" aria-labelledby="painel-titulo">
+    <div class="painel-topo">
+      <h2 id="painel-titulo">Lista</h2>
+      <button class="btn mini so-celular" id="btn-recolher" type="button" aria-expanded="true" aria-controls="painel-corpo">Recolher</button>
+    </div>
+    <div id="painel-corpo" class="painel-corpo">
+      <form class="rapido" id="form-rapido" autocomplete="off">
+        <input id="campo-rapido" type="text" maxlength="260" placeholder="Título (Plataforma)" aria-label="Adicionar título rápido">
+        <button class="btn cheio" type="submit">Adicionar</button>
+      </form>
+      <div class="painel-botoes">
+        <button class="btn mini" type="button" data-acao="novo"><svg class="i"><use href="#i-mais"/></svg>Com detalhes</button>
+        <button class="btn mini" type="button" data-acao="massa"><svg class="i"><use href="#i-colar"/></svg>Colar vários</button>
+      </div>
+      <div class="segmentos" id="segmentos" role="group" aria-label="Filtrar lista por status"></div>
+      <div class="lista-filtros">
+        <label class="busca"><svg class="i"><use href="#i-busca"/></svg><input type="search" id="busca" placeholder="Buscar na lista" aria-label="Buscar na lista"></label>
+        <select id="lista-plataforma" aria-label="Filtrar lista por plataforma"></select>
+      </div>
+      <div class="aviso-exemplos" id="aviso-exemplos" hidden><span>Há itens de exemplo nesta lista.</span><button class="btn mini" type="button" data-acao="apagar-exemplos">Apagar exemplos</button></div>
+      <ul class="lista" id="lista"></ul>
+      <div class="lista-vazia" id="lista-vazia" hidden></div>
+    </div>
+  </section>
+</main>
+
+<div class="sr" id="anuncio" role="status" aria-live="polite"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<!-- Resultado -->
+<dialog class="resultado" id="dlg-resultado" aria-labelledby="res-titulo" aria-describedby="res-meta">
+  <canvas class="confete" id="confete" aria-hidden="true"></canvas>
+  <div class="bilhete">
+    <button class="icone fechar" type="button" data-fechar aria-label="Fechar sem decidir"><svg class="i"><use href="#i-fechar"/></svg></button>
+    <div class="bilhete-info">
+      <p class="bilhete-olho" id="res-olho"></p>
+      <h2 id="res-titulo" tabindex="-1" autofocus></h2>
+      <p class="bilhete-meta" id="res-meta"></p>
+      <p class="bilhete-obs" id="res-obs"></p>
+    </div>
+    <div class="bilhete-acoes" id="res-acoes"></div>
+  </div>
+</dialog>
+
+<!-- Adicionar / editar -->
+<dialog class="janela" id="dlg-item" aria-labelledby="item-cabeca">
+  <form id="form-item" autocomplete="off" novalidate>
+    <header><h2 id="item-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <label class="campo"><span>Título</span><input name="titulo" type="text" maxlength="200" required aria-describedby="item-erro"></label>
+      <p class="erro" id="item-erro" role="alert" hidden></p>
+      <div class="dupla">
+        <label class="campo"><span>Plataforma</span><select name="plataforma"></select></label>
+        <label class="campo"><span id="item-rotulo-duracao"></span><input name="duracao" type="number" min="0" step="any" inputmode="decimal"></label>
+      </div>
+      <label class="campo" id="campo-nova-plataforma" hidden><span>Nome da nova plataforma</span><input name="novaPlataforma" type="text" maxlength="60"></label>
+      <label class="campo"><span>Gêneros, separados por vírgula</span><input name="tags" type="text" maxlength="300"></label>
+      <fieldset class="campo"><legend>Tamanho da fatia</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="peso" value="1"><span>Normal</span></label>
+          <label><input type="radio" name="peso" value="2"><span>2× maior</span></label>
+          <label><input type="radio" name="peso" value="3"><span>3× maior</span></label>
+        </div>
+      </fieldset>
+      <label class="campo"><span>Observação</span><textarea name="obs" rows="2" maxlength="500"></textarea></label>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="item-salvar"></button></footer>
+  </form>
+</dialog>
+
+<!-- Adição em massa -->
+<dialog class="janela" id="dlg-massa" aria-labelledby="massa-cabeca">
+  <form id="form-massa">
+    <header><h2 id="massa-cabeca">Colar vários títulos</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <label class="campo"><span>Um título por linha. A plataforma pode vir entre parênteses.</span><textarea id="massa-texto" rows="7" spellcheck="false"></textarea></label>
+      <label class="marca-op" id="massa-forcar-linha" hidden><input type="checkbox" id="massa-forcar"><span>Adicionar também os repetidos</span></label>
+      <ul class="previa" id="massa-previa" aria-label="Prévia"></ul>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn cheio" type="submit" id="massa-salvar"></button></footer>
+  </form>
+</dialog>
+
+<!-- Avaliação -->
+<dialog class="janela pequena" id="dlg-nota" aria-labelledby="nota-cabeca">
+  <form id="form-nota" autocomplete="off">
+    <header><h2 id="nota-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+    <div class="janela-corpo">
+      <fieldset class="campo"><legend>Sua nota</legend><div class="estrelas" id="estrelas"></div></fieldset>
+      <label class="campo"><span>Comentário curto</span><input name="comentario" type="text" maxlength="300"></label>
+      <label class="campo"><span id="nota-rotulo-data"></span><input name="data" type="date"></label>
+    </div>
+    <footer><button class="btn" type="button" data-fechar>Agora não</button><button class="btn cheio" type="submit">Salvar nota</button></footer>
+  </form>
+</dialog>
+
+<!-- Histórico -->
+<dialog class="janela" id="dlg-historico" aria-labelledby="historico-cabeca" data-leve>
+  <header><h2 id="historico-cabeca"></h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo"><ul class="historico" id="historico"></ul></div>
+  <footer><button class="btn" type="button" data-acao="limpar-historico" id="btn-limpar-historico">Limpar histórico</button></footer>
+</dialog>
+
+<!-- Backup -->
+<dialog class="janela pequena" id="dlg-backup" aria-labelledby="backup-cabeca" data-leve>
+  <header><h2 id="backup-cabeca">Backup</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo">
+    <section class="bloco"><h3>Tudo, em um arquivo</h3><p>As três roletas, históricos, notas e configurações. Use para trocar de aparelho.</p>
+      <div class="linha-botoes"><button class="btn cheio" type="button" data-acao="exportar-json">Baixar backup</button><button class="btn" type="button" data-acao="importar">Restaurar backup</button></div>
+      <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    </section>
+    <section class="bloco"><h3 id="texto-cabeca"></h3><p>Um título por linha, só o que ainda está na fila.</p>
+      <label class="marca-op"><input type="checkbox" id="texto-plataforma"><span>Incluir a plataforma entre parênteses</span></label>
+      <div class="linha-botoes"><button class="btn" type="button" data-acao="exportar-texto">Baixar texto</button><button class="btn" type="button" data-acao="copiar-texto" id="btn-copiar">Copiar</button></div>
+    </section>
+  </div>
+</dialog>
+
+<!-- Configurações -->
+<dialog class="janela pequena" id="dlg-ajustes" aria-labelledby="ajustes-cabeca" data-leve>
+  <header><h2 id="ajustes-cabeca">Configurações</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo">
+    <section class="bloco"><h3 id="ajustes-roleta"></h3>
+      <fieldset class="campo"><legend>Duração do giro</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="duracaoGiro" value="rapido"><span>Rápido</span></label>
+          <label><input type="radio" name="duracaoGiro" value="normal"><span>Normal</span></label>
+          <label><input type="radio" name="duracaoGiro" value="lento"><span>Lento</span></label>
+        </div>
+      </fieldset>
+      <label class="campo em-linha"><span>Não repetir os últimos sorteados<small>0 desliga</small></span><input type="number" id="cfg-repetir" min="0" max="50" inputmode="numeric"></label>
+      <label class="interruptor"><span>Fatias maiores para prioridades</span><input type="checkbox" id="cfg-pesos"></label>
+    </section>
+    <section class="bloco"><h3>Em todas as roletas</h3>
+      <label class="interruptor"><span>Som</span><input type="checkbox" id="cfg-som"></label>
+      <label class="campo em-linha"><span>Volume</span><input type="range" id="cfg-volume" min="0" max="100" step="5"></label>
+      <label class="interruptor"><span>Confete</span><input type="checkbox" id="cfg-confete"></label>
+    </section>
+    <section class="bloco"><h3 id="plataformas-cabeca"></h3>
+      <div class="chips" id="cfg-plataformas"></div>
+      <form class="rapido" id="form-plataforma" autocomplete="off"><input type="text" id="cfg-nova-plataforma" maxlength="60" placeholder="Nova plataforma" aria-label="Nova plataforma"><button class="btn" type="submit">Adicionar</button></form>
+    </section>
+  </div>
+</dialog>
+
+<!-- Iniciar eliminação -->
+<dialog class="janela pequena" id="dlg-eliminacao" aria-labelledby="elim-cabeca" data-leve>
+  <header><h2 id="elim-cabeca">Modo eliminação</h2><button class="icone" type="button" data-fechar aria-label="Fechar"><svg class="i"><use href="#i-fechar"/></svg></button></header>
+  <div class="janela-corpo"><p>Cada sorteado sai da roleta. Quem sobrar por último é a escolha. Quantos entram na disputa?</p><div class="linha-botoes" id="elim-opcoes"></div></div>
+</dialog>
+
+<!-- Confirmação genérica -->
+<dialog class="janela pequena" id="dlg-confirmar" aria-labelledby="conf-titulo" aria-describedby="conf-texto">
+  <form method="dialog">
+    <header><h2 id="conf-titulo"></h2></header>
+    <div class="janela-corpo"><p id="conf-texto"></p></div>
+    <footer><button class="btn" value="nao" autofocus>Cancelar</button><button class="btn cheio" value="sim" id="conf-ok"></button></footer>
+  </form>
+</dialog>
+
+<noscript><p style="padding:2rem;text-align:center">O Gira Aí! precisa de JavaScript para funcionar.</p></noscript>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/wheel.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

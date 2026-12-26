@@ -1,0 +1,215 @@
+/* Gira Aí! — desenho e giro da roleta.
+   O disco é desenhado uma vez no Canvas e girado por CSS transform (barato até com 300 itens). */
+(function () {
+  'use strict';
+  const GA = globalThis.GA;
+  const core = GA.core;
+  const TAU = core.TAU;
+  const FONTE = 'Figtree, "Segoe UI", system-ui, sans-serif';
+
+  class Roleta {
+    constructor({ canvas, ponteiro, luzes, aoPassar }) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.ponteiro = ponteiro;
+      this.aoPassar = aoPassar || (() => {});
+      this.fatias = [];
+      this.rot = 0;
+      this.destaque = -1;
+      this.girando = false;
+      this.angPonteiro = 0;
+      this.velPonteiro = 0;
+      this.criarLuzes(luzes);
+      new ResizeObserver(() => this.desenhar()).observe(canvas);
+    }
+
+    /** Lâmpadas de letreiro de cinema em volta do disco. */
+    criarLuzes(svg) {
+      const n = 40;
+      let s = '<circle cx="50" cy="50" r="47.2" class="aro"/>';
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + TAU / n / 2;
+        s += `<circle class="luz l${i % 4}" r=".85" cx="${(50 + 47.2 * Math.cos(a)).toFixed(3)}" cy="${(50 + 47.2 * Math.sin(a)).toFixed(3)}"/>`;
+      }
+      svg.innerHTML = s;
+    }
+
+    definir(lista, usarPesos, paleta) {
+      this.fatias = core.fatias(lista, usarPesos);
+      this.paleta = paleta;
+      this.destaque = -1;
+      if (this.rot === 0 && this.fatias.length) this.rot = -this.fatias[0].fim / 2;
+      this.aplicarRotacao();
+      this.desenhar();
+    }
+
+    destacar(i) { this.destaque = i; this.desenhar(); }
+    noPonteiro() { return this.fatias.length ? core.sobPonteiro(this.fatias, this.rot) : -1; }
+    aplicarRotacao() { this.canvas.style.transform = `rotate(${this.rot}rad)`; }
+
+    desenhar() {
+      const lado = this.canvas.clientWidth;
+      if (!lado) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const px = Math.round(lado * dpr);
+      if (this.canvas.width !== px) this.canvas.width = this.canvas.height = px;
+      const g = this.ctx;
+      const R = lado / 2;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, lado, lado);
+      g.translate(R, R);
+
+      const n = this.fatias.length;
+      this.legivel = true;
+      if (!n) {
+        g.beginPath(); g.arc(0, 0, R - 1, 0, TAU);
+        g.fillStyle = '#12162B'; g.fill();
+        return;
+      }
+      this.fatias.forEach((f, i) => {
+        const cor = core.corDaFatia(i, n, this.paleta);
+        g.globalAlpha = this.destaque >= 0 && this.destaque !== i ? 0.28 : 1;
+        g.beginPath();
+        if (n > 1) g.moveTo(0, 0);
+        g.arc(0, 0, R, f.ini, f.fim);
+        g.closePath();
+        g.fillStyle = cor;
+        g.fill();
+        if (n > 1 && n <= 120) {
+          g.strokeStyle = 'rgba(7,8,18,.55)';
+          g.lineWidth = n > 60 ? 0.6 : 1.4;
+          g.stroke();
+        }
+        this.escrever(f, cor, R, lado);
+      });
+      g.globalAlpha = 1;
+
+      // Sombra só junto ao cubo e à borda: dá volume sem tirar contraste do texto.
+      const s = g.createRadialGradient(0, 0, 0, 0, 0, R);
+      s.addColorStop(0, 'rgba(7,8,18,.6)');
+      s.addColorStop(0.3, 'rgba(7,8,18,0)');
+      s.addColorStop(0.955, 'rgba(7,8,18,0)');
+      s.addColorStop(1, 'rgba(7,8,18,.5)');
+      g.fillStyle = s;
+      g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+    }
+
+    /** Texto do centro para a borda; reduz a letra e corta com reticências quando não cabe. */
+    escrever(f, cor, R, lado) {
+      const g = this.ctx;
+      const ang = Math.min(f.fim - f.ini, 1.2);
+      const borda = R * 0.905;
+      const cubo = R * 0.285;
+      const n = this.fatias.length;
+      const maximo = Math.min(lado * (n <= 12 ? 0.042 : n <= 24 ? 0.036 : 0.031), 24, ang * borda * 0.56);
+      if (maximo < 5) { this.legivel = false; return; } // fatia fina demais: quem mostra o nome é o visor
+      const fonte = (t) => { g.font = `600 ${t}px ${FONTE}`; };
+      // A letra precisa caber na altura da fatia no ponto mais interno do texto.
+      const largura = (t) => borda - Math.max(cubo, (t * 1.02) / ang);
+      let tam = maximo;
+      fonte(tam);
+      // Título longo: primeiro encolhe até 78%, só depois corta.
+      while (tam > maximo * 0.78 && tam > 9 && g.measureText(f.item.titulo).width > largura(tam)) fonte(tam -= 0.5);
+      g.save();
+      g.rotate((f.ini + f.fim) / 2);
+      g.textAlign = 'right';
+      g.textBaseline = 'middle';
+      g.fillStyle = core.corDoTexto(cor);
+      g.fillText(this.cortar(f.item.titulo, largura(tam)), borda, tam * 0.05);
+      g.restore();
+    }
+
+    cortar(titulo, largura) {
+      const g = this.ctx;
+      if (g.measureText(titulo).width <= largura) return titulo;
+      const letras = Array.from(titulo); // não parte emojis ao meio
+      let a = 0;
+      let b = letras.length;
+      while (a < b) {
+        const m = (a + b + 1) >> 1;
+        if (g.measureText(letras.slice(0, m).join('').trimEnd() + '…').width <= largura) a = m; else b = m - 1;
+      }
+      return a ? letras.slice(0, a).join('').trimEnd().replace(/[:,;–-]$/, '') + '…' : '';
+    }
+
+    /**
+     * Gira até a fatia `alvo`. O índice devolvido NÃO é o alvo repassado: é lido da
+     * posição final do disco, então a tela e o resultado não têm como divergir.
+     */
+    girar(alvo, { duracao, voltas }) {
+      this.girando = true;
+      this.destaque = -1;
+      this.rot = this.rot % TAU;
+      this.desenhar();
+      const de = this.rot;
+      const ate = core.rotacaoAlvo(this.fatias[alvo], de, voltas);
+      const terminar = () => {
+        this.rot = ate;
+        this.aplicarRotacao();
+        this.girando = false;
+        const i = this.noPonteiro();
+        this.destacar(i);
+        return i;
+      };
+      if (!duracao) return Promise.resolve(terminar()); // movimento reduzido
+
+      return new Promise((resolver) => {
+        const inicio = performance.now();
+        let anterior = inicio;
+        let ultimo = this.noPonteiro();
+        let fim = false;
+        const concluir = () => {
+          if (fim) return;
+          fim = true;
+          clearTimeout(reserva);
+          resolver(terminar());
+          this.acalmarPonteiro();
+        };
+        // Com a aba em segundo plano o requestAnimationFrame para; o giro termina mesmo assim.
+        const reserva = setTimeout(concluir, duracao + 400);
+        const quadro = (agora) => {
+          if (fim) return;
+          const t = (agora - inicio) / duracao;
+          if (t >= 1) return concluir();
+          this.rot = de + (ate - de) * core.curva(t);
+          this.aplicarRotacao();
+          const i = this.noPonteiro();
+          if (i !== ultimo) {
+            ultimo = i;
+            this.velPonteiro = -950; // a divisória empurra a ponta para baixo
+            this.aoPassar(this.fatias[i].item);
+          }
+          this.moverPonteiro((agora - anterior) / 1000);
+          anterior = agora;
+          requestAnimationFrame(quadro);
+        };
+        requestAnimationFrame(quadro);
+      });
+    }
+
+    /** Mola amortecida: o ponteiro volta ao lugar depois de cada batida. */
+    moverPonteiro(dt) {
+      const passo = Math.min(dt, 0.034) / 4;
+      for (let i = 0; i < 4; i++) {
+        this.velPonteiro += (-1500 * this.angPonteiro - 34 * this.velPonteiro) * passo;
+        this.angPonteiro = Math.max(-24, Math.min(8, this.angPonteiro + this.velPonteiro * passo));
+      }
+      this.ponteiro.style.transform = `rotate(${this.angPonteiro.toFixed(2)}deg)`;
+    }
+
+    acalmarPonteiro() {
+      let anterior = performance.now();
+      const quadro = (agora) => {
+        if (this.girando) return;
+        this.moverPonteiro((agora - anterior) / 1000);
+        anterior = agora;
+        if (Math.abs(this.angPonteiro) > 0.05 || Math.abs(this.velPonteiro) > 1) return requestAnimationFrame(quadro);
+        this.angPonteiro = this.velPonteiro = 0;
+        this.ponteiro.style.transform = '';
+      };
+      requestAnimationFrame(quadro);
+    }
+  }
+
+  GA.Roleta = Roleta;
+})();
