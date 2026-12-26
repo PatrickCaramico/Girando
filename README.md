@@ -5,7 +5,7 @@
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-7B2FD6)](LICENSE)
 
 Roletas independentes para decidir em segundos o que assistir ou jogar: **Juntos**, **Só Eu**, **Jogos** e as que você criar.
-HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave de API.
+HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave de API. Funciona sem internet.
 
 **[Abrir o Vem Girar!](https://patrickcaramico.github.io/Girando/)** no celular ou no computador.
 
@@ -13,7 +13,7 @@ HTML, CSS e JavaScript puro: sem instalação, sem build, sem login e sem chave 
 
 ![A mesma roleta no tema pastel](docs/pastel.png)
 
-<img src="docs/celular.png" alt="Tema pastel no celular" width="280">
+<img src="docs/celular.png" alt="Tema pastel no celular" width="280"> <img src="docs/ideias.png" alt="Ideias pra vocês, com o motivo de cada sugestão" width="280"> <img src="docs/climas.png" alt="Três perguntas para decidir" width="280">
 
 ## Usar no computador
 
@@ -75,6 +75,75 @@ Cada roleta tem lista, histórico, notas, filtros e estatísticas próprios, e t
 Para renomear, trocar a cor, duplicar ou excluir, abra a roleta e toque em *Roleta*, no topo da lista.
 Juntos, Só Eu e Jogos podem ser renomeadas, mas não excluídas.
 
+Em *Comece de um modelo* há roletas prontas ("Só Terror", "Jogos Coop", "Restaurantes"…), com tudo editável antes de criar.
+*Sugerir nome* combina o tipo com um clima, e pode ser tocado até agradar.
+
+## Ideias e catálogo
+
+*Ideias pra vocês* sugere o que ver ou jogar a partir de um catálogo de cerca de 290 títulos que vem dentro do app.
+
+- Cada cartão diz por que apareceu. *Adicionar*, *Já vi*, *Depois* (volta em uns dias) e *Não quero* (não volta) ensinam o gosto de vocês.
+- Ele nunca sugere o que já está em alguma roleta, foi visto ou recusado. O aprendizado fica no aparelho.
+- Em *Configurações*, a estrela marca as plataformas que vocês têm: elas ganham prioridade.
+- Uma coleção (Natal, Halloween, para chorar…) vira roleta em um toque.
+
+O mesmo catálogo preenche os itens que você adiciona. Só um título reconhecido sem dúvida é completado sozinho, e só nos campos vazios.
+Com títulos parecidos o app pergunta. O que ele não conhece entra normalmente, sem gênero, e aparece em *Cuidar da lista*.
+**A plataforma é uma sugestão de 26/12/2026:** os catálogos mudam, então confira antes.
+
+## Decidir rápido
+
+- **Climas:** *Noite com a Lara*, *Sexta do Terror*, *Sessão rápida*… aplicam os filtros e já giram. Em *Editar* dá para mudar, excluir ou salvar o filtro atual como um clima novo, para uma roleta ou para todas.
+- **Não sei o que quero:** três perguntas montam o filtro. Se nada combinar, ele afrouxa e avisa.
+- **Fichas de veto:** em *Configurações → A dois*, cada um tem um veto por noite (dá para mudar). Acabou a ficha, a roleta manda. A noite vira às 5h.
+- **Chance inteligente:** opcional e desligada de início. O que espera há meses ganha fatia maior, e *Ver por quê* explica cada chance.
+
+## Cuidar da lista
+
+O botão reúne *Completar informações*, *Caixa de entrada*, *Organizar* e a saúde da lista (repetidos, esquecidos, sempre vetados, continuações).
+
+- **Importar:** cole texto ou links, ou abra um CSV do Letterboxd ou de planilha (título, ano, nota, data). A prévia deixa corrigir tudo antes.
+- **Compartilhar para o app:** no Android, com o app instalado, *Vem Girar!* aparece no menu Compartilhar. O iPhone não oferece isso a apps da web: use *Colar* na caixa de entrada.
+- **Organizar:** arraste pela alça (ou use as setas nela) e mude gênero, plataforma ou status de vários. As abas também se arrastam: no celular, segure um instante.
+- **Sagas:** preencha *Saga* e *Parte* no item. A parte 2 só entra na roda depois da 1, a não ser que você toque em *Sortear mesmo assim*.
+
+## Compartilhar, TV e retrospectiva
+
+- **Mandar uma cópia** (em *Roleta*) gera link e QR Code com os títulos da fila. Notas, comentários, observações e histórico não vão. O conteúdo fica depois do `#` do endereço, que o navegador não envia ao servidor.
+- No resultado: *Marcar horário* (Google Agenda ou um arquivo de lembrete), *WhatsApp* e *Imagem*.
+- **Modo TV:** em *Ampliar*, qualquer tecla ou uma sacudida no celular gira, e a tela não apaga.
+- **Retrospectiva:** em *Estatísticas*, o mês ou o ano de vocês em uma imagem.
+
+## Sincronizar celular e PC
+
+É opcional. Sem configurar nada, o app funciona completo e as listas ficam só no aparelho.
+Para ligar, o dono do site cria um projeto gratuito no [Supabase](https://supabase.com) uma vez, em uns 10 minutos:
+
+1. Crie uma conta e um projeto em <https://supabase.com/dashboard>. Escolha a região *São Paulo* e guarde a senha do banco: o app não precisa dela.
+2. Em **Authentication → Sign In / Providers**, ligue **Allow anonymous sign-ins** e salve. Ninguém precisa de e-mail ou senha.
+3. Em **SQL Editor**, cole todo o conteúdo de [`nuvem/supabase.sql`](nuvem/supabase.sql) e clique em **Run**.
+4. Em **Project Settings → API Keys**, copie a chave **pública** (*publishable*, começa com `sb_publishable_`). O endereço do projeto fica em **Data API** e termina em `.supabase.co`.
+5. Cole os dois em [`js/config.js`](js/config.js) e publique o site.
+
+> **Nunca** cole a chave secreta (`sb_secret_…` ou `service_role`). O app se recusa a usá-la. A pública pode ficar no site porque as
+> tabelas são fechadas: só dá para chamar as funções do arquivo SQL, e cada uma confere se aquele aparelho tem acesso.
+
+Depois, nos aparelhos:
+
+1. No primeiro, *Configurações → Sincronizar aparelhos → Começar por aqui*.
+2. Toque em *Conectar outro aparelho* e aponte a câmera do outro para o QR Code, ou digite o código. Ele vale 10 minutos, uma vez.
+3. Se os dois tiverem listas, escolha entre juntar, usar a nuvem ou usar o aparelho. Antes, fica guardada uma cópia dos dois lados.
+
+Como se comporta:
+
+- **Sem internet** tudo funciona, e o que mudou sobe depois. O topo da lista mostra *Sincronizado* ou quantas mudanças esperam.
+- **Mudou nos dois lados?** Fica a mais recente, item por item, e a outra continua disponível em *Conflitos resolvidos*. Editar vence excluir.
+- **Roleta a dois:** *Roleta → Usar com outra pessoa* convida por link. Vocês veem a mesma lista, quem adicionou e a nota de cada um. As outras roletas não aparecem.
+- **Girar ao vivo:** a roda anda igual em todos os aparelhos, com veto e votação entre finalistas. Dá para convidar alguém só por hoje.
+- *Baixar tudo* e *Apagar tudo da nuvem* ficam na mesma janela.
+- Tema, tamanho e som são de cada aparelho.
+- O plano gratuito do Supabase pausa projetos parados por cerca de uma semana. As listas continuam nos aparelhos; reative no painel e a sincronização volta.
+
 ## Cores por gênero
 
 O **gênero principal** do item define a cor da fatia: romance é rosa, terror é preto, comédia é amarela.
@@ -127,6 +196,7 @@ As listas ficam salvas **neste navegador, neste endereço**. O arquivo aberto no
 são três cópias separadas. Limpar os dados do navegador apaga tudo, então vale baixar um backup de vez em quando.
 
 - **Salvar:** ícone de download no topo → *Baixar backup*.
+- **Pela câmera:** *Mostrar QR Code* leva o backup inteiro, quando ele é pequeno o bastante.
 - **Restaurar ou levar para outro aparelho:** mesmo lugar → *Restaurar backup* e escolha o arquivo `.json`.
   O app confere o arquivo, pede confirmação e permite desfazer.
 
@@ -137,6 +207,8 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 | Espaço | Girar |
 | 1 / 2 / 3 | As três primeiras roletas (Juntos, Só Eu e Jogos) |
 | F | Ampliar a roleta ou voltar |
+| Ctrl + K | Buscar em todas as roletas |
+| Qualquer tecla | No modo ampliado, girar |
 | Esc | Fechar janela ou sair do modo ampliado |
 
 ## O que está pronto
@@ -150,6 +222,7 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - Instalável no celular e no PC, com uso sem internet.
 - Lista com formulário completo, adição rápida, colar vários, busca, status, notas, comentários e histórico.
 - Filtros por plataforma, gênero e duração; backup em JSON e lista em texto.
+- Ideias, climas, sagas, importação, links, retrospectiva e sincronização opcional, explicados acima.
 - Celular, tablet e desktop; teclado, leitor de tela e movimento reduzido.
 
 ## Decisões tomadas
@@ -160,8 +233,8 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Na eliminação, quem é sorteado sai** e o último que sobra vence. Só o vencedor vai para o histórico.
 - **No melhor de 3** as chances são sempre 50/50, mesmo que um dos filmes tenha prioridade maior.
 - **Fechar o resultado sem escolher** registra "Sem decisão".
-- **Filtro de duração** deixa de fora quem não tem duração informada (há uma opção para incluir). A lista inicial
-  veio sem gênero e duração: preencha pelo lápis conforme quiser usar esses filtros.
+- **Filtro de duração** deixa de fora quem não tem duração informada (há uma opção para incluir). Use
+  *Completar informações* para preencher o que falta.
 - **Excluir pela lista** não pergunta, mas dá para desfazer. Remover pelo cartão do resultado pergunta antes.
 - **`Título (2021)`**: quatro números entre parênteses são ano e ficam no título.
 - **Configurações**: giro, não repetir e fatias são de cada roleta; som e confete valem para todas.
@@ -170,7 +243,13 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - **Duplicar** devolve todos os itens para a fila, sem notas nem histórico.
 - **Restaurar um backup substitui tudo**, como antes. Se houver roletas suas que não estão nele, o aviso diz quais.
 - **Roleta Viva nas disputas:** na eliminação e no melhor de 3, só o vencedor final ganha o efeito do gênero.
-- **Lista inicial sem gênero**: as cores aparecem conforme você preenche. O app não adivinha.
+- **O catálogo foi feito à mão.** Ano e duração foram comparados com o Wikidata durante a curadoria; no uso, o app não consulta nada na internet.
+- **Áudio dublado** só é preenchido quando se sabe. Senão fica *Não sei*, e o filtro *Só dublado* deixa o item de fora.
+- **Sessão rápida** é filme de até 90 minutos, episódio de até 30 ou jogo de até 4 horas.
+- **Sempre vetado** quer dizer desativar, nunca excluir.
+- **Sincronizar sem e-mail:** o código no outro aparelho substitui conta e senha. Quem perder todos os aparelhos conectados perde o acesso à nuvem, então o backup continua valendo.
+- **Restaurar um backup pausa a sincronização** e pergunta de novo o que fazer, para não apagar nada nos outros aparelhos.
+- **A visita de uma noite** acompanha, veta e vota, mas não muda a lista nem gira.
 - **Uma versão antiga só abre sem internet** se já tiver sido aberta antes naquele aparelho.
 - **Fontes**: Unbounded e Figtree vêm do Google Fonts quando há internet. Sem ela, entram as do sistema.
 
@@ -181,11 +260,16 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 - `js/cores.js` e `js/generos.js`: temas, contraste, cor e efeito de cada gênero
 - `js/wheel.js`: desenho e giro
 - `js/fx.js` e `js/viva.js`: som, confete e Roleta Viva
-- `js/app.js`: interface
+- `js/app.js`: interface principal
+- `js/catalogo.js`: catálogo de títulos; `js/ideias.js`, `js/decisao.js` e `js/listas.js`: regras de sugestão, climas e listas (sem tela)
+- `js/partilha.js` e `js/qr.js`: links, agenda e QR Code
+- `js/sinc.js`, `js/config.js` e `nuvem/supabase.sql`: sincronização opcional
+- `js/telas-*.js`: telas de cada uma dessas partes
 - `js/versoes.js` e `js/viagem.js`: linha do tempo e troca de versão
 - `versoes/`: cópias das versões anteriores, geradas das tags
 - `sw.js`, `manifest.json` e `icones/`: instalação e uso sem internet
-- `testes/core.test.js`: testes (`npm test`, sem instalar nada)
+- `testes/`: testes (`npm test`, sem instalar nada), com uma imitação da nuvem para testar a sincronização
+- `ferramentas/catalogo.mjs`: compara o catálogo com o Wikidata, só para a curadoria
 - `Dockerfile` e `.github/workflows/`: testes automáticos e publicação do pacote a cada lançamento
 
 ### Lançar uma versão nova
@@ -196,8 +280,7 @@ são três cópias separadas. Limpar os dados do navegador apaga tudo, então va
 
 ## Próximas ideias
 
-- Capas, sinopses, gênero e duração automáticos (TMDB, IGDB), que exigem chave
-- Sincronizar celular e PC
+- **v3:** integração opcional com API (TMDB para filmes e séries, RAWG para jogos), com a chave de cada usuário, para capas, sinopses e títulos fora do catálogo
 
 ## Licença
 

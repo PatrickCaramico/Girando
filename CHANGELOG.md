@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 2.2.0 — 26/12/2026
+
+- **Ideias pra vocês:** sugestões de um catálogo dentro do app, que aprendem o gosto de vocês sem sair do aparelho, com o motivo de cada uma, coleções (Natal, Halloween, coop para dois…) e o botão *Surpreenda-me*.
+- **Modelos de roleta** já com itens e um **gerador de nomes** por tema e clima.
+- **Cadastro automático:** o app reconhece o título mesmo com erro de digitação e completa gênero, duração, ano e plataforma provável, sem apagar o que você escreveu.
+- **Cuidar da lista:** completar informações em cartões, repetidos, esquecidos, sempre vetados e continuações fora de ordem.
+- **Importar** texto, links e CSV do Letterboxd com prévia editável, e **caixa de entrada** para o que você compartilha de outros aplicativos.
+- **Climas de um toque**, *Não sei o que quero* em três perguntas, **fichas de veto** por pessoa e chance inteligente opcional.
+- **Em andamento**, busca em todas as roletas (Ctrl+K), mudar vários de uma vez e arrastar itens e roletas.
+- **Sagas:** a continuação espera a parte anterior.
+- **Compartilhar** roleta por link e QR Code, resultado em imagem, sessão na agenda, **modo TV** e **retrospectiva** com conquistas.
+- **Sincronização opcional** entre celular e PC, **roleta compartilhada** com nota de cada um e **giro ao vivo** nos dois aparelhos. Depende de uma configuração, explicada no README; sem ela, tudo segue só no aparelho.
+- As listas e os backups da 1.0, 2.0 e 2.1 continuam valendo.
+
 ## 2.1.1 — 26/12/2026
 
 - **Botão de tema** no topo: sol para o pastel, lua para o neon.

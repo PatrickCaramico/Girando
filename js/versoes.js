@@ -3,6 +3,18 @@
    as de formato antigo abrem com uma cópia separada. O trecho entre colchetes precisa ser JSON válido. */
 globalThis.GA_VERSOES = globalThis.GA_VERSOES || [
   {
+    "versao": "2.2.0", "data": "2026-12-26", "formato": 2,
+    "mudancas": [
+      "Ideias pra vocês: sugestões que aprendem o gosto, coleções e Surpreenda-me",
+      "O app reconhece o título e preenche gênero, duração e plataforma",
+      "Climas de um toque, três perguntas para decidir e fichas de veto",
+      "Modelos de roleta e gerador de nomes",
+      "Sagas em ordem, em andamento, busca geral, arrastar e mudar vários",
+      "Links, QR Code, imagem do resultado, agenda, modo TV e retrospectiva",
+      "Opcional: celular e PC sincronizados, roleta a dois e giro ao vivo"
+    ]
+  },
+  {
     "versao": "2.1.1", "data": "2026-12-26", "formato": 2,
     "mudancas": [
       "Botão de sol e lua no topo para trocar o tema",
