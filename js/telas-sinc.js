@@ -66,6 +66,7 @@
     if (depois) { montar(); }
     agendar(200);
     desenharEstado();
+    if ($('dlg-sinc').open) desenharSinc(); // abriu antes de saber que esta aba é a que cuida da nuvem
   })).catch(() => { chefe = true; });
   setTimeout(() => { if (!chefe) app.esperouAba = true; }, 500);
 
